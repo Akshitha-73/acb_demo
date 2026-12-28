@@ -1,6 +1,6 @@
 # AI search: 8 unseen questions
 
-Written on 28 December 2026, after the source checker was frozen at commit `bf55626` and before any of these questions was
+Written on 28 December 2026, after the source checker was frozen at commit `596aeb0` (first frozen at `bf55626`; one fault found by an earlier question was fixed) and before any of these questions was
 asked. The checker, the prompt and the search settings must not be changed to fit them.
 
 | No. | User | Question | Expected answer | Expected source |
