@@ -17,6 +17,19 @@ A new, empty database loads the schema and demo data from `db/init`. AI features
 
 Stop with `docker compose down`. Do not add `-v`: it deletes the database.
 
+### Run the tests
+
+```powershell
+docker compose -f docker-compose.test.yml run --build --rm test
+docker compose -f docker-compose.test.yml down
+```
+
+The tests use their own temporary database, never the real one. To check that every case opens in the running app:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/check-cases.ps1
+```
+
 ### Change the database password
 
 Editing `.env` alone does not change the password of an existing database. Change it in PostgreSQL first:
@@ -29,8 +42,8 @@ Editing `.env` alone does not change the password of an existing database. Chang
 
 | RFP module                             | Screen                                                          | Main API routes                                    |
 |----------------------------------------|-----------------------------------------------------------------|----------------------------------------------------|
-| 1 Case registration                    | Case register, dynamic six-category registration, record detail | `GET/POST /api/cases`, `GET/PATCH /api/cases/{id}` |
-| 2 Investigation workflow               | Ten-step lifecycle, stage update, escalation preview            | `GET /api/workflow`, `POST /api/cases/{id}/stage`  |
+| 1 Case registration                    | Case register, dynamic six-category registration, record detail | `GET/POST /api/cases`, `GET/PATCH /api/cases/{caseId}` |
+| 2 Investigation workflow               | Ten-step lifecycle, stage update, escalation preview            | `GET /api/workflow`, `POST /api/cases/{caseId}/stage`  |
 | 3 Real-time MIS                        | Overview and report catalogue                                   | `GET /api/dashboard`, `GET/POST /api/reports`      |
 | 4 Decision dashboards                  | Case trends, categories, unit distribution                      | `GET /api/dashboard`                               |
 | 5 AI document search                   | Document repository and search answer with source references    | `GET /api/documents`, `POST /api/ai/search`        |
@@ -38,7 +51,7 @@ Editing `.env` alone does not change the password of an existing database. Chang
 | 7 Unique and periodical reporting      | Weekly, monthly, quarterly templates                            | `GET /api/reports`, `POST /api/reports/run`        |
 | 8 Data migration                       | Mapping and validation preview                                  | `POST /api/migration/validate`                     |
 | 9 Crime, SB, Reporting, RPC sections   | Case categories, discreet enquiry, reports and RPC template     | `GET /api/cases`, `GET /api/reports`               |
-| 10 Procedural digitization             | Full complaint-to-judgement stage path                          | `GET /api/workflow`, `POST /api/cases/{id}/stage`  |
+| 10 Procedural digitization             | Full complaint-to-judgement stage path                          | `GET /api/workflow`, `POST /api/cases/{caseId}/stage`  |
 | 11 Cross-cutting capabilities          | Role switch, locale selector, responsive screens, access view   | `POST /api/auth/login`, `GET /api/admin/users`     |
 | 12 Deployment, security and compliance | Security-control status and audit view                          | `GET /api/audit`, `GET /api/health`                |
 | 13 Training and support                | Training plan and handover checklist                            | `GET /api/training`                                |

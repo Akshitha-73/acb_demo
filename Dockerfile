@@ -6,7 +6,8 @@ WORKDIR /build
 COPY pom.xml .
 COPY src ./src
 # The cache mount keeps downloaded dependencies between builds
-RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp package
+# Tests need a database, so they run separately: see docker-compose.test.yml
+RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp -DskipTests package
 
 # Runtime stage
 FROM eclipse-temurin:21-jre

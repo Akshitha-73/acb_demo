@@ -1,0 +1,33 @@
+# Runs the automated tests against a temporary database that lives only in memory.
+name: acms-test
+services:
+  test-db:
+    build: ./db
+    image: acms-db:latest
+    environment:
+      POSTGRES_PASSWORD: test-only
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "acms_db"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  test:
+    image: maven:3.9-eclipse-temurin-21
+    depends_on:
+      test-db:
+        condition: service_healthy
+    environment:
+      TEST_DB_URL: jdbc:postgresql://test-db:5432/acms_db
+      TEST_DB_PASSWORD: test-only
+    volumes:
+      - ./pom.xml:/src/pom.xml:ro
+      - ./src:/src/src:ro
+      - maven_cache:/root/.m2
+    # Work on a copy so the tests leave no files in the project
+    command: sh -c "cp -r /src /work && cd /work && mvn -B -ntp test"
+
+volumes:
+  maven_cache:

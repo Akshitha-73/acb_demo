@@ -93,9 +93,10 @@ public class AcmsController {
         return jdbc.queryForList(sql, q, q, category, category, stage, stage);
     }
 
-    @GetMapping("/cases/{caseNo}")
-    public Map<String, Object> getCase(@PathVariable String caseNo) {
-        return findCase(caseNo);
+    // Case URLs use the database ID: case numbers such as ACB/2026/00100 contain slashes, which Tomcat rejects in a URL.
+    @GetMapping("/cases/{caseId}")
+    public Map<String, Object> getCase(@PathVariable("caseId") String id) {
+        return findCaseById(id);
     }
 
     @PostMapping("/cases")
@@ -129,10 +130,10 @@ public class AcmsController {
         return findCase(caseNo);
     }
 
-    @PatchMapping("/cases/{caseNo}")
+    @PatchMapping("/cases/{caseId}")
     @Transactional
-    public Map<String, Object> updateCase(@PathVariable String caseNo, @RequestBody Map<String, Object> body) {
-        Map<String, Object> before = findCase(caseNo);
+    public Map<String, Object> updateCase(@PathVariable("caseId") String id, @RequestBody Map<String, Object> body) {
+        Map<String, Object> before = findCaseById(id);
         UUID caseId = UUID.fromString(str(before.get("caseId")));
         jdbc.update("update casework.cases set priority=coalesce(?,priority),status=coalesce(?,status),summary=coalesce(?,summary),updated_at=now() where case_id=?",
                 body.get("priority") == null ? null : priority(body.get("priority")), body.get("status"), body.get("description"), caseId);
@@ -144,13 +145,13 @@ public class AcmsController {
             jdbc.update("insert into casework.case_assignments(case_id,user_id,assignment_role,assigned_unit_id,reason,status) values (?,?,'investigating_officer',?,'Reassigned from case detail screen','active')", caseId, officerId, unitId);
         }
         audit(null, "update", "case", caseId, caseId, "Case details updated");
-        return findCase(caseNo);
+        return findCaseById(id);
     }
 
-    @PostMapping("/cases/{caseNo}/stage")
+    @PostMapping("/cases/{caseId}/stage")
     @Transactional
-    public Map<String, Object> advanceStage(@PathVariable String caseNo, @RequestBody Map<String, Object> body) {
-        Map<String, Object> c = findCase(caseNo);
+    public Map<String, Object> advanceStage(@PathVariable("caseId") String id, @RequestBody Map<String, Object> body) {
+        Map<String, Object> c = findCaseById(id);
         UUID caseId = UUID.fromString(str(c.get("caseId")));
         String next = str(body.get("stage"));
         UUID stageId = uuidLookup("select stage_id from ref.lifecycle_stages where name=? and is_active", next);
@@ -163,13 +164,13 @@ public class AcmsController {
         jdbc.update("insert into workflow.case_stages(case_id,step_id,stage_id,status,started_at,completed_at,owner_user_id,owner_unit_id) select ?, (select ds.step_id from workflow.definition_steps ds join workflow.definitions wd on wd.workflow_id=ds.workflow_id where ds.stage_id=ls.stage_id and (wd.applies_to_case_type_id=? or wd.applies_to_case_type_id is null) and wd.is_active order by (wd.applies_to_case_type_id is null),wd.version desc limit 1),ls.stage_id,case when ls.is_terminal then 'completed' else 'in_progress' end,now(),case when ls.is_terminal then now() else null end,?,? from ref.lifecycle_stages ls where ls.stage_id=?", caseId, typeId, officerId, unitId, stageId);
         jdbc.update("insert into workflow.events(case_id,event_type,from_status,to_status,reason,details) values (?,'stage_changed',?,'in_progress','Updated from ACMS UI',jsonb_build_object('stage',?))", caseId, c.get("stage"), next);
         audit(null, "stage_change", "case", caseId, caseId, "Lifecycle stage changed to " + next);
-        return findCase(caseNo);
+        return findCaseById(id);
     }
 
     @GetMapping("/workflow")
     public Map<String, Object> workflow() {
         List<Map<String, Object>> stages = jdbc.queryForList("select code,name,sequence_no as \"sequence\",is_terminal as terminal from ref.lifecycle_stages where is_active order by sequence_no");
-        List<Map<String, Object>> active = jdbc.queryForList("select c.case_no id,ct.name category,ls.name stage,coalesce(u.display_name,'Unassigned') officer,(current_date-coalesce(c.registered_at::date,c.opened_at::date))::int \"ageDays\",c.priority from casework.cases c join ref.case_types ct on ct.case_type_id=c.case_type_id left join ref.lifecycle_stages ls on ls.stage_id=c.current_stage_id left join org.units ou on ou.unit_id=c.primary_unit_id left join lateral(select usr.display_name from casework.case_assignments a join iam.users usr on usr.user_id=a.user_id where a.case_id=c.case_id and a.effective_to is null and a.status='active' order by a.assigned_at desc limit 1) u on true where lower(c.status) not in ('closed','disposed','judgement') order by c.updated_at desc");
+        List<Map<String, Object>> active = jdbc.queryForList("select c.case_id::text \"caseId\",c.case_no id,ct.name category,ls.name stage,coalesce(u.display_name,'Unassigned') officer,(current_date-coalesce(c.registered_at::date,c.opened_at::date))::int \"ageDays\",c.priority from casework.cases c join ref.case_types ct on ct.case_type_id=c.case_type_id left join ref.lifecycle_stages ls on ls.stage_id=c.current_stage_id left join org.units ou on ou.unit_id=c.primary_unit_id left join lateral(select usr.display_name from casework.case_assignments a join iam.users usr on usr.user_id=a.user_id where a.case_id=c.case_id and a.effective_to is null and a.status='active' order by a.assigned_at desc limit 1) u on true where lower(c.status) not in ('closed','disposed','judgement') order by c.updated_at desc");
         List<Map<String, Object>> rules = jdbc.queryForList("select name,trigger_type \"condition\",actions \"action\",is_active enabled from ai.workflow_rules order by name");
         return row("stages", stages.stream().map(x -> x.get("name")).toList(), "stageRows", stages, "cases", active, "rules", rules);
     }
@@ -305,6 +306,18 @@ public class AcmsController {
 
     private Map<String, Object> findCase(String caseNo) {
         List<Map<String, Object>> rows = jdbc.queryForList(caseSelect() + " where c.case_no=?", caseNo);
+        if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Case not found");
+        return rows.getFirst();
+    }
+
+    private Map<String, Object> findCaseById(String id) {
+        UUID caseId;
+        try {
+            caseId = UUID.fromString(id);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Case not found");
+        }
+        List<Map<String, Object>> rows = jdbc.queryForList(caseSelect() + " where c.case_id=?", caseId);
         if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Case not found");
         return rows.getFirst();
     }
