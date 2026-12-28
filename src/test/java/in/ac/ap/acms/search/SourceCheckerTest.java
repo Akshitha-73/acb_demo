@@ -15,7 +15,7 @@ class SourceCheckerTest {
     private static final Source NOTICE = new Source("Notice", "DEMO-014", "Date: 4 November 2026\nTo: Witness 5\n\nYou are called to give a statement. Please come within seven days of this notice.\n\nOffice note, 18 November 2026: No reply is on file.");
     private static final Source NOTICE_WITHOUT_NOTE = new Source("Notice", "DEMO-014", "Date: 4 November 2026\nTo: Witness 5\n\nYou are called to give a statement. Please come within seven days of this notice.");
     private static final Source ASSETS = new Source("Asset statement", "DEMO-012", "Income declared by the employee: ₹40 lakh\nValue of assets found: ₹95 lakh");
-    private static final Source TELUGU = new Source("Witness 4 statement", "DEMO-014", "తేదీ: 30 అక్టోబర్ 2026\n20 సెప్టెంబర్ 2026 నాటికి అన్ని పత్రాలు సరిగ్గా ఉన్నాయి. ఆ రోజే ఫైల్‌ను ఆఫీస్ అసిస్టెంట్‌కు ఇచ్చాను.");
+    private static final Source TELUGU = new Source("Witness 4 statement", "DEMO-014", "తేదీ: 30 అక్టోబర్ 2026\n20 సెప్టెంబర్ 2026 నాటికి అన్ని పత్రాలు సరిగ్గా ఉన్నాయి. ఆ రోజే ఫైల్‌ను ఆఫీస్ అసిస్టెంట్‌కు ఇచ్చాను.\n\nఫైల్ ఎందుకు ఆగిపోయిందో ఆఫీస్ అసిస్టెంట్ నాకు చెప్పలేదు.");
 
     private static String check(String sentence, Source... sources) {
         return new SourceChecker(List.of(sources)).check(sentence).map(Checked::text).orElse(null);
@@ -84,7 +84,7 @@ class SourceCheckerTest {
     @Test
     void noStatementIsNotTheSameAsNoReply() {
         assertThat(check("Witness 5 did not reply to the notice [1].", WITNESSES)).isNull();
-        assertThat(check("Witness 5 did not reply to the notice [2].", NOTICE, WITNESSES)).endsWith("[1].");
+        assertThat(check("Witness 5 did not reply to the notice [2].", NOTICE, WITNESSES)).isEqualTo("Notice: \"Office note, 18 November 2026: No reply is on file\" [1].");
         assertThat(check("Witness 5 did not reply to the notice [1].", NOTICE_WITHOUT_NOTE, WITNESSES)).isNull();
         assertThat(check("Witness 5 replied to the notice [1].", NOTICE, WITNESSES)).isNull();
     }
@@ -95,6 +95,29 @@ class SourceCheckerTest {
         assertThat(new SourceChecker(List.of(NOTICE_WITHOUT_NOTE, WITNESSES)).checkSaysNothing(sentence)).contains("The documents do not say whether Witness 5 replied.");
         assertThat(new SourceChecker(List.of(NOTICE, WITNESSES)).checkSaysNothing(sentence)).isEmpty();
         assertThat(new SourceChecker(List.of(TRAP)).checkSaysNothing("The notes were blue.")).isEmpty();
+    }
+
+    @Test
+    void quotesTheDocumentWhenItSaysThatNothingIsOnFile() {
+        String question = "Did Witness 5 reply to the notice?";
+        assertThat(new SourceChecker(question, List.of(WITNESSES, NOTICE)).recordedAbsence(question).map(Checked::text)).contains("Notice: \"Office note, 18 November 2026: No reply is on file\" [2].");
+        assertThat(new SourceChecker(question, List.of(WITNESSES, NOTICE_WITHOUT_NOTE)).recordedAbsence(question)).isEmpty();
+        String other = "Did Witness 4 reply to the notice?";
+        assertThat(new SourceChecker(other, List.of(WITNESSES, NOTICE)).recordedAbsence(other)).isEmpty();
+        String statement = "Was the statement of Witness 1 recorded?";
+        assertThat(new SourceChecker(statement, List.of(WITNESSES, NOTICE)).recordedAbsence(statement)).isEmpty();
+    }
+
+    @Test
+    void sayingThatTheDocumentsAreSilentIsNotAnOrdinaryFact() {
+        assertThat(check("The documents do not say whether Witness 5 replied to the notice [1].", NOTICE)).isNull();
+    }
+
+    @Test
+    void trueSentencesAboutSomethingElseAreRejected() {
+        String sentence = "The complainant brought ₹10,000 [1].";
+        assertThat(new SourceChecker("What sentence did the court give?", List.of(PREPARATION)).check(sentence)).isEmpty();
+        assertThat(new SourceChecker("How much money did the complainant bring?", List.of(PREPARATION)).check(sentence)).isPresent();
     }
 
     @Test

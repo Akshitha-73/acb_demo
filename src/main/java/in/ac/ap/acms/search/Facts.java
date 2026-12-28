@@ -25,7 +25,7 @@ final class Facts {
     private static final List<String> NUMBER_WORDS = List.of("two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve");
     private static final Set<String> COMMON = Set.of(("a an the and or but if of in on at to by for from with as is are was were be been being has have had do does did it its he she they them his her their "
             + "that this these those there which who whom whose what when where why how not no never none yes i me my we our you your will would can could may might should also only any all into over up out after before "
-            + "than then so such per about according states stated state says said say mentions mentioned passage passages document documents case during one am pm rs rupees rupee lakh lakhs crore crores").split(" "));
+            + "ఎప్పుడు ఎవరు ఎంత ఎన్ని ఎక్కడ ఏమిటి ఏమి ఎందుకు ఎలా ఏది than then so such per about according states stated state says said say mentions mentioned passage passages document documents case during one am pm rs rupees rupee lakh lakhs crore crores").split(" "));
     /** Words that mean the same in case files. Each row counts as one word. */
     private static final Map<String, String> SAME = new HashMap<>();
 
@@ -110,6 +110,19 @@ final class Facts {
             List<Facts> using = clauses.stream().filter(clause -> clause.hasWord(word)).toList();
             return !using.isEmpty() && using.stream().allMatch(clause -> clause.negative);
         });
+    }
+
+    /** True if the clause has one of these words, and that word is only ever used with "no" or "not". */
+    boolean sharesWordOnlyInNegatives(Facts clause, List<Facts> clauses) {
+        return words.stream().filter(clause::hasWord).anyMatch(word -> clauses.stream().filter(c -> c.hasWord(word)).allMatch(c -> c.negative));
+    }
+
+    boolean namesAnotherPersonThan(Facts other) {
+        return !people.isEmpty() && !other.people.isEmpty() && Collections.disjoint(people, other.people);
+    }
+
+    boolean namesSomeoneMissingFrom(Facts other) {
+        return !other.people.containsAll(people);
     }
 
     long sharedFacts(Facts source) {

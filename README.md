@@ -42,9 +42,10 @@ Editing `.env` alone does not change the password of an existing database. Chang
 
 - **English questions and Telugu documents:** the right Telugu document can rank low or be missed. Telugu questions on
   Telugu documents work better.
-- **Citations can point to the wrong passage.** The app checks that a cited passage exists and contains the figures in the
-  answer, not that it supports every word. Officers must read the cited passage.
-- **Text is shown while it is being written, before it is checked.** If the check fails, a message replaces it.
+- **The source check follows word and figure rules; it does not understand meaning.** Each sentence is checked before it is
+  shown: dates, amounts, names, numbered people and case numbers must be in the cited passage. A sentence can still pass
+  with the right words and the wrong meaning. Officers must read the cited passage.
+- **A correct answer can be refused** when its wording is far from the document's. The matching passages are still shown.
 - **Next task:** every route except sign-in and health must need a signed-in user, and cases, workflow, dashboard, reports
   and AI analytics must follow the same rank and jurisdiction rules as documents.
 

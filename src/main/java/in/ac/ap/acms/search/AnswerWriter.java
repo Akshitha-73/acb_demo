@@ -77,7 +77,8 @@ public class AnswerWriter {
         List<Result> all = arranged.results().passages();
         boolean oneCase = all.stream().anyMatch(Result::caseNumberMatch);
         List<Result> checkable = oneCase ? all.stream().filter(Result::caseNumberMatch).toList() : all;
-        Review review = new Review(question, new SourceChecker(checkable.stream().map(r -> new Source(r.title(), r.caseNo(), r.text())).toList()), onSentence);
+        Review review = new Review(question, new SourceChecker(question, checkable.stream().map(r -> new Source(r.title(), r.caseNo(), r.text())).toList()), onSentence);
+        if (review.quoteRecordedAbsence()) return new Answer("answered", null, String.join(" ", review.accepted), List.copyOf(review.citations), 0, 0);
         try (Stream<String> parts = ai.answer(RULES, prompt(question, all.subList(0, arranged.sourceCount())))) {
             Iterator<String> iterator = parts.iterator();
             while (!review.finished() && iterator.hasNext()) review.add(iterator.next());
@@ -156,6 +157,16 @@ public class AnswerWriter {
         void end() {
             String text = withoutThinking();
             if (!finished() && used < text.length()) review(text.substring(used));
+        }
+
+        /** "No reply is on file" already answers "Did they reply?", so the model is not needed. */
+        boolean quoteRecordedAbsence() {
+            Optional<Checked> found = checker.recordedAbsence(question);
+            found.ifPresent(checked -> {
+                citations.addAll(checked.citations());
+                accept(checked.text(), Set.of());
+            });
+            return found.isPresent();
         }
 
         private void review(String sentence) {
