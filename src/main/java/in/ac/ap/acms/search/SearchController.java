@@ -2,8 +2,10 @@ package in.ac.ap.acms.search;
 
 import in.ac.ap.acms.access.CurrentUser;
 import in.ac.ap.acms.search.AnswerWriter.Answer;
+import in.ac.ap.acms.search.AnswerWriter.Arranged;
 import in.ac.ap.acms.search.PassageSearch.Filters;
 import in.ac.ap.acms.search.PassageSearch.Results;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -67,20 +69,21 @@ public class SearchController {
      * The answer in "done" has been checked and replaces the pieces.
      */
     @PostMapping(value = "/answer", produces = "application/x-ndjson")
-    public ResponseEntity<StreamingResponseBody> answer(@RequestBody SearchRequest request) {
+    public ResponseEntity<StreamingResponseBody> answer(@RequestBody SearchRequest request, HttpServletResponse servletResponse) {
         UUID userId = currentUser.requireId();
         String question = questionFrom(request);
         Filters filters = filtersFrom(request);
-        Results results = search.search(userId, question, filters);
+        Arranged arranged = writer.arrange(search.search(userId, question, filters));
+        Results results = arranged.results();
         StreamingResponseBody body = out -> {
             String outcome = "stopped";
             try {
                 Map<String, Object> first = passages(results);
                 first.put("type", "passages");
-                send(out, first);
+                send(out, servletResponse, first);
                 Answer answer = results.passages().isEmpty() ? new Answer(results.aiAvailable() ? "not_found" : "ai_unavailable", NOTHING_FOUND, null, List.of())
                         : !results.aiAvailable() ? new Answer("ai_unavailable", KEYWORDS_ONLY, null, List.of())
-                        : writer.write(question, results, text -> send(out, Map.of("type", "text", "text", text)));
+                        : writer.write(question, arranged, text -> send(out, servletResponse, Map.of("type", "text", "text", text)));
                 outcome = answer.outcome();
                 Map<String, Object> done = new LinkedHashMap<>();
                 done.put("type", "done");
@@ -88,7 +91,7 @@ public class SearchController {
                 done.put("message", answer.message());
                 done.put("answer", answer.text());
                 done.put("citations", answer.citations());
-                send(out, done);
+                send(out, servletResponse, done);
             } catch (AnswerWriter.ClientGoneException e) {
                 // The user closed the page or asked something else.
             } finally {
@@ -98,11 +101,12 @@ public class SearchController {
         return ResponseEntity.ok().header("Cache-Control", "no-store").contentType(MediaType.parseMediaType("application/x-ndjson")).body(body);
     }
 
-    private void send(OutputStream out, Map<String, Object> line) {
+    /** Flushes the response itself: Spring ignores flush() on the stream, which would hold everything back until the end. */
+    private void send(OutputStream out, HttpServletResponse servletResponse, Map<String, Object> line) {
         byte[] bytes = (json.writeValueAsString(line) + "\n").getBytes(StandardCharsets.UTF_8);
         try {
             out.write(bytes);
-            out.flush();
+            servletResponse.flushBuffer();
         } catch (IOException e) {
             throw new AnswerWriter.ClientGoneException(e);
         }

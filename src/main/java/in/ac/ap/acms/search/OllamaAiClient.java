@@ -4,7 +4,10 @@ import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.embedding.Embedding;
 import org.springframework.ai.embedding.EmbeddingModel;
+import org.springframework.ai.embedding.EmbeddingRequest;
+import org.springframework.ai.ollama.api.OllamaEmbeddingOptions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -14,6 +17,7 @@ import java.util.stream.Stream;
 
 @Component
 public class OllamaAiClient implements AiClient {
+    private static final String KEEP_LOADED = "30m";
     private static final Duration LONGEST_PAUSE = Duration.ofSeconds(120);
     private final EmbeddingModel embeddings;
     private final ChatModel chat;
@@ -32,12 +36,13 @@ public class OllamaAiClient implements AiClient {
 
     @Override
     public List<float[]> embed(List<String> texts) {
-        return embeddings.embed(texts);
+        var options = OllamaEmbeddingOptions.builder().model(embeddingModel).keepAlive(KEEP_LOADED).build();
+        return embeddings.call(new EmbeddingRequest(texts, options)).getResults().stream().map(Embedding::getOutput).toList();
     }
 
     @Override
     public float[] embedQuestion(String question) {
-        return embeddings.embed("Instruct: Given a question about a case file, retrieve passages that answer the question\nQuery:" + question);
+        return embed(List.of("Instruct: Given a question about a case file, retrieve passages that answer the question\nQuery:" + question)).getFirst();
     }
 
     /** Thinking, temperature and the keep-loaded time are set in application.yaml. */

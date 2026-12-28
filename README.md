@@ -38,6 +38,16 @@ Editing `.env` alone does not change the password of an existing database. Chang
 2. Put the same password in `.env`.
 3. Run `docker compose up -d`.
 
+## AI document search: known limitations
+
+- **English questions and Telugu documents:** the right Telugu document can rank low or be missed. Telugu questions on
+  Telugu documents work better.
+- **Citations can point to the wrong passage.** The app checks that a cited passage exists and contains the figures in the
+  answer, not that it supports every word. Officers must read the cited passage.
+- **Text is shown while it is being written, before it is checked.** If the check fails, a message replaces it.
+- **Next task:** every route except sign-in and health must need a signed-in user, and cases, workflow, dashboard, reports
+  and AI analytics must follow the same rank and jurisdiction rules as documents.
+
 ## Screens and API coverage
 
 | RFP module                             | Screen                                                          | Main API routes                                    |
