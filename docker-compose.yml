@@ -27,12 +27,13 @@ services:
       DB_URL: jdbc:postgresql://db:5432/acms_db
       DB_USERNAME: postgres
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is missing. Copy .env.example to .env and set it}
+      DEMO_LOGIN: "true"
       # Ollama runs on the host, not in a container
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"   # this computer only: the demo login has no password
 
 volumes:
   db_data:

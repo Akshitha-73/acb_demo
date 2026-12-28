@@ -38,11 +38,39 @@ Editing `.env` alone does not change the password of an existing database. Chang
 2. Put the same password in `.env`.
 3. Run `docker compose up -d`.
 
+## AI document search: known limitations
+
+- **English questions and Telugu documents:** the right Telugu document can rank low or be missed. Telugu questions on
+  Telugu documents work better.
+- **The source check follows word and figure rules; it does not understand meaning.** Each sentence is checked before it is
+  shown: dates, amounts, names, numbered people and case numbers must be in the cited passage. A sentence can still pass
+  with the right words and the wrong meaning. Officers must read the cited passage.
+- **A correct answer can be refused** when its wording is far from the document's. The matching passages are still shown.
+- **An answer can be true but miss the question.** "Who is Witness 5?" gave "Witness 5 is listed in the witness list" instead
+  of "owner of a shop near the permit office". See `docs/ai-search-unseen-questions.md`: 7 of 8 unseen questions were right.
+
+## Case registration
+
+These access rules are **demo assumptions**, not confirmed by ACB. They are set in `CaseAccess.java`:
+
+- **Who can register:** Inspector, DSP, Additional SP and SP, for their own home unit only.
+- **Who can edit:** the assigned officer, and DSP to SP for cases they can open. Drafts are private to their creator.
+- **Discreet Enquiries:** only DG, ADG, the assigned officer and that officer's recorded supervisors can see them, in any list,
+  count, report, audit entry or AI search. Supervisors are rows in `iam.user_supervisors`; there is no screen for them yet.
+
+How it works:
+
+- **Case IDs:** `ACB/YYYY/NNNNN`, given at submission and restarting each January. Discreet Enquiries use the same series, so a gap
+  in someone's list can hint that one exists.
+- **Every route** except health and sign-in needs a signed-in user.
+- **To be confirmed by ACB:** the legal sections, the district list and which fields are required.
+- **Code:** field definitions are in `CaseForm.java`, all wording is in `labels.js`, and tables are in `db/case-registration.sql`.
+
 ## Screens and API coverage
 
 | RFP module                             | Screen                                                          | Main API routes                                    |
 |----------------------------------------|-----------------------------------------------------------------|----------------------------------------------------|
-| 1 Case registration                    | Case register, dynamic six-category registration, record detail | `GET/POST /api/cases`, `GET/PATCH /api/cases/{caseId}` |
+| 1 Case registration                    | Case register, four-step form for six case types, drafts, record detail | `/api/registration/*`, `GET /api/cases`, `GET/PATCH /api/cases/{caseId}`, `PUT /api/cases/{caseId}/registration` |
 | 2 Investigation workflow               | Ten-step lifecycle, stage update, escalation preview            | `GET /api/workflow`, `POST /api/cases/{caseId}/stage`  |
 | 3 Real-time MIS                        | Overview and report catalogue                                   | `GET /api/dashboard`, `GET/POST /api/reports`      |
 | 4 Decision dashboards                  | Case trends, categories, unit distribution                      | `GET /api/dashboard`                               |

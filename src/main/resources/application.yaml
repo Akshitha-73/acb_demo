@@ -9,23 +9,54 @@ spring:
   jdbc:
     template:
       query-timeout: 30
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/search-tables.sql,classpath:db/case-registration.sql
+  mvc:
+    async:
+      request-timeout: 300s
+  http:
+    clients:
+      connect-timeout: 3s
+      read-timeout: 120s
   ai:
+    retry:
+      max-attempts: 2
+      backoff:
+        initial-interval: 500ms
     ollama:
       base-url: ${OLLAMA_BASE_URL:http://127.0.0.1:11434}
       chat:
         model: ${OLLAMA_CHAT_MODEL:qwen3:1.7b}
+        think: false
+        temperature: 0
+        num-ctx: 8192
+        num-predict: 300
+        keep-alive: 30m
       embedding:
         model: ${OLLAMA_EMBEDDING_MODEL:qwen3-embedding:0.6b}
-    vectorstore:
-      pgvector:
-        initialize-schema: true
-        # Must match the embedding model: qwen3-embedding:0.6b returns 1024 values
-        dimensions: ${EMBEDDING_DIMENSIONS:1024}
-        index-type: HNSW
-        distance-type: COSINE_DISTANCE
-        id-type: TEXT
 server:
   port: ${PORT:8080}
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        http-only: true
+        same-site: strict
+acms:
+  # Changing these, or the embedding model, re-indexes every document on the next run.
+  search:
+    passage-size: 600
+    passage-overlap: 120
+    # How close in meaning a passage must be, from 0 to 1. On the demo documents, answerable questions
+    # scored 0.53 or more and unrelated ones 0.47 or less. Measure again after changing the model.
+    min-similarity: 0.48
+    max-results: 8
+  # Lets people sign in by picking a user, with no password. For demonstrations only.
+  demo-login:
+    enabled: ${DEMO_LOGIN:false}
+    users: demo.dg,acb.kiran.002,acb.ravi.003,acb.suresh.004,demo.range.a,acb.vijay.006,acb.arun.007,demo.io1,demo.io3,acb.rajesh.009,acb.harika.020
 management:
   endpoints:
     web:
