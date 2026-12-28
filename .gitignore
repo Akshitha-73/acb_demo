@@ -1,0 +1,31 @@
+# Passwords and local settings
+.env
+.env.*
+!.env.example
+
+# Build output
+target/
+build/
+*.class
+*.jar
+
+# IDE and system files
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+.DS_Store
+Thumbs.db
+
+# Database backups
+db/backup/
+*.dump
+*.backup
+
+# Archives
+*.zip
+*.7z
+*.tar
+*.gz
