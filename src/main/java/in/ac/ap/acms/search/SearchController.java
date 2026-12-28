@@ -65,8 +65,8 @@ public class SearchController {
     }
 
     /**
-     * Sends one JSON object per line: first "passages", then "text" pieces while the answer is written, then "done".
-     * The answer in "done" has been checked and replaces the pieces.
+     * Sends one JSON object per line: first "passages", then each "sentence" as soon as it has been checked
+     * against the passages, then "done" with the whole answer.
      */
     @PostMapping(value = "/answer", produces = "application/x-ndjson")
     public ResponseEntity<StreamingResponseBody> answer(@RequestBody SearchRequest request, HttpServletResponse servletResponse) {
@@ -81,9 +81,9 @@ public class SearchController {
                 Map<String, Object> first = passages(results);
                 first.put("type", "passages");
                 send(out, servletResponse, first);
-                Answer answer = results.passages().isEmpty() ? new Answer(results.aiAvailable() ? "not_found" : "ai_unavailable", NOTHING_FOUND, null, List.of())
-                        : !results.aiAvailable() ? new Answer("ai_unavailable", KEYWORDS_ONLY, null, List.of())
-                        : writer.write(question, arranged, text -> send(out, servletResponse, Map.of("type", "text", "text", text)));
+                Answer answer = results.passages().isEmpty() ? new Answer(results.aiAvailable() ? "not_found" : "ai_unavailable", NOTHING_FOUND)
+                        : !results.aiAvailable() ? new Answer("ai_unavailable", KEYWORDS_ONLY)
+                        : writer.write(question, arranged, text -> send(out, servletResponse, Map.of("type", "sentence", "text", text)));
                 outcome = answer.outcome();
                 Map<String, Object> done = new LinkedHashMap<>();
                 done.put("type", "done");
@@ -91,6 +91,8 @@ public class SearchController {
                 done.put("message", answer.message());
                 done.put("answer", answer.text());
                 done.put("citations", answer.citations());
+                done.put("correctedCitations", answer.corrected());
+                done.put("removedSentences", answer.removed());
                 send(out, servletResponse, done);
             } catch (AnswerWriter.ClientGoneException e) {
                 // The user closed the page or asked something else.

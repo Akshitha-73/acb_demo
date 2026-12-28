@@ -36,7 +36,7 @@ class AnswerTest extends ApiTest {
 
     private static String shownText(List<String> lines) {
         StringBuilder text = new StringBuilder();
-        for (String line : lines) if (JsonPath.read(line, "$.type").equals("text")) text.append((String) JsonPath.read(line, "$.text"));
+        for (String line : lines) if (JsonPath.read(line, "$.type").equals("sentence")) text.append((String) JsonPath.read(line, "$.text"));
         return text.toString();
     }
 
@@ -51,7 +51,7 @@ class AnswerTest extends ApiTest {
         List<String> lines = ask("demo.dg", QUESTION);
         assertThat((String) JsonPath.read(lines.getFirst(), "$.type")).isEqualTo("passages");
         assertThat((String) JsonPath.read(lines.getFirst(), "$.results[0].title")).isEqualTo("Trap proceedings");
-        assertThat(lines).hasSize(5);
+        assertThat(lines).hasSize(3);
         assertThat(shownText(lines)).isEqualTo("They were in the desk drawer [1].");
         assertThat((String) done(lines, "answer")).isEqualTo("They were in the desk drawer [1].");
         assertThat((List<Integer>) done(lines, "citations")).containsExactly(1);
@@ -59,33 +59,35 @@ class AnswerTest extends ApiTest {
     }
 
     @Test
-    void anAnswerWithoutAValidCitationIsNotAccepted() throws Exception {
-        for (String text : List.of("They were in the desk drawer.", "They were in the desk drawer [9].", "They were in the desk drawer [0].")) {
+    void aWrongOrMissingCitationIsCorrected() throws Exception {
+        for (String text : List.of("They were in the desk drawer.", "They were in the desk drawer [9].", "They were in the desk drawer [2].", "They were in the desk drawer. [2]")) {
             ai.answer = List.of(text);
             List<String> lines = ask("demo.dg", QUESTION);
-            assertThat((String) done(lines, "outcome")).as(text).isEqualTo("not_answered");
-            assertThat((String) done(lines, "message")).isEqualTo(NOT_RELIABLE);
-            assertThat((Object) done(lines, "answer")).isNull();
+            assertThat((String) done(lines, "answer")).as(text).isEqualTo("They were in the desk drawer [1].");
+            assertThat((Integer) done(lines, "correctedCitations")).isEqualTo(1);
         }
+    }
+
+    @Test
+    void anUnsupportedSentenceIsNeverSent() throws Exception {
+        ai.answer = List.of("The car was parked near the market [1]. ", "The notes were in the desk drawer [1]. ", "The judge gave five years [2].");
+        List<String> lines = ask("demo.dg", QUESTION);
+        assertThat(String.join("", lines)).doesNotContain("market").doesNotContain("five years");
+        assertThat((String) done(lines, "answer")).isEqualTo("The notes were in the desk drawer [1].");
+        assertThat((Integer) done(lines, "removedSentences")).isEqualTo(2);
+
+        ai.answer = List.of("The car was parked near the market [1].");
+        List<String> none = ask("demo.dg", QUESTION);
+        assertThat((String) done(none, "message")).isEqualTo(NOT_RELIABLE);
         assertThat(lastOutcome()).isEqualTo("not_answered");
     }
 
     @Test
-    void invalidCitationsAreRemovedAndCombinedOnesAreSplit() throws Exception {
-        ai.answer = List.of("They were in the desk drawer [1, 2][9].");
-        List<String> lines = ask("demo.dg", "DEMO-014 " + QUESTION);
-        assertThat((String) done(lines, "answer")).isEqualTo("They were in the desk drawer [1][2].");
-    }
-
-    @Test
-    void aNumberThatIsNotInTheCitedPassageIsNotAccepted() throws Exception {
-        ai.answer = List.of("₹75,000 was recovered from the drawer [1].");
-        assertThat((String) done(ask("demo.dg", QUESTION), "outcome")).isEqualTo("not_answered");
-        String assets = "income declared by the employee and value of assets found";
-        ai.answer = List.of("Assets of ₹95 lakh were found [1].");
-        assertThat((String) done(ask("demo.io3", assets), "outcome")).isEqualTo("answered");
-        ai.answer = List.of("Assets of ₹96 lakh were found [1].");
-        assertThat((String) done(ask("demo.io3", assets), "outcome")).isEqualTo("not_answered");
+    void atMostThreeSentencesAndNoRepeats() throws Exception {
+        ai.answer = List.of("The notes were in the desk drawer [1]. Therefore, the notes were in the desk drawer [1]. The note numbers matched the list [1]. ",
+                "The team entered the room [1]. A hand-wash sample was taken [1].");
+        String answer = done(ask("demo.dg", QUESTION), "answer");
+        assertThat(answer).isEqualTo("The notes were in the desk drawer [1]. The note numbers matched the list [1]. The team entered the room [1].");
     }
 
     @Test
@@ -105,7 +107,7 @@ class AnswerTest extends ApiTest {
     @Test
     void anAnswerInTheWrongLanguageIsNotAccepted() throws Exception {
         String telugu = "అనుమతి కార్యాలయంలో గుమస్తా సాక్షి";
-        ai.answer = List.of("The clerk works there [1].");
+        ai.answer = List.of("Witness 4 is a clerk [1].");
         assertThat((String) done(ask("demo.dg", telugu), "outcome")).isEqualTo("not_answered");
         assertThat(ai.lastPrompt).contains("Answer in Telugu");
         ai.answer = List.of("సాక్షి గుమస్తా [1].");
@@ -114,7 +116,7 @@ class AnswerTest extends ApiTest {
 
     @Test
     void textArrivesWhileTheAnswerIsStillBeingWritten() throws Exception {
-        ai.answer = List.of("They were ", "in the desk ", "drawer [1].");
+        ai.answer = List.of("The notes were in the desk drawer [1]. ", "The team entered the room [1]. ", "The note numbers matched [1].");
         ai.pauseMillis = 700;
         Browser browser = signedInAs("demo.dg");
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/ai/search/answer"))
@@ -123,15 +125,15 @@ class AnswerTest extends ApiTest {
         browser.http.send(request, HttpResponse.BodyHandlers.ofLines()).body().forEach(line -> arrivals.add(System.nanoTime() / 1_000_000));
         assertThat(arrivals).hasSize(5);
         assertThat(arrivals.get(1) - arrivals.get(0)).as("passages arrive before the first words").isGreaterThan(300);
-        assertThat(arrivals.get(3) - arrivals.get(1)).as("words arrive one by one").isGreaterThan(900);
+        assertThat(arrivals.get(2) - arrivals.get(1)).as("sentences arrive one by one").isGreaterThan(400);
     }
 
     @Test
     void thinkingIsNeverShown() throws Exception {
-        ai.answer = List.of("<thi", "nk>secret ", "plan</think>", "In the drawer", " [1]");
+        ai.answer = List.of("<thi", "nk>secret ", "plan. More</think>", "In the drawer", " [1]");
         List<String> lines = ask("demo.dg", QUESTION);
         assertThat(String.join("", lines)).doesNotContain("secret").doesNotContain("think>");
-        assertThat((String) done(lines, "answer")).isEqualTo("In the drawer [1]");
+        assertThat((String) done(lines, "answer")).isEqualTo("In the drawer [1].");
     }
 
     @Test
@@ -194,12 +196,12 @@ class AnswerTest extends ApiTest {
 
     @Test
     void auditStoresTheQuestionAndDocumentsButNotTheAnswer() throws Exception {
-        ai.answer = List.of("Hidden-from-audit words [1]");
+        ai.answer = List.of("The team entered the room [1].");
         ask("demo.io1", QUESTION);
         assertThat(lastOutcome()).isEqualTo("answered");
         Map<String, Object> event = jdbc.queryForMap("select actor_user_id, after_data::text data from audit.events where action='document_search' order by occurred_at desc limit 1");
         assertThat(event.get("actor_user_id")).isEqualTo(userId("demo.io1"));
-        assertThat((String) event.get("data")).contains(QUESTION).contains("documentIds").doesNotContain("Hidden-from-audit");
+        assertThat((String) event.get("data")).contains(QUESTION).contains("documentIds").doesNotContain("entered the room");
     }
 
     @Test
