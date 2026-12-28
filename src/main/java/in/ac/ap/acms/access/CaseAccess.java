@@ -22,6 +22,8 @@ import java.util.UUID;
  *   <li>Registering: Inspector, DSP, Additional SP and SP, for their own home unit only.</li>
  * </ul>
  *
+ * DEMO ASSUMPTIONS: who may register, who may edit and who sees Discreet Enquiries were agreed for the demo. ACB has not confirmed them.
+ * <p>
  * The rules run inside each query, on the live tables, so a reassignment takes effect immediately.
  */
 @Component

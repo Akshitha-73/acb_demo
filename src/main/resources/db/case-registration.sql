@@ -1,7 +1,7 @@
 -- Tables for case registration (RFP Module 1). Runs at every start and changes nothing if everything already exists.
 -- It only adds: no existing row is changed or removed. Keep each statement free of inner semicolons, Spring splits on them.
 
--- Who supervises whom. Used only for Discreet Enquiries. To end a supervision set valid_to.
+-- DEMO ASSUMPTION, not confirmed by ACB: who supervises whom. Used only for Discreet Enquiries. To end a supervision set valid_to.
 CREATE TABLE IF NOT EXISTS iam.user_supervisors (
     user_id uuid NOT NULL REFERENCES iam.users,
     supervisor_id uuid NOT NULL REFERENCES iam.users,

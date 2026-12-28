@@ -51,10 +51,15 @@ Editing `.env` alone does not change the password of an existing database. Chang
 
 ## Case registration
 
+These access rules are **demo assumptions**, not confirmed by ACB. They are set in `CaseAccess.java`:
+
 - **Who can register:** Inspector, DSP, Additional SP and SP, for their own home unit only.
 - **Who can edit:** the assigned officer, and DSP to SP for cases they can open. Drafts are private to their creator.
 - **Discreet Enquiries:** only DG, ADG, the assigned officer and that officer's recorded supervisors can see them, in any list,
   count, report, audit entry or AI search. Supervisors are rows in `iam.user_supervisors`; there is no screen for them yet.
+
+How it works:
+
 - **Case IDs:** `ACB/YYYY/NNNNN`, given at submission and restarting each January. Discreet Enquiries use the same series, so a gap
   in someone's list can hint that one exists.
 - **Every route** except health and sign-in needs a signed-in user.
