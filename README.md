@@ -6,14 +6,24 @@ backend suggested by the roadmap.
 
 ## Run locally
 
-Requires Java 21 and Maven. From `backend/`:
+Requires Docker Desktop.
 
-```powershell
-mvn spring-boot:run
-```
+1. Copy `.env.example` to `.env` and set `DB_PASSWORD`.
+2. Run `docker compose up -d --build`.
+3. Open `http://localhost:8080`.
 
-Open `http://localhost:8080`. The application keeps demo records in memory; restarting it resets case changes and audit
-activity. No external database, LLM, identity provider or government service is contacted.
+A new, empty database loads the schema and demo data from `db/init`. AI features need Ollama running on the host with
+`qwen3:1.7b` and `qwen3-embedding:0.6b`.
+
+Stop with `docker compose down`. Do not add `-v`: it deletes the database.
+
+### Change the database password
+
+Editing `.env` alone does not change the password of an existing database. Change it in PostgreSQL first:
+
+1. Run `docker exec -it acms-db psql -U postgres -c "\password postgres"` and type the new password.
+2. Put the same password in `.env`.
+3. Run `docker compose up -d`.
 
 ## Screens and API coverage
 
