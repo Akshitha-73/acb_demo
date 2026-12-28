@@ -3,6 +3,7 @@ package in.ac.ap.acms;
 import in.ac.ap.acms.access.AuditLog;
 import in.ac.ap.acms.access.CaseAccess;
 import in.ac.ap.acms.access.CurrentUser;
+import in.ac.ap.acms.access.Needs;
 import in.ac.ap.acms.registration.RegistrationService;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.http.HttpStatus;
@@ -63,27 +64,29 @@ public class AcmsController {
     }
 
     @GetMapping("/health")
+    @Needs(Needs.NOTHING)
     public Map<String, Object> health() {
-        Integer db = jdbc.queryForObject("select 1", Integer.class);
-        return row("status", "UP", "database", Objects.equals(db, 1) ? "connected" : "unavailable", "time", LocalDateTime.now().toString());
+        jdbc.queryForObject("select 1", Integer.class);
+        return row("status", "UP");
     }
 
     @GetMapping("/meta")
+    @Needs(Needs.SIGN_IN)
     public Map<String, Object> meta() {
         List<Map<String, Object>> categories = jdbc.queryForList("select code, name from ref.case_types where is_active and code not like 'DEMO_%' order by name");
         List<Map<String, Object>> stages = jdbc.queryForList("select code, name, sequence_no as \"sequence\" from ref.lifecycle_stages where is_active order by sequence_no");
         List<Map<String, Object>> unitRows = jdbc.queryForList("select unit_name from org.units where is_active order by unit_name");
-        List<Map<String, Object>> officerRows = jdbc.queryForList("select user_id::text id,login_name,display_name from iam.users where is_active order by display_name");
         List<Map<String, Object>> departmentRows = jdbc.queryForList("select name from org.departments where is_active order by name");
         return row("modules", List.of("Case Registration", "Investigation Workflow", "Real-Time MIS", "Analytics Dashboards", "AI Document Search", "AI Data Analytics", "Unique & Periodical Reporting", "Data Migration", "Crime Module", "Special Branch", "Procedural Workflow", "Cross-Cutting Security", "Deployment & Compliance", "Training & Handover"),
                 "categories", categories.stream().map(x -> x.get("name")).toList(), "categoryRows", categories, "stages", stages.stream().map(x -> x.get("name")).toList(), "stageRows", stages,
                 "roles", List.of("DG", "SP", "DSP", "Inspector / IO", "Administrator"), "units", unitRows.stream().map(x -> x.get("unit_name")).toList(),
-                "officers", officerRows.stream().map(x -> x.get("display_name")).toList(), "demoUsers", officerRows, "departments", departmentRows.stream().map(x -> x.get("name")).toList(),
+                "departments", departmentRows.stream().map(x -> x.get("name")).toList(),
                 "notice", "Connected to PostgreSQL. AI requests run through configured local Ollama and pgvector services.");
     }
 
     /** Counts only the cases this user can open, so a number never reveals a hidden case. Reports and AI analytics use it too. */
     @GetMapping("/dashboard")
+    @Needs("case:read")
     public Map<String, Object> dashboard() {
         Map<String, Object> totals = named.queryForMap(CaseAccess.WITH_VISIBLE_CASES + "select count(*) total, count(*) filter (where lower(c.status) not in ('closed','disposed','judgement')) active, count(*) filter (where lower(c.status) in ('closed','disposed','judgement')) disposed, coalesce(round(avg(current_date-coalesce(c.registered_at::date,c.opened_at::date))),0)::int \"avgAgeDays\", count(*) filter (where lower(c.status) not in ('closed','disposed','judgement') and current_date-coalesce(c.registered_at::date,c.opened_at::date)>60) escalations from casework.cases c join visible_cases using (case_id)", signedIn());
         Map<String, Long> categories = countMap(CaseAccess.WITH_VISIBLE_CASES + "select ct.name label, count(*) value from casework.cases c join visible_cases using (case_id) join ref.case_types ct on ct.case_type_id=c.case_type_id group by ct.name order by ct.name");
@@ -100,6 +103,7 @@ public class AcmsController {
     }
 
     @GetMapping("/cases")
+    @Needs("case:read")
     public List<Map<String, Object>> listCases(@RequestParam(required = false) String q, @RequestParam(required = false) String category, @RequestParam(required = false) String stage) {
         String sql = caseSelect() + " where (cast(:q as text) is null or concat_ws(' ',c.case_no,ct.name,u.unit_name,dep.name,officer.display_name,c.title,c.summary) ilike '%'||:q||'%') and (cast(:category as text) is null or ct.name=:category) and (cast(:stage as text) is null or ls.name=:stage) order by c.updated_at desc";
         return named.queryForList(sql, new MapSqlParameterSource(signedIn()).addValue("q", q, Types.VARCHAR).addValue("category", category, Types.VARCHAR).addValue("stage", stage, Types.VARCHAR));
@@ -107,6 +111,7 @@ public class AcmsController {
 
     // Case URLs use the database ID: case numbers such as ACB/2026/00100 contain slashes, which Tomcat rejects in a URL.
     @GetMapping("/cases/{caseId}")
+    @Needs("case:read")
     public Map<String, Object> getCase(@PathVariable("caseId") String id) {
         Map<String, Object> result = new LinkedHashMap<>(findCaseById(id));
         result.putAll(registration.view(currentUser.requireId(), UUID.fromString(str(result.get("caseId")))));
@@ -114,6 +119,7 @@ public class AcmsController {
     }
 
     @PatchMapping("/cases/{caseId}")
+    @Needs("case:update")
     @Transactional
     public Map<String, Object> updateCase(@PathVariable("caseId") String id, @RequestBody Map<String, Object> body) {
         UUID caseId = editableCase(id);
@@ -135,6 +141,7 @@ public class AcmsController {
     }
 
     @PostMapping("/cases/{caseId}/stage")
+    @Needs("case:update")
     @Transactional
     public Map<String, Object> advanceStage(@PathVariable("caseId") String id, @RequestBody Map<String, Object> body) {
         UUID caseId = editableCase(id);
@@ -154,6 +161,7 @@ public class AcmsController {
     }
 
     @GetMapping("/workflow")
+    @Needs("workflow:read")
     public Map<String, Object> workflow() {
         List<Map<String, Object>> stages = jdbc.queryForList("select code,name,sequence_no as \"sequence\",is_terminal as terminal from ref.lifecycle_stages where is_active order by sequence_no");
         List<Map<String, Object>> active = named.queryForList(CaseAccess.WITH_VISIBLE_CASES + "select c.case_id::text \"caseId\",c.case_no id,ct.name category,ls.name stage,coalesce(u.display_name,'Unassigned') officer,(current_date-coalesce(c.registered_at::date,c.opened_at::date))::int \"ageDays\",c.priority,coalesce(ou.unit_name,'Unassigned') unit,'Active' status from casework.cases c join visible_cases using (case_id) join ref.case_types ct on ct.case_type_id=c.case_type_id left join ref.lifecycle_stages ls on ls.stage_id=c.current_stage_id left join org.units ou on ou.unit_id=c.primary_unit_id left join lateral(select usr.display_name from casework.case_assignments a join iam.users usr on usr.user_id=a.user_id where a.case_id=c.case_id and a.effective_to is null and a.status='active' order by a.assigned_at desc limit 1) u on true where lower(c.status) not in ('closed','disposed','judgement') order by c.updated_at desc", signedIn());
@@ -162,6 +170,7 @@ public class AcmsController {
     }
 
     @PostMapping("/ai/analytics")
+    @Needs("analytics:read")
     public Map<String, Object> aiAnalytics(@RequestBody Map<String, Object> body) {
         String question = str(body.get("question"));
         if (question.isBlank()) throw bad("Question is required");
@@ -173,6 +182,7 @@ public class AcmsController {
     }
 
     @PostMapping("/ai/draft")
+    @Needs("document:read")
     public Map<String, Object> aiDraft(@RequestBody Map<String, Object> body) {
         String type = str(body.getOrDefault("type", "Case summary"));
         String caseNo = str(body.get("caseId"));
@@ -183,50 +193,61 @@ public class AcmsController {
     }
 
     @GetMapping("/agents")
+    @Needs(Needs.SIGN_IN)
     public List<Map<String, Object>> agents() {
         return jdbc.queryForList("select a.agent_id::text id,a.name,coalesce(a.description,a.instructions) purpose,case when a.is_active then 'Active' else 'Inactive' end status,(select count(*) from ai.interactions i where i.agent_id=a.agent_id) runs from ai.agents a order by a.name");
     }
 
     @PostMapping("/agents")
+    @Needs("configuration:create")
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String, Object> addAgent(@RequestBody Map<String, Object> body) {
         required(body, "name");
         String name = str(body.get("name"));
         String code = "UI_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12).toUpperCase(Locale.ROOT);
         String purpose = str(body.getOrDefault("purpose", "Administrator-configured ACMS assistant"));
-        String id = jdbc.queryForObject("insert into ai.agents(code,name,description,instructions,input_schema,output_schema,model_profile) values (?,?,?,?,'{}'::jsonb,'{}'::jsonb,'ollama-local') returning agent_id::text", String.class, code, name, purpose, purpose);
+        String id = jdbc.queryForObject("insert into ai.agents(code,name,description,instructions,input_schema,output_schema,model_profile,created_by) values (?,?,?,?,'{}'::jsonb,'{}'::jsonb,'ollama-local',?) returning agent_id::text", String.class, code, name, purpose, purpose, currentUser.requireId());
+        auditLog.record(currentUser.requireId(), "create", "agent", UUID.fromString(id), null, null, row("name", name, "purpose", purpose), "AI agent created");
         return row("id", id, "name", name, "purpose", purpose, "status", "Active", "runs", 0);
     }
 
+    /** An agent is given no case data. If that changes, read it through CaseAccess like everything else. */
     @PostMapping("/agents/{id}/run")
-    public Map<String, Object> runAgent(@PathVariable String id, @RequestBody(required = false) Map<String, Object> body) {
-        Map<String, Object> agent = jdbc.queryForMap("select agent_id::text id,name,instructions purpose from ai.agents where agent_id=?::uuid and is_active", id);
+    @Needs("agent:read")
+    public Map<String, Object> runAgent(@PathVariable UUID id, @RequestBody(required = false) Map<String, Object> body) {
+        List<Map<String, Object>> found = jdbc.queryForList("select agent_id::text id,name,instructions purpose from ai.agents where agent_id=? and is_active", id);
+        if (found.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Agent not found");
+        Map<String, Object> agent = found.getFirst();
         String prompt = str(body == null ? null : body.get("prompt"));
         if (prompt.isBlank())
             prompt = "Give a short, safe demonstration of your configured objective using no case-specific facts.";
         String result = chat.prompt().system("Follow the agent objective below, but do not call tools, change records or claim access to information not supplied. Output is a suggestion for human review. Agent objective: " + agent.get("purpose")).user(prompt).call().content();
-        jdbc.update("insert into ai.interactions(agent_id,request_type,status,started_at,finished_at,model_name) values (?::uuid,'agent_run','completed',now(),now(),?)", id, "ollama-local");
+        jdbc.update("insert into ai.interactions(agent_id,user_id,request_type,status,started_at,finished_at,model_name) values (?,?,'agent_run','completed',now(),now(),?)", id, currentUser.requireId(), "ollama-local");
         return row("agent", agent, "result", result, "reviewRequired", true);
     }
 
     @GetMapping("/reports")
+    @Needs("report:read")
     public Map<String, Object> reports() {
         List<Map<String, Object>> templates = jdbc.queryForList("select report_id::text id,code,name,coalesce(description,'') description from reporting.report_definitions where is_active order by name");
         return row("templates", templates.stream().map(x -> x.get("name")).toList(), "reportRows", templates, "periods", List.of("Weekly", "Monthly", "Quarterly"), "data", dashboard());
     }
 
     @PostMapping("/reports/run")
+    @Needs("report:create")
     public Map<String, Object> report(@RequestBody Map<String, Object> body) {
         String name = str(body.getOrDefault("name", ""));
         String period = str(body.getOrDefault("period", "Monthly"));
-        String id = jdbc.queryForObject("select report_id::text from reporting.report_definitions where name=? and is_active order by code limit 1", String.class, name);
+        UUID id = uuidLookup("select report_id::text from reporting.report_definitions where name=? and is_active order by code limit 1", name);
+        if (id == null) throw bad("Choose a report from the list");
         Map<String, Object> data = dashboard();
         long rows = ((Number) data.get("total")).longValue();
-        String runId = jdbc.queryForObject("insert into reporting.report_runs(report_id,status,parameters,row_count,finished_at,requested_by) values (?::uuid,'completed',jsonb_build_object('period',?),?,now(),?) returning report_run_id::text", String.class, id, period, rows, currentUser.requireId());
+        String runId = jdbc.queryForObject("insert into reporting.report_runs(report_id,status,parameters,row_count,finished_at,requested_by) values (?,'completed',jsonb_build_object('period',?),?,now(),?) returning report_run_id::text", String.class, id, period, rows, currentUser.requireId());
         return row("runId", runId, "name", name, "period", period, "generatedAt", LocalDateTime.now().toString(), "summary", data, "export", "Report run recorded. File export is not configured.");
     }
 
     @PostMapping("/migration/validate")
+    @Needs("migration:read")
     public Map<String, Object> migration(@RequestBody(required = false) Map<String, Object> body) {
         long count = Optional.ofNullable(jdbc.queryForObject("select count(*) from integration.legacy_records", Long.class)).orElse(0L);
         List<Map<String, Object>> status = jdbc.queryForList("select status,count(*)::bigint count from integration.legacy_records group by status order by status");
@@ -234,36 +255,33 @@ public class AcmsController {
         return row("source", body == null ? "Legacy database" : body.getOrDefault("source", "Legacy database"), "status", "Read-only validation preview", "rowsRead", count, "valid", loaded, "warnings", count - loaded, "reconciliation", "No migration writes performed.", "checks", List.of("Legacy record status", "Target reference", "Case links", "Duplicate source key", "Validation errors"), "sourceStatuses", status);
     }
 
-    @GetMapping("/admin/users")
-    public List<Map<String, Object>> users() {
-        return jdbc.queryForList("select u.user_id::text id,u.display_name name,coalesce(r.name,'Unassigned') role,coalesce(un.unit_name,'Unassigned') unit,case when u.is_active then 'Active' else 'Inactive' end status from iam.users u left join lateral(select role_id,unit_id from iam.user_roles ur where ur.user_id=u.user_id and (ur.valid_to is null or ur.valid_to>now()) order by ur.valid_from desc limit 1) ur on true left join iam.roles r on r.role_id=ur.role_id left join org.units un on un.unit_id=coalesce(ur.unit_id,u.home_unit_id) order by u.display_name");
-    }
-
     /**
-     * Needs audit:read. Entries about a Discreet Enquiry, or a draft of one, are left out unless the user may see it.
-     * Old and new values are shown only for cases the user can open.
+     * DG and ADG see entries for the cases they can open. Administrators see only the types listed in the query, never a case or an AI question.
+     * Demo assumption, not confirmed by ACB.
      */
     @GetMapping("/audit")
+    @Needs("audit:read")
     public List<Map<String, Object>> audit(@RequestParam(required = false) String action) {
-        if (!access.hasPermission(currentUser.requireId(), "audit", "read"))
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Your rank cannot read the audit log");
         return named.queryForList(CaseAccess.WITH_VISIBLE_CASES + """
-                select ae.audit_event_id::text id, to_char(ae.occurred_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD\"T\"HH24:MI:SS') "time", coalesce(u.display_name, 'System') actor, ae.action, ae.resource_type || coalesce(' · ' || c.case_no, '') detail,
+                select ae.audit_event_id::text id, to_char(ae.occurred_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD\"T\"HH24:MI:SS') "time", coalesce(u.display_name, 'System') actor, ae.action, ae.resource_type || coalesce(' · ' || coalesce(c.case_no, changed.display_name), '') detail,
                        ae.result integrity, case when shown then ae.before_data::text end "before", case when shown then ae.after_data::text end "after"
                 from audit.events ae
                 left join iam.users u on u.user_id = ae.actor_user_id
+                left join iam.users changed on ae.resource_type = 'user' and changed.user_id = ae.resource_id
                 left join casework.cases c on c.case_id = ae.case_id
                 left join ref.case_types t on t.case_type_id = c.case_type_id
                 left join casework.registration_drafts d on ae.resource_type = 'registration_draft' and d.draft_id = ae.resource_id
-                cross join lateral (select c.case_id in (select case_id from visible_cases) or ae.resource_type = 'legal_section'
+                cross join lateral (select c.case_id in (select case_id from visible_cases) or ae.resource_type in ('user', 'agent', 'legal_section')
                                            or (d.draft_id is not null and exists (select 1 from reader_roles where code in ('DG', 'ADG'))) shown) s
-                where (coalesce(t.code, d.case_type, '') <> 'DISCREET_ENQUIRY' or shown)
+                where (exists (select 1 from reader_roles) or (ae.case_id is null and ae.resource_type in ('user', 'agent', 'legal_section', 'search_index')))
+                  and (coalesce(t.code, d.case_type, '') <> 'DISCREET_ENQUIRY' or shown)
                   and (cast(:action as text) is null or ae.action = :action)
                 order by ae.occurred_at desc limit 100
                 """, new MapSqlParameterSource(signedIn()).addValue("action", action, Types.VARCHAR));
     }
 
     @GetMapping("/training")
+    @Needs(Needs.SIGN_IN)
     public Map<String, Object> training() {
         return row("sessions", List.of(row("title", "ACMS role-based walkthrough", "audience", "DG, SP, DSP, Inspector / IO", "status", "Ready"), row("title", "Case workflow and evidence handling", "audience", "Investigating Officers", "status", "Ready"), row("title", "Administration, audit and migration", "audience", "Administrators", "status", "Ready")), "manual", "User and administrator manuals must be finalized with ACB-approved workflows.", "support", "POC only - no production support service configured.");
     }

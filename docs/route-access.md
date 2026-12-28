@@ -1,0 +1,99 @@
+# Every route and every rank
+
+`RouteTableTest` reads this file. It tries every route as every rank and signed out, and fails if a route is missing here or a rule differs.
+The access rules are **demo assumptions**, not confirmed by ACB.
+
+| Word | Meaning |
+|---|---|
+| yes | Allowed |
+| no | Refused: 403 for the wrong rank, 401 when signed out |
+| cases | Allowed, but only for cases this user can open. Other cases are left out, or look like missing ones |
+| assigned | Allowed only for cases assigned to this user |
+| own unit, own drafts | Allowed only for this user's own unit or drafts |
+| system | User, agent, legal-section and search-index entries only. Never a case or an AI question |
+
+A Discreet Enquiry counts as a case the user can open only for DG, ADG, the assigned officer and that officer's supervisor.
+
+## Before sign-in
+
+| Route | DG | ADG | IG | DIG | SP | ADDITIONAL_SP | DSP | INSPECTOR | SUB_INSPECTOR | ADMINISTRATOR | Signed out |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `GET /api/health` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| `GET /api/auth/me` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| `GET /api/auth/demo-users` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| `POST /api/auth/login` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| `POST /api/auth/logout` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+
+## Any signed-in user
+
+| Route | DG | ADG | IG | DIG | SP | ADDITIONAL_SP | DSP | INSPECTOR | SUB_INSPECTOR | ADMINISTRATOR | Signed out |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `GET /api/meta` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | no |
+| `GET /api/training` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | no |
+| `GET /api/agents` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | no |
+
+## Case content
+
+| Route | DG | ADG | IG | DIG | SP | ADDITIONAL_SP | DSP | INSPECTOR | SUB_INSPECTOR | ADMINISTRATOR | Signed out |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `GET /api/dashboard` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `GET /api/cases` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `GET /api/cases/{caseId}` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `GET /api/workflow` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `GET /api/reports` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/reports/run` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `GET /api/documents` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `GET /api/documents/{id}` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `GET /api/ai/search/filters` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/ai/search` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/ai/search/answer` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/ai/draft` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/ai/analytics` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+
+## Changing a case
+
+| Route | DG | ADG | IG | DIG | SP | ADDITIONAL_SP | DSP | INSPECTOR | SUB_INSPECTOR | ADMINISTRATOR | Signed out |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `PATCH /api/cases/{caseId}` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
+| `POST /api/cases/{caseId}/stage` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
+| `PUT /api/cases/{caseId}/registration` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
+
+## Registering a case
+
+| Route | DG | ADG | IG | DIG | SP | ADDITIONAL_SP | DSP | INSPECTOR | SUB_INSPECTOR | ADMINISTRATOR | Signed out |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `GET /api/registration/options` | yes | yes | yes | yes | yes | yes | yes | yes | yes | no | no |
+| `POST /api/registration/check` | assigned | assigned | assigned | assigned | own unit | own unit | own unit | own unit | assigned | no | no |
+| `GET /api/registration/complaints` | no | no | no | no | own unit | own unit | own unit | own unit | no | no | no |
+| `GET /api/registration/drafts` | no | no | no | no | own drafts | own drafts | own drafts | own drafts | no | no | no |
+| `GET /api/registration/drafts/{id}` | no | no | no | no | own drafts | own drafts | own drafts | own drafts | no | no | no |
+| `POST /api/registration/drafts` | no | no | no | no | own drafts | own drafts | own drafts | own drafts | no | no | no |
+| `PUT /api/registration/drafts/{id}` | no | no | no | no | own drafts | own drafts | own drafts | own drafts | no | no | no |
+| `DELETE /api/registration/drafts/{id}` | no | no | no | no | own drafts | own drafts | own drafts | own drafts | no | no | no |
+| `POST /api/registration/drafts/{id}/submit` | no | no | no | no | own drafts | own drafts | own drafts | own drafts | no | no | no |
+
+## AI agents
+
+| Route | DG | ADG | IG | DIG | SP | ADDITIONAL_SP | DSP | INSPECTOR | SUB_INSPECTOR | ADMINISTRATOR | Signed out |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `POST /api/agents/{id}/run` | yes | yes | yes | yes | yes | yes | yes | yes | yes | no | no |
+| `POST /api/agents` | no | no | no | no | no | no | no | no | no | yes | no |
+
+## Audit
+
+| Route | DG | ADG | IG | DIG | SP | ADDITIONAL_SP | DSP | INSPECTOR | SUB_INSPECTOR | ADMINISTRATOR | Signed out |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `GET /api/audit` | cases | cases | no | no | no | no | no | no | no | system | no |
+
+## Administration
+
+| Route | DG | ADG | IG | DIG | SP | ADDITIONAL_SP | DSP | INSPECTOR | SUB_INSPECTOR | ADMINISTRATOR | Signed out |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `GET /api/admin/users` | no | no | no | no | no | no | no | no | no | yes | no |
+| `PUT /api/admin/users/{id}/supervisor` | no | no | no | no | no | no | no | no | no | yes | no |
+| `GET /api/admin/search-index` | no | no | no | no | no | no | no | no | no | yes | no |
+| `POST /api/admin/search-index` | no | no | no | no | no | no | no | no | no | yes | no |
+| `POST /api/migration/validate` | no | no | no | no | no | no | no | no | no | yes | no |
+| `GET /api/legal-sections` | no | no | no | no | no | no | no | no | no | yes | no |
+| `POST /api/legal-sections` | no | no | no | no | no | no | no | no | no | yes | no |
+| `PATCH /api/legal-sections/{id}` | no | no | no | no | no | no | no | no | no | yes | no |

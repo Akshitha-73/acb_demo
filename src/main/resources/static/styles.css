@@ -117,3 +117,9 @@ dialog{max-height:calc(100dvh - 28px);overflow:auto}
 .reg-actions{position:sticky;bottom:0;background:#fff;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}.modal-actions{flex-wrap:wrap}
 .settings-row{gap:10px}
 }
+
+/* Access & audit */
+[hidden]{display:none!important}
+.users-panel{margin-bottom:13px}.users-panel>.input{margin-bottom:10px}
+.users-table{max-height:420px;overflow:auto}.users-table thead th{position:sticky;top:0;background:#fff}
+.login-name{display:block;color:#6d7b83}

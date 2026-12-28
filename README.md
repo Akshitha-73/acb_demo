@@ -49,6 +49,21 @@ Editing `.env` alone does not change the password of an existing database. Chang
 - **An answer can be true but miss the question.** "Who is Witness 5?" gave "Witness 5 is listed in the witness list" instead
   of "owner of a shop near the permit office". See `docs/ai-search-unseen-questions.md`: 7 of 8 unseen questions were right.
 
+## Who can do what
+
+`docs/route-access.md` lists every route against every rank. The tests are generated from it. These are **demo assumptions**, not
+confirmed by ACB.
+
+- **Blocked by default:** `SecurityConfig.java` lists the few addresses that open without signing in. Every other route needs
+  `@Needs` with a permission. A route without it is refused for everybody, and a test fails.
+- **Which cases:** `CaseAccess.java` is the only case rule. Lists, counts, charts, reports, search, drafting and analytics all use it.
+- **Administrators** manage users and settings and see no case content. They see only user, agent and settings entries in the audit log.
+- **Audit log:** DG and ADG see entries for cases they can open. The app has no way to change an entry, and database triggers refuse
+  it too. The app still signs in as the database owner, who could remove a trigger, so production needs a restricted database login.
+- **Supervisors:** an administrator sets one per officer in Access & audit. That person can then open the officer's Discreet
+  Enquiries, so every change is audited for DG and ADG to see.
+- **AI agents:** only administrators create them. An agent is given no case data.
+
 ## Case registration
 
 These access rules are **demo assumptions**, not confirmed by ACB. They are set in `CaseAccess.java`:
@@ -56,7 +71,7 @@ These access rules are **demo assumptions**, not confirmed by ACB. They are set 
 - **Who can register:** Inspector, DSP, Additional SP and SP, for their own home unit only.
 - **Who can edit:** the assigned officer, and DSP to SP for cases they can open. Drafts are private to their creator.
 - **Discreet Enquiries:** only DG, ADG, the assigned officer and that officer's recorded supervisors can see them, in any list,
-  count, report, audit entry or AI search. Supervisors are rows in `iam.user_supervisors`; there is no screen for them yet.
+  count, report, audit entry or AI search. Supervisors are kept in `iam.user_supervisors`.
 
 How it works:
 
@@ -89,8 +104,8 @@ How it works:
 
 This is a reviewable functional POC, not a production ACMS. It demonstrates navigation, synthetic data, case
 registration and updates, lifecycle transitions, basic dashboard aggregation, report previews, agent configuration,
-migration validation previews and activity logging. File storage/upload, PDF/XLSX exports, database persistence,
-cryptographic audit immutability, encryption, real RBAC enforcement, OTP/Aadhaar/SSO, Telugu translations, geospatial
+migration validation previews and activity logging. File storage/upload, PDF/XLSX exports,
+cryptographic audit immutability, encryption, OTP/Aadhaar/SSO, Telugu translations, geospatial
 maps, OCR, scheduled jobs and live government integrations need production services and deployment work. AI routes are
 deterministic demo responses; connect the approved self-hosted LLM, embeddings/vector index and document permissions
 before describing them as semantic or generative AI.

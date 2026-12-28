@@ -60,7 +60,7 @@ class AccessTest extends ApiTest {
     @Test
     void subInspectorWithNoCasesAndAdministratorSeeNothing() throws Exception {
         assertThat(casesListedFor("acb.rajesh.009")).isEmpty();
-        assertThat(casesListedFor("acb.harika.020")).isEmpty();
+        assertThat(signedInAs("acb.harika.020").get("/api/documents").statusCode()).isEqualTo(403);
     }
 
     @Test
@@ -69,7 +69,7 @@ class AccessTest extends ApiTest {
         assertThat(((List<?>) json(signedInAs("demo.io1").get(rangeA), "$.pages"))).isNotEmpty();
         for (String login : List.of("demo.io3", "demo.io4", "acb.rajesh.009", "acb.harika.020", "acb.arun.007")) {
             HttpResponse<String> blocked = signedInAs(login).get(rangeA);
-            assertThat(blocked.statusCode()).as(login).isEqualTo(404);
+            assertThat(blocked.statusCode()).as(login).isEqualTo(blockedStatus(login));
             assertThat(blocked.body()).doesNotContain("DEMO-014");
         }
         assertThat(signedInAs("demo.dg").get("/api/documents/" + UNKNOWN_ID).statusCode()).isEqualTo(404);
@@ -79,7 +79,7 @@ class AccessTest extends ApiTest {
     @Test
     void draftingForABlockedCaseFails() throws Exception {
         assertThat(signedInAs("demo.io3").post("/api/ai/draft", "{\"caseId\":\"DEMO-014\"}").statusCode()).isEqualTo(404);
-        assertThat(signedInAs("acb.harika.020").post("/api/ai/draft", "{\"caseId\":\"DEMO-014\"}").statusCode()).isEqualTo(404);
+        assertThat(signedInAs("acb.harika.020").post("/api/ai/draft", "{\"caseId\":\"DEMO-014\"}").statusCode()).isEqualTo(403);
     }
 
     @Test

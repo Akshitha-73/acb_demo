@@ -40,23 +40,31 @@ public class AuthController {
     }
 
     @GetMapping("/me")
+    @Needs(Needs.NOTHING)
     public Map<String, Object> me() {
+        return profile(currentUser.id());
+    }
+
+    private Map<String, Object> profile(Optional<UUID> id) {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("demoLogin", demoLogin);
-        Optional<UUID> id = currentUser.id();
         List<Map<String, Object>> profile = id.isEmpty() ? List.of() : jdbc.queryForList(PROFILE + "u.user_id = ?", id.get());
         result.put("signedIn", !profile.isEmpty());
         if (!profile.isEmpty()) {
             result.putAll(profile.getFirst());
-            result.put("canReadDocuments", access.hasPermission(id.get(), "document", "read"));
-            result.put("canRegister", access.registrationUnit(id.get()).isPresent());
-            result.put("canReadAudit", access.hasPermission(id.get(), "audit", "read"));
-            result.put("canIndex", access.hasPermission(id.get(), "configuration", "update"));
+            // Read here, not from the request: straight after signing in, the request still belongs to nobody.
+            Set<String> permissions = access.permissions(id.get()).orElse(Set.of());
+            result.put("permissions", permissions);
+            result.put("canReadDocuments", permissions.contains("document:read"));
+            result.put("canRegister", permissions.contains(Needs.REGISTRAR));
+            result.put("canReadAudit", permissions.contains("audit:read"));
+            result.put("canIndex", permissions.contains("configuration:update"));
         }
         return result;
     }
 
     @GetMapping("/demo-users")
+    @Needs(Needs.NOTHING)
     public List<Map<String, Object>> demoUsers() {
         requireDemoLogin();
         List<Map<String, Object>> users = new ArrayList<>();
@@ -65,6 +73,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
+    @Needs(Needs.NOTHING)
     public Map<String, Object> login(@RequestBody Map<String, Object> body) {
         requireDemoLogin();
         String username = String.valueOf(body.get("username"));
@@ -75,10 +84,11 @@ public class AuthController {
         }
         jdbc.update("insert into iam.auth_events(user_id,event_type,provider,success) values (?,'demo_login','local-demo',true)", ids.getFirst());
         currentUser.signIn(ids.getFirst());
-        return me();
+        return profile(Optional.of(ids.getFirst()));
     }
 
     @PostMapping("/logout")
+    @Needs(Needs.NOTHING)
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void logout() {
         currentUser.signOut();

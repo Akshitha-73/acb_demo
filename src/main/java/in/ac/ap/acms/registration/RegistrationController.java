@@ -3,6 +3,7 @@ package in.ac.ap.acms.registration;
 import in.ac.ap.acms.access.AuditLog;
 import in.ac.ap.acms.access.CaseAccess;
 import in.ac.ap.acms.access.CurrentUser;
+import in.ac.ap.acms.access.Needs;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -47,55 +48,65 @@ public class RegistrationController {
     }
 
     @GetMapping("/registration/options")
+    @Needs("case:update")
     public Map<String, Object> options() {
         return service.options(currentUser.requireId());
     }
 
     @PostMapping("/registration/check")
+    @Needs("case:update")
     public Map<String, Object> check(@RequestBody DraftRequest request) {
         return service.check(currentUser.requireId(), data(request.data()), request.originCaseId(), request.caseId());
     }
 
     @GetMapping("/registration/complaints")
+    @Needs(Needs.REGISTRAR)
     public List<Map<String, Object>> complaints(@RequestParam(defaultValue = "") String q) {
         if (q.length() > 200) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Use a shorter search");
         return service.findComplaints(currentUser.requireId(), q);
     }
 
     @GetMapping("/registration/drafts")
+    @Needs(Needs.REGISTRAR)
     public List<Map<String, Object>> drafts() {
         return service.drafts(currentUser.requireId());
     }
 
     @GetMapping("/registration/drafts/{id}")
+    @Needs(Needs.REGISTRAR)
     @Transactional
     public Map<String, Object> draft(@PathVariable UUID id) {
         return service.openDraft(currentUser.requireId(), id);
     }
 
     @PostMapping("/registration/drafts")
+    @Needs(Needs.REGISTRAR)
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String, Object> createDraft(@RequestBody DraftRequest request) {
         return service.createDraft(currentUser.requireId(), data(request.data()), request.originCaseId());
     }
 
     @PutMapping("/registration/drafts/{id}")
+    @Needs(Needs.REGISTRAR)
     public Map<String, Object> saveDraft(@PathVariable UUID id, @RequestBody DraftRequest request) {
         return service.saveDraft(currentUser.requireId(), id, request.version() == null ? 0 : request.version(), data(request.data()));
     }
 
     @DeleteMapping("/registration/drafts/{id}")
+    @Needs(Needs.REGISTRAR)
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void discardDraft(@PathVariable UUID id) {
         service.discardDraft(currentUser.requireId(), id);
     }
 
     @PostMapping("/registration/drafts/{id}/submit")
+    @Needs(Needs.REGISTRAR)
     public Map<String, Object> submit(@PathVariable UUID id, @RequestBody SubmitRequest request) {
         return service.submit(currentUser.requireId(), id, request.version() == null ? 0 : request.version(), Boolean.TRUE.equals(request.acknowledged()));
     }
 
     @PutMapping("/cases/{caseId}/registration")
+    @Needs("case:update")
     public Map<String, Object> update(@PathVariable UUID caseId, @RequestBody EditRequest request) {
         UUID userId = currentUser.requireId();
         service.update(userId, caseId, request.version(), data(request.data()), Boolean.TRUE.equals(request.acknowledged()));
@@ -105,16 +116,17 @@ public class RegistrationController {
     // ---------- The list of legal sections, kept by administrators ----------
 
     @GetMapping("/legal-sections")
+    @Needs("configuration:read")
     public List<Map<String, Object>> sections() {
-        requireAdministrator();
         return jdbc.queryForList("select lookup_id::text id, label, is_active active from ref.lookup_values where lookup_type = 'legal_section' and locale = 'en' order by sort_order, label");
     }
 
     @PostMapping("/legal-sections")
+    @Needs("configuration:create")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
     public List<Map<String, Object>> addSection(@RequestBody SectionRequest request) {
-        UUID userId = requireAdministrator();
+        UUID userId = currentUser.requireId();
         String label = label(request.label());
         UUID id = jdbc.queryForObject("""
                 insert into ref.lookup_values(lookup_type, code, label, sort_order)
@@ -125,9 +137,10 @@ public class RegistrationController {
     }
 
     @PatchMapping("/legal-sections/{id}")
+    @Needs("configuration:update")
     @Transactional
     public List<Map<String, Object>> changeSection(@PathVariable UUID id, @RequestBody SectionRequest request) {
-        UUID userId = requireAdministrator();
+        UUID userId = currentUser.requireId();
         String read = "select label, is_active active from ref.lookup_values where lookup_id = ? and lookup_type = 'legal_section'";
         List<Map<String, Object>> before = jdbc.queryForList(read + " for update", id);
         if (before.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Legal section not found");
@@ -141,12 +154,6 @@ public class RegistrationController {
         String label = given == null ? "" : given.replace("\u0000", "").strip();
         if (label.isEmpty() || label.length() > 200) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter a legal section of up to 200 characters");
         return label;
-    }
-
-    private UUID requireAdministrator() {
-        UUID userId = currentUser.requireId();
-        if (!access.hasPermission(userId, "configuration", "update")) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only an administrator can change this list");
-        return userId;
     }
 
     private static Map<String, Object> data(Map<String, Object> data) {

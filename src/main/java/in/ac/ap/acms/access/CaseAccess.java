@@ -5,6 +5,8 @@ import org.springframework.stereotype.Component;
 
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 
 /**
@@ -107,15 +109,19 @@ public class CaseAccess {
                 Map.of("userId", userId), UUID.class).stream().findFirst();
     }
 
-    public boolean hasPermission(UUID userId, String resource, String action) {
-        return Boolean.TRUE.equals(jdbc.queryForObject("""
-                select exists (
-                    select 1 from iam.users u
-                    join iam.user_roles ur on ur.user_id = u.user_id and ur.valid_from <= now() and (ur.valid_to is null or ur.valid_to > now())
-                    join iam.roles r on r.role_id = ur.role_id and r.is_active
-                    join iam.role_permissions rp on rp.role_id = r.role_id
-                    join iam.permissions p on p.permission_id = rp.permission_id
-                    where u.user_id = :userId and u.is_active and p.resource = :resource and p.action = :action)
-                """, Map.of("userId", userId, "resource", resource, "action", action), Boolean.class));
+    /** Everything this user may do now, such as "report:read", or empty if the account is not active. */
+    public Optional<Set<String>> permissions(UUID userId) {
+        Map<String, Object> user = Map.of("userId", userId);
+        if (!Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from iam.users where user_id = :userId and is_active)", user, Boolean.class))) return Optional.empty();
+        Set<String> permissions = new TreeSet<>(jdbc.queryForList("""
+                select p.resource || ':' || p.action
+                from iam.user_roles ur
+                join iam.roles r on r.role_id = ur.role_id and r.is_active
+                join iam.role_permissions rp on rp.role_id = r.role_id
+                join iam.permissions p on p.permission_id = rp.permission_id
+                where ur.user_id = :userId and ur.valid_from <= now() and (ur.valid_to is null or ur.valid_to > now())
+                """, user, String.class));
+        if (registrationUnit(userId).isPresent()) permissions.add(Needs.REGISTRAR);
+        return Optional.of(permissions);
     }
 }

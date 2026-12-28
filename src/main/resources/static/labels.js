@@ -1,4 +1,4 @@
-/* Every word on the registration screens. To add Telugu, copy the "en" block to "te" and translate it. Missing entries fall back to English. */
+/* Every word on the registration and administration screens. To add Telugu, copy the "en" block to "te" and translate it. Missing entries fall back to English. */
 const LABELS = {
   en: {
     'title.new': 'Register a case', 'title.edit': 'Edit case details', 'title.linked': 'Register a linked case',
@@ -44,7 +44,13 @@ const LABELS = {
     'done.title': 'Case registered', 'done.sub': 'The case ID is', 'done.closed': 'You assigned this Discreet Enquiry to another officer, so you can no longer open it. Note the case ID now.', 'done.open': 'Open the case', 'done.list': 'Back to the case register', 'done.saved': 'Changes saved',
     'record.none': 'Not recorded', 'record.details': 'Registration details', 'record.links': 'Linked cases', 'record.ledTo': 'Led to', 'record.cameFrom': 'Came from', 'record.old': 'This case was registered before the new form. Its extra details are not recorded.',
     'legal.title': 'Legal sections list', 'legal.add': 'Add', 'legal.new': 'New legal section', 'legal.hide': 'Switch off', 'legal.show': 'Switch on', 'legal.rename': 'Rename',
-    'audit.changes': 'Changes', 'audit.before': 'Old values', 'audit.after': 'New values', 'audit.hidden': 'Your role cannot read the audit log.',
+    'audit.changes': 'Changes', 'audit.before': 'Old values', 'audit.after': 'New values', 'audit.title': 'Recent audit activity', 'audit.sub.cases': 'Entries for cases you can open, and for users and settings. Entries cannot be changed.', 'audit.sub.system': 'Users, agents and settings only. Case activity is shown to DG and ADG.',
+    'admin.title': 'Access & audit', 'admin.sub': 'Users · Supervisors · Activity log', 'admin.overview.sub': 'Users and settings. Administrators do not see case content.',
+    'admin.users': 'Users', 'admin.users.active': '{n} active', 'admin.noSupervisor': 'Without a supervisor', 'admin.noSupervisor.sub': 'Active officers below DG', 'admin.indexed': 'Documents indexed', 'admin.indexed.sub': 'Ready for AI search', 'admin.passages': 'Search passages', 'admin.passages.sub': 'Last indexed: {when}', 'admin.never': 'never',
+    'admin.manage': 'Manage users', 'admin.index': 'Update search index', 'admin.index.title': 'AI search index', 'admin.index.sub': 'Prepares new documents for AI search. It never shows their content.',
+    'users.title': 'Users and supervisors', 'users.sub': 'A supervisor can also see that officer\'s Discreet Enquiries. DG and ADG see every change in the audit log.', 'users.search': 'Search name, role or unit', 'users.none': 'No matching users.',
+    'users.name': 'User', 'users.role': 'Role', 'users.unit': 'Unit', 'users.status': 'Status', 'users.supervisor': 'Supervisor', 'users.noSupervisor': 'None', 'users.change': 'Change',
+    'supervisor.title': 'Supervisor for {name}', 'supervisor.label': 'Active officers of higher rank', 'supervisor.warning': 'The supervisor will be able to open this officer\'s Discreet Enquiries at once. A previous supervisor loses that access.', 'supervisor.save': 'Save supervisor', 'supervisor.saved': 'Supervisor saved', 'action.cancel': 'Cancel',
   },
   te: {},
 };

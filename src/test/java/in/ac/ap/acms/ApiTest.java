@@ -78,6 +78,11 @@ abstract class ApiTest {
         return JsonPath.read(response.body(), path);
     }
 
+    /** A case someone may not see looks like a missing one. An administrator is refused before any case is looked up. */
+    static int blockedStatus(String login) {
+        return login.equals("acb.harika.020") ? 403 : 404;
+    }
+
     /** Runs the index as an administrator and waits for it to finish. */
     HttpResponse<String> indexDocuments() throws Exception {
         Browser admin = signedInAs("acb.harika.020");

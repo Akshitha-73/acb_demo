@@ -241,7 +241,7 @@ class RegistrationTest extends ApiTest {
         assertThat((List<String>) json(officer.get("/api/registration/drafts"), "$[*].id")).contains(id);
         for (String other : List.of("demo.io2", "demo.range.a", "demo.dg")) {
             Browser someone = signedInAs(other);
-            assertThat(someone.get("/api/registration/drafts/" + id).statusCode()).isEqualTo(404);
+            assertThat(someone.get("/api/registration/drafts/" + id).statusCode()).isEqualTo(other.equals("demo.dg") ? 403 : 404);
             assertThat(submit(someone, id, 1, true).statusCode()).isIn(403, 404);
         }
         assertThat(count("select count(*) from casework.cases")).isEqualTo(cases);
@@ -355,7 +355,9 @@ class RegistrationTest extends ApiTest {
 
     @Test
     void casesFollowTheSameRulesAsDocuments() throws Exception {
-        for (String login : List.of("demo.io1", "demo.io3", "demo.range.a", "acb.arun.007", "acb.rajesh.009", "acb.harika.020")) {
+        for (String route : List.of("documents", "cases", "dashboard", "cases/" + caseId("DEMO-012")))
+            assertThat(signedInAs("acb.harika.020").get("/api/" + route).statusCode()).as(route).isEqualTo(403);
+        for (String login : List.of("demo.io1", "demo.io3", "demo.range.a", "acb.arun.007", "acb.rajesh.009")) {
             Browser browser = signedInAs(login);
             Set<String> withDocuments = new HashSet<>(JsonPath.<List<String>>read(browser.get("/api/documents").body(), "$[*].caseUuid"));
             List<String> listed = json(browser.get("/api/cases"), "$[*].caseId");
@@ -373,7 +375,7 @@ class RegistrationTest extends ApiTest {
             assertThat(signedInAs(login).post("/api/cases/" + id + "/stage", "{\"stage\":\"Investigation\"}").statusCode()).as(login).isEqualTo(403);
         }
         for (String login : List.of("demo.io1", "demo.io3", "acb.arun.007", "acb.harika.020"))
-            assertThat(signedInAs(login).send("PATCH", "/api/cases/" + id, "{\"priority\":\"High\"}").statusCode()).as(login).isEqualTo(404);
+            assertThat(signedInAs(login).send("PATCH", "/api/cases/" + id, "{\"priority\":\"High\"}").statusCode()).as(login).isEqualTo(blockedStatus(login));
         for (String login : List.of("demo.io2", "demo.range.a"))
             assertThat(signedInAs(login).send("PATCH", "/api/cases/" + id, "{\"priority\":\"High\"}").statusCode()).as(login).isEqualTo(200);
     }
@@ -424,7 +426,8 @@ class RegistrationTest extends ApiTest {
     void aDiscreetEnquiryAppearsNowhereForAnyoneElse() throws Exception {
         List<String> blocked = List.of("demo.io2", "demo.io3", "acb.ravi.003", "acb.suresh.004", "acb.arun.007", "acb.rajesh.009", "acb.harika.020");
         Map<String, List<String>> countsBefore = new HashMap<>();
-        for (String login : blocked) countsBefore.put(login, counts(signedInAs(login)));
+        List<String> withCases = blocked.stream().filter(login -> !login.equals("acb.harika.020")).toList();
+        for (String login : withCases) countsBefore.put(login, counts(signedInAs(login)));
 
         Browser creator = signedInAs("demo.io1");
         Map<String, Object> form = form("DISCREET_ENQUIRY", "demo.io1");
@@ -436,16 +439,16 @@ class RegistrationTest extends ApiTest {
 
         for (String login : blocked) {
             Browser browser = signedInAs(login);
-            assertThat(counts(browser)).as(login).isEqualTo(countsBefore.get(login));
+            if (withCases.contains(login)) assertThat(counts(browser)).as(login).isEqualTo(countsBefore.get(login));
             for (String path : List.of("cases", "cases?category=Discreet%20Enquiry", "cases?q=" + caseNo, "workflow", "dashboard", "reports", "documents", "ai/search/filters", "audit", "admin/users",
                     "registration/complaints?q=Secretword", "registration/drafts"))
                 assertThat(browser.get("/api/" + path).body()).as(login + " " + path).doesNotContain(caseNo).doesNotContain(id).doesNotContain("Secretword");
-            assertThat(browser.get("/api/cases/" + id).statusCode()).as(login).isEqualTo(404);
-            assertThat(browser.get("/api/documents/" + documentId).statusCode()).as(login).isEqualTo(404);
-            assertThat(browser.send("PATCH", "/api/cases/" + id, "{\"priority\":\"High\"}").statusCode()).as(login).isEqualTo(404);
-            assertThat(browser.post("/api/cases/" + id + "/stage", "{\"stage\":\"Investigation\"}").statusCode()).as(login).isEqualTo(404);
-            assertThat(browser.post("/api/ai/draft", "{\"caseId\":\"" + caseNo + "\"}").statusCode()).as(login).isEqualTo(404);
-            assertThat((List<?>) json(browser.post("/api/ai/search", "{\"question\":\"Secretword " + caseNo + "\"}"), "$.results")).as(login).isEmpty();
+            assertThat(browser.get("/api/cases/" + id).statusCode()).as(login).isEqualTo(blockedStatus(login));
+            assertThat(browser.get("/api/documents/" + documentId).statusCode()).as(login).isEqualTo(blockedStatus(login));
+            assertThat(browser.send("PATCH", "/api/cases/" + id, "{\"priority\":\"High\"}").statusCode()).as(login).isEqualTo(blockedStatus(login));
+            assertThat(browser.post("/api/cases/" + id + "/stage", "{\"stage\":\"Investigation\"}").statusCode()).as(login).isEqualTo(blockedStatus(login));
+            assertThat(browser.post("/api/ai/draft", "{\"caseId\":\"" + caseNo + "\"}").statusCode()).as(login).isEqualTo(blockedStatus(login));
+            if (withCases.contains(login)) assertThat((List<?>) json(browser.post("/api/ai/search", "{\"question\":\"Secretword " + caseNo + "\"}"), "$.results")).as(login).isEmpty();
         }
         for (String login : List.of("demo.io1", "demo.range.a", "demo.dg", "acb.kiran.002")) {
             Browser browser = signedInAs(login);
