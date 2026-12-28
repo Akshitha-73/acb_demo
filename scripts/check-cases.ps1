@@ -1,10 +1,12 @@
 # Opens every case in the running app and reports any that fail. Read-only.
-param([string]$BaseUrl = 'http://localhost:8080')
-$cases = Invoke-RestMethod "$BaseUrl/api/cases"
+# Signs in as the demo Director General, who can open every case. 127.0.0.1 is much faster than localhost here.
+param([string]$BaseUrl = 'http://127.0.0.1:8080', [string]$User = 'demo.dg')
+Invoke-RestMethod "$BaseUrl/api/auth/login" -Method Post -ContentType 'application/json' -Body (@{username = $User} | ConvertTo-Json) -SessionVariable session | Out-Null
+$cases = Invoke-RestMethod "$BaseUrl/api/cases" -WebSession $session
 $failed = @()
 foreach ($case in $cases) {
     try {
-        $opened = Invoke-RestMethod "$BaseUrl/api/cases/$($case.caseId)"
+        $opened = Invoke-RestMethod "$BaseUrl/api/cases/$($case.caseId)" -WebSession $session
         if ($opened.caseNo -ne $case.caseNo) { $failed += "$($case.caseNo): opened $($opened.caseNo) instead" }
     } catch { $failed += "$($case.caseNo): $($_.Exception.Message)" }
 }

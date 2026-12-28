@@ -49,6 +49,8 @@ public class AuthController {
         if (!profile.isEmpty()) {
             result.putAll(profile.getFirst());
             result.put("canReadDocuments", access.hasPermission(id.get(), "document", "read"));
+            result.put("canRegister", access.registrationUnit(id.get()).isPresent());
+            result.put("canReadAudit", access.hasPermission(id.get(), "audit", "read"));
             result.put("canIndex", access.hasPermission(id.get(), "configuration", "update"));
         }
         return result;

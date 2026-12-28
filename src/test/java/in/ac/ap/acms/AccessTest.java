@@ -42,7 +42,7 @@ class AccessTest extends ApiTest {
         assertThat(casesListedFor("demo.range.a")).isNotEmpty().contains("DEMO-014").doesNotContain("DEMO-012");
         List<String> expected = jdbc.queryForList("with recursive t as (select unit_id from iam.user_jurisdictions where user_id=? union "
                 + "select u.unit_id from t join org.units u on u.parent_unit_id=t.unit_id) select c.case_no from t join casework.cases c on c.primary_unit_id=t.unit_id "
-                + "join docs.documents d using(case_id)", String.class, userId("acb.arun.007"));
+                + "join docs.documents d using(case_id) join ref.case_types ct using(case_type_id) where ct.code<>'DISCREET_ENQUIRY'", String.class, userId("acb.arun.007"));
         assertThat(expected).hasSizeGreaterThan(1);
         assertThat(casesListedFor("acb.arun.007")).containsExactlyInAnyOrderElementsOf(expected);
     }

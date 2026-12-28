@@ -10,8 +10,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /** Goes through Tomcat, because Tomcat is what rejected the slashes. */
 class CaseUrlTest extends ApiTest {
+    /** As the Director General, who can open every case. */
     private HttpResponse<String> send(String method, String path, String json) throws Exception {
-        return new Browser().send(method, path, json);
+        return signedInAs("demo.dg").send(method, path, json);
+    }
+
+    /** As the assigned officer, who may change the case. */
+    private HttpResponse<String> sendAsOfficer(String caseId, String method, String path, String json) throws Exception {
+        String login = jdbc.queryForObject("select u.login_name from casework.case_assignments a join iam.users u using(user_id) where a.case_id=?::uuid and a.status='active'", String.class, caseId);
+        return signedInAs(login).send(method, path, json);
     }
 
     private String idOf(String caseNo) {
@@ -50,7 +57,8 @@ class CaseUrlTest extends ApiTest {
     void editsCaseWithSlashesInItsNumber() throws Exception {
         String id = idOf("ACB/2026/00099");
         String officer = jdbc.queryForObject("select display_name from iam.users where login_name='demo.io1'", String.class);
-        HttpResponse<String> r = send("PATCH", "/api/cases/" + id, "{\"priority\":\"High\",\"officer\":\"" + officer + "\"}");
+        assertThat(sendAsOfficer(id, "PATCH", "/api/cases/" + id, "{\"priority\":\"High\",\"officer\":\"" + officer + "\"}").statusCode()).isEqualTo(200);
+        HttpResponse<String> r = send("GET", "/api/cases/" + id, null);
         assertThat(r.statusCode()).isEqualTo(200);
         assertThat((String) JsonPath.read(r.body(), "$.priority")).isEqualTo("High");
         assertThat((String) JsonPath.read(r.body(), "$.officer")).isEqualTo(officer);
@@ -60,7 +68,7 @@ class CaseUrlTest extends ApiTest {
     void changesStageOfCaseWithSlashesInItsNumber() throws Exception {
         String id = jdbc.queryForObject("select c.case_id::text from casework.cases c join ref.lifecycle_stages s on s.stage_id=c.current_stage_id "
                 + "where c.case_no like 'ACB/2026/%' and s.name='Investigation' order by c.case_no limit 1", String.class);
-        HttpResponse<String> r = send("POST", "/api/cases/" + id + "/stage", "{\"stage\":\"Chargesheet Filing\"}");
+        HttpResponse<String> r = sendAsOfficer(id, "POST", "/api/cases/" + id + "/stage", "{\"stage\":\"Chargesheet Filing\"}");
         assertThat(r.statusCode()).isEqualTo(200);
         assertThat((String) JsonPath.read(r.body(), "$.stage")).isEqualTo("Chargesheet Filing");
     }
