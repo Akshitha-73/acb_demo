@@ -1,5 +1,6 @@
 /* Administrator overview, users and their supervisors, and the audit log. Uses $, esc, api, can, head, button, stat, pill, toast and dialog from app.js, and t from labels.js. */
 const hasRank = u => u.rank !== null;
+let auditKind = '';
 
 async function adminOverview() {
   const [users, index] = await Promise.all([api('/admin/users'), api('/admin/search-index')]);
@@ -14,7 +15,7 @@ async function adminOverview() {
 
 async function admin() {
   const manage = can('user:read');
-  const [users, entries, sections] = await Promise.all([manage ? api('/admin/users') : [], api('/audit'), legalSectionsPanel()]);
+  const [users, entries, sections] = await Promise.all([manage ? api('/admin/users') : [], api('/audit' + (auditKind ? '?kind=' + auditKind : '')), legalSectionsPanel()]);
   cache.users = users;
   cache.audit = entries;
   $('#content').innerHTML = head(t('admin.title'), t('admin.sub')) + (manage ? usersPanel() + indexPanel() : '') + sections + auditPanel(entries);
@@ -29,19 +30,53 @@ async function admin() {
 function usersPanel() {
   return `<div class="panel users-panel"><div class="panel-head"><div><h2>${t('users.title')}</h2><p>${t('users.sub')}</p></div></div>
     <input class="input" id="userSearch" aria-label="${t('users.search')}" placeholder="${t('users.search')}" oninput="showUsers()">
-    <div class="table-wrap users-table"><table><thead><tr>${['name', 'role', 'unit', 'status', 'supervisor'].map(x => `<th>${t('users.' + x)}</th>`).join('')}<th></th></tr></thead><tbody id="userRows"></tbody></table></div></div>`;
+    <div class="table-wrap users-table"><table><thead><tr>${['name', 'role', 'unit', 'status', 'signIn', 'supervisor'].map(x => `<th>${t('users.' + x)}</th>`).join('')}<th></th></tr></thead><tbody id="userRows"></tbody></table></div></div>`;
 }
 
 function showUsers() {
   const words = $('#userSearch').value.toLowerCase().trim();
   $('#userRows').innerHTML = cache.users.filter(u => [u.name, u.login, u.role, u.unit].join(' ').toLowerCase().includes(words)).map(u => `<tr>
-    <td><b>${esc(u.name)}</b><small class="login-name">${esc(u.login)}</small></td><td>${esc(u.role)}</td><td>${esc(u.unit)}</td><td>${pill(u.status)}</td>
-    <td>${hasRank(u) ? esc(u.supervisor || t('users.noSupervisor')) : '–'}</td>
-    <td>${userActions(u)}</td></tr>`).join('') || `<tr><td colspan="6">${t('users.none')}</td></tr>`;
+    <td><b>${esc(u.name)}</b><small class="login-name">${esc(u.login)}</small></td><td>${esc(u.role)}</td><td>${esc(u.unit)}</td><td>${pill(u.status)}</td><td>${esc(u.signIn)}</td>
+    <td>${hasRank(u) ? esc(u.supervisor || t('users.noSupervisor')) : '–'}${u.rank > 1 ? ` <button class="text-link" onclick="chooseSupervisor('${esc(u.id)}')">${t('users.change')}</button>` : ''}</td>
+    <td>${userActions(u)}</td></tr>`).join('') || `<tr><td colspan="7">${t('users.none')}</td></tr>`;
 }
 
 function userActions(u) {
-  return u.rank > 1 ? `<button class="text-link" onclick="chooseSupervisor('${esc(u.id)}')">${t('users.change')}</button>` : '';
+  if (u.id === me.id) return '';
+  const active = u.status === 'Active';
+  return `<div class="row-actions">${active ? `<button class="text-link" onclick="askTemporaryPassword('${esc(u.id)}')">${t('users.temporary')}</button>` : ''}<button class="text-link" onclick="setActive('${esc(u.id)}',${!active})">${t(active ? 'users.disable' : 'users.enable')}</button></div>`;
+}
+
+async function setActive(id, active) {
+  const name = cache.users.find(u => u.id === id).name;
+  if (!confirm(t(active ? 'users.enable.ask' : 'users.disable.ask', {name}))) return;
+  try {
+    await api(`/admin/users/${id}/active`, {method: 'PUT', body: JSON.stringify({active})});
+    toast(t('users.saved'));
+    await refreshUsers();
+  } catch (e) { toast(e.message); }
+}
+
+function askTemporaryPassword(id) {
+  const name = cache.users.find(u => u.id === id).name;
+  dialog(esc(t('temporary.title', {name})), `<p>${t('temporary.ask')}</p>`, button(t('action.cancel'), 'closeDialog()') + button(t('temporary.issue'), `issueTemporaryPassword('${esc(id)}')`, 'btn primary'));
+}
+
+/** Kept only on the screen, and gone when the dialog closes. */
+async function issueTemporaryPassword(id) {
+  try {
+    const issued = await api(`/admin/users/${id}/temporary-password`, {method: 'POST'});
+    $('#modal .modal-body').innerHTML = `<output class="temporary-password">${esc(issued.password)}</output><p>${t('temporary.once')}</p>`;
+    $('#modal .modal-actions').innerHTML = button(t('action.close'), 'closeDialog()', 'btn primary');
+    $('#modal').addEventListener('close', () => $('#modal').replaceChildren(), {once: true});
+    await refreshUsers();
+  } catch (e) { toast(e.message); }
+}
+
+/** Keeps the search box as it is. */
+async function refreshUsers() {
+  cache.users = await api('/admin/users');
+  showUsers();
 }
 
 function chooseSupervisor(id) {
@@ -68,7 +103,7 @@ function indexPanel() {
 }
 
 function auditPanel(entries) {
-  return `<div class="panel"><div class="panel-head"><div><h2>${t('audit.title')}</h2><p>${t(can('case:read') ? 'audit.sub.cases' : 'audit.sub.system')}</p></div></div><div class="table-wrap"><table><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Detail</th><th>Result</th><th></th></tr></thead><tbody>${entries.slice(0, 25).map((x, i) => `<tr>
+  return `<div class="panel"><div class="panel-head"><div><h2>${t('audit.title')}</h2><p>${t(can('case:read') ? 'audit.sub.cases' : 'audit.sub.system')}</p></div><select aria-label="${t('audit.kind')}" onchange="auditKind=this.value;render()">${['', ...(can('case:read') ? ['cases'] : []), 'settings', 'sign-in'].map(k => `<option value="${k}" ${k === auditKind ? 'selected' : ''}>${t('audit.kind.' + (k || 'all'))}</option>`).join('')}</select></div><div class="table-wrap"><table><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Detail</th><th>Result</th><th></th></tr></thead><tbody>${entries.slice(0, 50).map((x, i) => `<tr>
     <td>${esc(x.time?.replace('T', ' ').slice(0, 19))}</td><td>${esc(x.actor)}</td><td>${esc(x.action)}</td><td>${esc(x.detail)}</td><td>${pill(x.integrity)}</td>
     <td>${x.before || x.after ? `<button class="text-link" onclick="showChanges(${i})">${t('audit.changes')}</button>` : ''}</td></tr>`).join('') || `<tr><td colspan="6">${t('record.none')}</td></tr>`}</tbody></table></div></div>`;
 }

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#132b3b"><title>Sign in · ACMS</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/login.css"></head>
+<body>
+<div class="dev-banner" id="devBanner" hidden role="alert"><b>Development mode.</b> Anyone can sign in here without a password. Never use this with real data.</div>
+<main>
+  <div class="brand"><div class="mark" aria-hidden="true">A<span>·</span></div><div><b>ACMS</b><small>Anti-Corruption Bureau · Case management</small></div></div>
+  <section class="card">
+    <p class="info" id="info" role="status" hidden></p>
+    <form id="loginForm" hidden novalidate>
+      <h1>Sign in</h1>
+      <label for="username">Username</label>
+      <input id="username" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="100">
+      <label for="password">Password</label>
+      <div class="secret"><input id="password" name="password" type="password" autocomplete="current-password"><button type="button" class="show" aria-controls="password">Show</button></div>
+      <p class="error" id="loginError" role="alert" hidden></p>
+      <button class="main" id="loginButton">Sign in</button>
+      <p class="hint">Forgot your password, or locked out? Ask an administrator for a temporary password.</p>
+    </form>
+    <form id="changeForm" hidden novalidate>
+      <h1>Choose your own password</h1>
+      <p class="hint top">You signed in with a temporary password. Choose a new one to continue.</p>
+      <input type="text" id="changeUser" autocomplete="username" hidden>
+      <label for="current">Temporary password</label>
+      <div class="secret"><input id="current" type="password" autocomplete="current-password"><button type="button" class="show" aria-controls="current">Show</button></div>
+      <label for="fresh">New password</label>
+      <div class="secret"><input id="fresh" type="password" autocomplete="new-password" aria-describedby="rule"><button type="button" class="show" aria-controls="fresh">Show</button></div>
+      <p class="hint" id="rule">At least 12 characters. A few unrelated words are easy to remember.</p>
+      <label for="repeat">Type it again</label>
+      <div class="secret"><input id="repeat" type="password" autocomplete="new-password"><button type="button" class="show" aria-controls="repeat">Show</button></div>
+      <p class="error" id="changeError" role="alert" hidden></p>
+      <button class="main" id="changeButton">Save and continue</button>
+      <button type="button" class="plain" id="leave">Sign out</button>
+    </form>
+  </section>
+  <section class="card picker" id="picker" hidden><h2>Development user picker</h2><div id="pickerUsers"></div></section>
+  <p class="foot">Proof of concept · Synthetic data only</p>
+</main>
+<script src="/login.js"></script></body></html>

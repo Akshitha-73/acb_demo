@@ -435,6 +435,7 @@ async function discardDraft(id) {
 async function showCase(id) {
   let c;
   try { c = await api('/cases/' + encodeURIComponent(id)); } catch (e) { return toast(e.message); }
+  showAddress('cases/' + id);
   const r = c.registration, old = !r.recorded;
   const complaints = c.complaints.map(x => [x.complaintNo, x.receiptNo].filter(Boolean).join(' · ')).join('\n');
   const rows = [['Category', c.category], ['Current stage', c.stage], ['Unit', c.unit], [t('field.officerId'), c.officer], [t('field.priority'), c.priority], ['Status', c.status], [t('field.complaint'), complaints, true], [t('field.summary'), c.description, true]];

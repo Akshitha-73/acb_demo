@@ -123,3 +123,13 @@ dialog{max-height:calc(100dvh - 28px);overflow:auto}
 .users-panel{margin-bottom:13px}.users-panel>.input{margin-bottom:10px}
 .users-table{max-height:420px;overflow:auto}.users-table thead th{position:sticky;top:0;background:#fff}
 .login-name{display:block;color:#6d7b83}
+.row-actions{display:flex;gap:10px;white-space:nowrap}
+.temporary-password{display:block;background:#f1f8f6;border:1px dashed #7cb6aa;border-radius:8px;padding:14px;text-align:center;font:600 20px ui-monospace,Consolas,monospace;letter-spacing:.06em;user-select:all;overflow-wrap:anywhere}
+
+/* Session */
+.dev-banner{position:sticky;top:0;z-index:5;background:#8d2f2f;color:#fff;text-align:center;padding:9px 16px;font-size:12px}
+#idle p{font-size:14px;line-height:1.5}.field-error{color:var(--red);font-size:12px;min-height:1em}
+#modal input[type=password]{font-size:14px;margin-bottom:10px}
+@media(max-width:650px){.topbar .top-actions select,.topbar .icon-btn,.profile .chevron{display:none}#signOut{font-size:12px;padding:9px 11px}#modal input[type=password]{font-size:16px}}
+/* A wide table scrolls inside its panel instead of stretching the page. */
+.dashboard-grid>*,.low-grid>*,.split>*{min-width:0}

@@ -15,6 +15,11 @@ function resetChat() {
 /** The user may have been changed in another browser tab, which shares the same session. */
 async function checkSameUser() {
   const now = await api('/auth/me');
+  if (!now.signedIn || now.mustChangePassword) {
+    resetChat();
+    goToLogin('expired');
+    return new Promise(() => {});
+  }
   if (now.id !== me.id) {
     me = now;
     cache = {};
@@ -175,12 +180,10 @@ async function ask(question, doc, filters) {
     }
     const body = {question, documentId: doc?.id};
     for (const [key, value] of Object.entries(filters)) if (value) body[key] = value;
-    const response = await fetch(API + '/ai/search/answer', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body), signal: controller.signal});
+    const response = await fetch(API + '/ai/search/answer', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-XSRF-TOKEN': csrf()}, body: JSON.stringify(body), signal: controller.signal});
     if (response.status === 401) {
       resetChat();
-      me = await api('/auth/me');
-      showUser();
-      return showSignIn();
+      return goToLogin('expired');
     }
     if (!response.ok) throw Error((await response.json().catch(() => ({}))).message || 'The question could not be sent.');
     for await (const event of jsonLines(response.body)) {
