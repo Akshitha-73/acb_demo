@@ -25,4 +25,9 @@ public class OllamaAiClient implements AiClient {
     public List<float[]> embed(List<String> texts) {
         return embeddings.embed(texts);
     }
+
+    @Override
+    public float[] embedQuestion(String question) {
+        return embeddings.embed("Instruct: Given a question about a case file, retrieve passages that answer the question\nQuery: " + question);
+    }
 }

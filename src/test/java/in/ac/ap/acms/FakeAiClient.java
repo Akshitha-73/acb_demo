@@ -46,4 +46,9 @@ class FakeAiClient implements AiClient {
         }
         return vectors;
     }
+
+    @Override
+    public float[] embedQuestion(String question) {
+        return embed(List.of(question)).getFirst();
+    }
 }

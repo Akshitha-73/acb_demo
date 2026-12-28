@@ -28,6 +28,7 @@ spring:
         model: ${OLLAMA_CHAT_MODEL:qwen3:1.7b}
       embedding:
         model: ${OLLAMA_EMBEDDING_MODEL:qwen3-embedding:0.6b}
+        keep-alive: 30m
 server:
   port: ${PORT:8080}
   servlet:
@@ -41,6 +42,10 @@ acms:
   search:
     passage-size: 600
     passage-overlap: 120
+    # How close in meaning a passage must be, from 0 to 1. On the demo documents, answerable questions
+    # scored 0.53 or more and unrelated ones 0.47 or less. Measure again after changing the model.
+    min-similarity: 0.48
+    max-results: 8
   # Lets people sign in by picking a user, with no password. For demonstrations only.
   demo-login:
     enabled: ${DEMO_LOGIN:false}
