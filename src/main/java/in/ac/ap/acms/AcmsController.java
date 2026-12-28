@@ -257,13 +257,14 @@ public class AcmsController {
 
     /**
      * DG and ADG see entries for the cases they can open. Administrators see only the types listed in the query, never a case or an AI question.
-     * Demo assumption, not confirmed by ACB.
+     * Sign-ins come from iam.auth_events. The kind is cases, settings or sign-in. Demo assumption, not confirmed by ACB.
      */
     @GetMapping("/audit")
     @Needs("audit:read")
-    public List<Map<String, Object>> audit(@RequestParam(required = false) String action) {
+    public List<Map<String, Object>> audit(@RequestParam(required = false) String action, @RequestParam(required = false) String kind) {
         return named.queryForList(CaseAccess.WITH_VISIBLE_CASES + """
-                select ae.audit_event_id::text id, to_char(ae.occurred_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD\"T\"HH24:MI:SS') "time", coalesce(u.display_name, 'System') actor, ae.action, ae.resource_type || coalesce(' · ' || coalesce(c.case_no, changed.display_name), '') detail,
+                select * from (
+                select ae.audit_event_id::text id, ae.occurred_at, case when ae.resource_type in ('user', 'agent', 'legal_section', 'search_index') then 'settings' else 'cases' end kind, to_char(ae.occurred_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD\"T\"HH24:MI:SS') "time", coalesce(u.display_name, 'System') actor, ae.action, ae.resource_type || coalesce(' · ' || coalesce(c.case_no, changed.display_name), '') detail,
                        ae.result integrity, case when shown then ae.before_data::text end "before", case when shown then ae.after_data::text end "after"
                 from audit.events ae
                 left join iam.users u on u.user_id = ae.actor_user_id
@@ -275,9 +276,13 @@ public class AcmsController {
                                            or (d.draft_id is not null and exists (select 1 from reader_roles where code in ('DG', 'ADG'))) shown) s
                 where (exists (select 1 from reader_roles) or (ae.case_id is null and ae.resource_type in ('user', 'agent', 'legal_section', 'search_index')))
                   and (coalesce(t.code, d.case_type, '') <> 'DISCREET_ENQUIRY' or shown)
-                  and (cast(:action as text) is null or ae.action = :action)
-                order by ae.occurred_at desc limit 100
-                """, new MapSqlParameterSource(signedIn()).addValue("action", action, Types.VARCHAR));
+                union all
+                select e.auth_event_id::text, e.occurred_at, 'sign-in', to_char(e.occurred_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD\"T\"HH24:MI:SS'), coalesce(u.display_name, 'Unknown user'), e.event_type,
+                       'sign-in' || coalesce(' · ' || replace(e.failure_code, '_', ' '), ''), case when e.success then 'success' else 'failed' end, null, null
+                from iam.auth_events e left join iam.users u on u.user_id = e.user_id) entries
+                where (cast(:action as text) is null or action = :action) and (cast(:kind as text) is null or kind = :kind)
+                order by occurred_at desc limit 100
+                """, new MapSqlParameterSource(signedIn()).addValue("action", action, Types.VARCHAR).addValue("kind", kind, Types.VARCHAR));
     }
 
     @GetMapping("/training")

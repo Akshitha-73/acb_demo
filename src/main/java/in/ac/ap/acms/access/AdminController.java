@@ -38,8 +38,12 @@ public class AdminController {
     public List<Map<String, Object>> users() {
         return jdbc.queryForList("select u.user_id::text id, u.login_name login, u.display_name name, coalesce(r.name, 'Unassigned') role, " + RANK + " rank, " + """
                        coalesce(un.unit_name, 'Unassigned') unit, case when u.is_active then 'Active' else 'Inactive' end status,
-                       s.user_id::text "supervisorId", s.display_name supervisor
+                       s.user_id::text "supervisorId", s.display_name supervisor,
+                       case when u.password_hash is null then 'Not set up' when la.locked_until > now() then 'Locked'
+                            when ls.must_change and ls.temporary_until <= now() then 'Temporary password expired' when ls.must_change then 'Temporary password' else 'Ready' end "signIn"
                 from iam.users u
+                left join iam.login_state ls on ls.user_id = u.user_id
+                left join iam.login_attempts la on la.name_key = lower(u.login_name)
                 """ + CURRENT_ROLE + """
                 left join org.units un on un.unit_id = coalesce(ur.unit_id, u.home_unit_id)
                 left join lateral (select x.supervisor_id from iam.user_supervisors x

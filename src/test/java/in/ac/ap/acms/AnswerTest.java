@@ -120,7 +120,7 @@ class AnswerTest extends ApiTest {
         ai.pauseMillis = 700;
         Browser browser = signedInAs("demo.dg");
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/ai/search/answer"))
-                .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString("{\"question\":\"" + QUESTION + "\"}")).build();
+                .header("Content-Type", "application/json").header("X-XSRF-TOKEN", browser.csrfToken()).POST(HttpRequest.BodyPublishers.ofString("{\"question\":\"" + QUESTION + "\"}")).build();
         List<Long> arrivals = new ArrayList<>();
         browser.http.send(request, HttpResponse.BodyHandlers.ofLines()).body().forEach(line -> arrivals.add(System.nanoTime() / 1_000_000));
         assertThat(arrivals).hasSize(5);

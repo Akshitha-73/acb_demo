@@ -22,8 +22,10 @@ import java.util.UUID;
 public class CurrentUser {
     private final HttpServletRequest request;
     private final HttpServletResponse response;
+    private final CaseAccess access;
 
-    public CurrentUser(HttpServletRequest request, HttpServletResponse response) {
+    public CurrentUser(HttpServletRequest request, HttpServletResponse response, CaseAccess access) {
+        this.access = access;
         this.request = request;
         this.response = response;
     }
@@ -46,15 +48,21 @@ public class CurrentUser {
         return permissions().contains(permission);
     }
 
-    /** Always starts a new session, so nothing carries over from the previous user. */
+    /** Every way of signing in calls this once Spring has made the new session. It ties the session to the account as it is now. */
+    public void started(UUID userId) {
+        request.getSession().setAttribute(LiveAccountFilter.VERSION, access.account(userId).orElseThrow().sessionVersion());
+    }
+
+    /** For the passwordless picker. Always starts a new session, so nothing carries over from the previous user. */
     public void signIn(UUID userId) {
         signOut();
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(userId.toString(), null, List.of()));
         new HttpSessionSecurityContextRepository().saveContext(context, request, response);
+        started(userId);
     }
 
-    public void signOut() {
+    private void signOut() {
         HttpSession session = request.getSession(false);
         if (session != null) session.invalidate();
         SecurityContextHolder.clearContext();

@@ -1,9 +1,6 @@
 spring:
   application:
     name: acms-demo
-  autoconfigure:
-    # No generated user and password: sign-in uses iam.users.
-    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
   datasource:
     url: ${DB_URL:jdbc:postgresql://127.0.0.1:5432/acms_db}
     username: ${DB_USERNAME:postgres}
@@ -15,7 +12,7 @@ spring:
   sql:
     init:
       mode: always
-      schema-locations: classpath:db/search-tables.sql,classpath:db/case-registration.sql,classpath:db/access-control.sql
+      schema-locations: classpath:db/search-tables.sql,classpath:db/case-registration.sql,classpath:db/access-control.sql,classpath:db/login.sql
   mvc:
     async:
       request-timeout: 300s
@@ -56,7 +53,7 @@ acms:
     # scored 0.53 or more and unrelated ones 0.47 or less. Measure again after changing the model.
     min-similarity: 0.48
     max-results: 8
-  # Lets people sign in by picking a user, with no password. For demonstrations only.
+  # Lets people sign in by picking a user, with no password. For development and automated tests only.
   demo-login:
     enabled: ${DEMO_LOGIN:false}
     users: demo.dg,acb.kiran.002,acb.ravi.003,acb.suresh.004,demo.range.a,acb.vijay.006,acb.arun.007,demo.io1,demo.io3,acb.rajesh.009,acb.harika.020

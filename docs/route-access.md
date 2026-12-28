@@ -10,7 +10,9 @@ The access rules are **demo assumptions**, not confirmed by ACB.
 | cases | Allowed, but only for cases this user can open. Other cases are left out, or look like missing ones |
 | assigned | Allowed only for cases assigned to this user |
 | own unit, own drafts | Allowed only for this user's own unit or drafts |
-| system | User, agent, legal-section and search-index entries only. Never a case or an AI question |
+| system | Sign-in, user, agent, legal-section and search-index entries only. Never a case or an AI question |
+
+The two demo-user routes work only when the passwordless picker is on. Otherwise they answer 404. A user with a temporary password can only change it or sign out.
 
 A Discreet Enquiry counts as a case the user can open only for DG, ADG, the assigned officer and that officer's supervisor.
 
@@ -22,12 +24,14 @@ A Discreet Enquiry counts as a case the user can open only for DG, ADG, the assi
 | `GET /api/auth/me` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
 | `GET /api/auth/demo-users` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
 | `POST /api/auth/login` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| `POST /api/auth/demo-login` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
 | `POST /api/auth/logout` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
 
 ## Any signed-in user
 
 | Route | DG | ADG | IG | DIG | SP | ADDITIONAL_SP | DSP | INSPECTOR | SUB_INSPECTOR | ADMINISTRATOR | Signed out |
 |---|---|---|---|---|---|---|---|---|---|---|---|
+| `POST /api/auth/password` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | no |
 | `GET /api/meta` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | no |
 | `GET /api/training` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | no |
 | `GET /api/agents` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | no |
@@ -91,6 +95,8 @@ A Discreet Enquiry counts as a case the user can open only for DG, ADG, the assi
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | `GET /api/admin/users` | no | no | no | no | no | no | no | no | no | yes | no |
 | `PUT /api/admin/users/{id}/supervisor` | no | no | no | no | no | no | no | no | no | yes | no |
+| `PUT /api/admin/users/{id}/active` | no | no | no | no | no | no | no | no | no | yes | no |
+| `POST /api/admin/users/{id}/temporary-password` | no | no | no | no | no | no | no | no | no | yes | no |
 | `GET /api/admin/search-index` | no | no | no | no | no | no | no | no | no | yes | no |
 | `POST /api/admin/search-index` | no | no | no | no | no | no | no | no | no | yes | no |
 | `POST /api/migration/validate` | no | no | no | no | no | no | no | no | no | yes | no |

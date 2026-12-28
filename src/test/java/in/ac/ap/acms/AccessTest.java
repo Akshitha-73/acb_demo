@@ -103,9 +103,9 @@ class AccessTest extends ApiTest {
         Browser browser = signedInAs("demo.dg");
         String first = browser.sessionId();
         assertThat((String) json(browser.get("/api/auth/me"), "$.roleCode")).isEqualTo("DG");
-        HttpResponse<String> login = browser.post("/api/auth/login", "{\"username\":\"demo.io3\",\"role\":\"DG\"}");
+        HttpResponse<String> login = browser.post("/api/auth/demo-login", "{\"username\":\"demo.io3\",\"role\":\"DG\"}");
         assertThat((String) json(login, "$.roleCode")).isEqualTo("INSPECTOR");
-        assertThat(login.headers().firstValue("Set-Cookie").orElse("")).contains("HttpOnly").containsIgnoringCase("SameSite=Strict");
+        assertThat(login.headers().allValues("Set-Cookie").stream().filter(c -> c.startsWith("JSESSIONID"))).singleElement().asString().contains("HttpOnly").containsIgnoringCase("SameSite=Strict");
         assertThat(browser.sessionId()).isNotNull().isNotEqualTo(first);
 
         browser.post("/api/auth/logout", null);
@@ -114,7 +114,7 @@ class AccessTest extends ApiTest {
 
     @Test
     void unknownUserCannotSignIn() throws Exception {
-        assertThat(new Browser().post("/api/auth/login", "{\"username\":\"nobody\"}").statusCode()).isEqualTo(401);
+        assertThat(new Browser().post("/api/auth/demo-login", "{\"username\":\"nobody\"}").statusCode()).isEqualTo(401);
     }
 
     @Test

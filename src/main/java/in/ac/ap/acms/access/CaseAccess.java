@@ -3,6 +3,7 @@ package in.ac.ap.acms.access;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -109,10 +110,13 @@ public class CaseAccess {
                 Map.of("userId", userId), UUID.class).stream().findFirst();
     }
 
-    /** Everything this user may do now, such as "report:read", or empty if the account is not active. */
-    public Optional<Set<String>> permissions(UUID userId) {
+    /** What this user may do now, such as "report:read", or empty if the account is not active. */
+    public Optional<Account> account(UUID userId) {
         Map<String, Object> user = Map.of("userId", userId);
-        if (!Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from iam.users where user_id = :userId and is_active)", user, Boolean.class))) return Optional.empty();
+        List<Map<String, Object>> active = jdbc.queryForList("""
+                select coalesce(s.must_change, false) must_change, coalesce(s.session_version, 0) session_version
+                from iam.users u left join iam.login_state s on s.user_id = u.user_id where u.user_id = :userId and u.is_active""", user);
+        if (active.isEmpty()) return Optional.empty();
         Set<String> permissions = new TreeSet<>(jdbc.queryForList("""
                 select p.resource || ':' || p.action
                 from iam.user_roles ur
@@ -122,6 +126,6 @@ public class CaseAccess {
                 where ur.user_id = :userId and ur.valid_from <= now() and (ur.valid_to is null or ur.valid_to > now())
                 """, user, String.class));
         if (registrationUnit(userId).isPresent()) permissions.add(Needs.REGISTRAR);
-        return Optional.of(permissions);
+        return Optional.of(new Account(permissions, (Boolean) active.getFirst().get("must_change"), (Integer) active.getFirst().get("session_version")));
     }
 }

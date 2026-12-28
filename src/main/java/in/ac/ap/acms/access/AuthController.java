@@ -6,9 +6,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Duration;
 import java.util.*;
 
-/** Demo login: choose a user from a short list, with no password. Off unless acms.demo-login.enabled is true. */
+/** Who is signed in. Also the passwordless picker for development and automated tests: off unless acms.demo-login.enabled is true. */
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
@@ -28,10 +29,12 @@ public class AuthController {
     private final CaseAccess access;
     private final boolean demoLogin;
     private final List<String> demoUsers;
+    private final Duration sessionTimeout;
 
     public AuthController(JdbcTemplate jdbc, CurrentUser currentUser, CaseAccess access,
                           @Value("${acms.demo-login.enabled:false}") boolean demoLogin,
-                          @Value("${acms.demo-login.users:}") List<String> demoUsers) {
+                          @Value("${acms.demo-login.users:}") List<String> demoUsers, @Value("${server.servlet.session.timeout}") Duration sessionTimeout) {
+        this.sessionTimeout = sessionTimeout;
         this.jdbc = jdbc;
         this.currentUser = currentUser;
         this.access = access;
@@ -53,7 +56,10 @@ public class AuthController {
         if (!profile.isEmpty()) {
             result.putAll(profile.getFirst());
             // Read here, not from the request: straight after signing in, the request still belongs to nobody.
-            Set<String> permissions = access.permissions(id.get()).orElse(Set.of());
+            Account account = access.account(id.get()).orElseThrow();
+            Set<String> permissions = account.mustChangePassword() ? Set.of() : account.permissions();
+            result.put("mustChangePassword", account.mustChangePassword());
+            result.put("sessionSeconds", sessionTimeout.toSeconds());
             result.put("permissions", permissions);
             result.put("canReadDocuments", permissions.contains("document:read"));
             result.put("canRegister", permissions.contains(Needs.REGISTRAR));
@@ -72,9 +78,9 @@ public class AuthController {
         return users;
     }
 
-    @PostMapping("/login")
+    @PostMapping("/demo-login")
     @Needs(Needs.NOTHING)
-    public Map<String, Object> login(@RequestBody Map<String, Object> body) {
+    public Map<String, Object> demoLogin(@RequestBody Map<String, Object> body) {
         requireDemoLogin();
         String username = String.valueOf(body.get("username"));
         List<UUID> ids = jdbc.queryForList("select user_id from iam.users where login_name = ? and is_active", UUID.class, username);
@@ -85,13 +91,6 @@ public class AuthController {
         jdbc.update("insert into iam.auth_events(user_id,event_type,provider,success) values (?,'demo_login','local-demo',true)", ids.getFirst());
         currentUser.signIn(ids.getFirst());
         return profile(Optional.of(ids.getFirst()));
-    }
-
-    @PostMapping("/logout")
-    @Needs(Needs.NOTHING)
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void logout() {
-        currentUser.signOut();
     }
 
     private void requireDemoLogin() {
