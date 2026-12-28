@@ -16,16 +16,19 @@ spring:
         model: ${OLLAMA_CHAT_MODEL:qwen3:1.7b}
       embedding:
         model: ${OLLAMA_EMBEDDING_MODEL:qwen3-embedding:0.6b}
-    vectorstore:
-      pgvector:
-        initialize-schema: true
-        # Must match the embedding model: qwen3-embedding:0.6b returns 1024 values
-        dimensions: ${EMBEDDING_DIMENSIONS:1024}
-        index-type: HNSW
-        distance-type: COSINE_DISTANCE
-        id-type: TEXT
 server:
   port: ${PORT:8080}
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        http-only: true
+        same-site: strict
+acms:
+  # Lets people sign in by picking a user, with no password. For demonstrations only.
+  demo-login:
+    enabled: ${DEMO_LOGIN:false}
+    users: demo.dg,acb.kiran.002,acb.ravi.003,acb.suresh.004,demo.range.a,acb.vijay.006,acb.arun.007,demo.io1,demo.io3,acb.rajesh.009,acb.harika.020
 management:
   endpoints:
     web:

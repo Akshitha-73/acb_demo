@@ -2,44 +2,20 @@ package in.ac.ap.acms;
 
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Sends real HTTP requests through Tomcat, because Tomcat is what rejected the slashes.
- * TEST_DB_URL has no default on purpose: some tests change data and must never use the real database.
- */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "spring.datasource.url=${TEST_DB_URL}",
-        "spring.datasource.username=postgres",
-        "spring.datasource.password=${TEST_DB_PASSWORD}"})
-class CaseUrlTest {
-    private static final String UNKNOWN_ID = "00000000-0000-0000-0000-000000000000";
-
-    @Value("${local.server.port}")
-    int port;
-    @Autowired
-    JdbcTemplate jdbc;
-    private final HttpClient http = HttpClient.newHttpClient();
-
+/** Goes through Tomcat, because Tomcat is what rejected the slashes. */
+class CaseUrlTest extends ApiTest {
     private HttpResponse<String> send(String method, String path, String json) throws Exception {
-        HttpRequest.BodyPublisher body = json == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(json);
-        return http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
-                .header("Content-Type", "application/json").method(method, body).build(), HttpResponse.BodyHandlers.ofString());
+        return new Browser().send(method, path, json);
     }
 
     private String idOf(String caseNo) {
-        return jdbc.queryForObject("select case_id::text from casework.cases where case_no=?", String.class, caseNo);
+        return caseId(caseNo);
     }
 
     private void assertOpens(String caseNo) throws Exception {

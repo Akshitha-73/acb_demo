@@ -1,0 +1,88 @@
+package in.ac.ap.acms.access;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.*;
+
+/** Demo login: choose a user from a short list, with no password. Off unless acms.demo-login.enabled is true. */
+@RestController
+@RequestMapping("/api/auth")
+public class AuthController {
+    private static final String PROFILE = """
+            select u.user_id::text id, u.login_name "user", u.display_name "displayName", r.code "roleCode", r.name role,
+                   coalesce(un.unit_name, 'No unit') unit
+            from iam.users u
+            left join lateral (select ur.role_id, ur.unit_id from iam.user_roles ur
+                               where ur.user_id = u.user_id and ur.valid_from <= now() and (ur.valid_to is null or ur.valid_to > now())
+                               order by ur.valid_from desc limit 1) ur on true
+            left join iam.roles r on r.role_id = ur.role_id
+            left join org.units un on un.unit_id = coalesce(ur.unit_id, u.home_unit_id)
+            where u.is_active and
+            """;
+    private final JdbcTemplate jdbc;
+    private final CurrentUser currentUser;
+    private final CaseAccess access;
+    private final boolean demoLogin;
+    private final List<String> demoUsers;
+
+    public AuthController(JdbcTemplate jdbc, CurrentUser currentUser, CaseAccess access,
+                          @Value("${acms.demo-login.enabled:false}") boolean demoLogin,
+                          @Value("${acms.demo-login.users:}") List<String> demoUsers) {
+        this.jdbc = jdbc;
+        this.currentUser = currentUser;
+        this.access = access;
+        this.demoLogin = demoLogin;
+        this.demoUsers = demoUsers;
+    }
+
+    @GetMapping("/me")
+    public Map<String, Object> me() {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("demoLogin", demoLogin);
+        Optional<UUID> id = currentUser.id();
+        List<Map<String, Object>> profile = id.isEmpty() ? List.of() : jdbc.queryForList(PROFILE + "u.user_id = ?", id.get());
+        result.put("signedIn", !profile.isEmpty());
+        if (!profile.isEmpty()) {
+            result.putAll(profile.getFirst());
+            result.put("canReadDocuments", access.hasPermission(id.get(), "document", "read"));
+            result.put("canIndex", access.hasPermission(id.get(), "configuration", "update"));
+        }
+        return result;
+    }
+
+    @GetMapping("/demo-users")
+    public List<Map<String, Object>> demoUsers() {
+        requireDemoLogin();
+        List<Map<String, Object>> users = new ArrayList<>();
+        for (String login : demoUsers) users.addAll(jdbc.queryForList(PROFILE + "u.login_name = ?", login.trim()));
+        return users;
+    }
+
+    @PostMapping("/login")
+    public Map<String, Object> login(@RequestBody Map<String, Object> body) {
+        requireDemoLogin();
+        String username = String.valueOf(body.get("username"));
+        List<UUID> ids = jdbc.queryForList("select user_id from iam.users where login_name = ? and is_active", UUID.class, username);
+        if (ids.isEmpty()) {
+            jdbc.update("insert into iam.auth_events(event_type,provider,success,failure_code) values ('demo_login','local-demo',false,'unknown_user')");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown user");
+        }
+        jdbc.update("insert into iam.auth_events(user_id,event_type,provider,success) values (?,'demo_login','local-demo',true)", ids.getFirst());
+        currentUser.signIn(ids.getFirst());
+        return me();
+    }
+
+    @PostMapping("/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void logout() {
+        currentUser.signOut();
+    }
+
+    private void requireDemoLogin() {
+        if (!demoLogin) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Demo login is switched off");
+    }
+}
