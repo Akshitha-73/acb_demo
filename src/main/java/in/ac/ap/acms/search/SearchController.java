@@ -30,7 +30,7 @@ public class SearchController {
     static final String KEYWORDS_ONLY = "The AI service is not available. These are keyword matches only.";
     private static final int MAX_QUESTION = 500;
 
-    public record SearchRequest(String question, String caseType, String stage, UUID unitId, LocalDate from, LocalDate to) {
+    public record SearchRequest(String question, String caseType, String stage, UUID unitId, LocalDate from, LocalDate to, UUID documentId) {
     }
 
     private final PassageSearch search;
@@ -130,7 +130,7 @@ public class SearchController {
     }
 
     private static Filters filtersFrom(SearchRequest request) {
-        return new Filters(blankToNull(request.caseType()), blankToNull(request.stage()), request.unitId(), request.from(), request.to());
+        return new Filters(blankToNull(request.caseType()), blankToNull(request.stage()), request.unitId(), request.from(), request.to(), request.documentId());
     }
 
     private static String blankToNull(String value) {

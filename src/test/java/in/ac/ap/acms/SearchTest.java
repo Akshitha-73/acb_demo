@@ -119,6 +119,35 @@ class SearchTest extends ApiTest {
         assertThat(cases("demo.dg", question, ",\"caseType\":\"NOT_A_TYPE\"")).isEmpty();
     }
 
+    private static String inDocument(String id) {
+        return ",\"documentId\":\"" + id + "\"";
+    }
+
+    @Test
+    void askingAboutOneDocumentNeverReturnsAnother() throws Exception {
+        String notes = "marked notes recovered from the desk drawer of the office assistant";
+        assertThat((List<String>) json(search("demo.dg", notes, ""), "$.results[*].title")).contains("Trap proceedings").hasSizeGreaterThan(1);
+        assertThat((List<String>) json(search("demo.dg", notes, inDocument(trapProceedings())), "$.results[*].title")).isNotEmpty().containsOnly("Trap proceedings");
+        // One of 100 near-identical documents must be found itself, not hidden behind another one.
+        String copy = documentId("ACB/2026/00033");
+        assertThat((List<String>) json(search("demo.dg", "fictional text concerning procurement and public service records", inDocument(copy)), "$.results[*].documentId")).containsExactly(copy);
+        assertThat(jdbc.queryForObject("select after_data->'filters'->>'documentId' from audit.events where action='document_search' order by occurred_at desc limit 1", String.class)).isEqualTo(copy);
+    }
+
+    @Test
+    void askingAboutABlockedDocumentLooksLikeAMissingOne() throws Exception {
+        String notes = "marked notes recovered from the desk drawer";
+        for (String login : List.of("demo.io3", "acb.arun.007", "acb.rajesh.009", "acb.harika.020")) {
+            HttpResponse<String> blocked = search(login, notes, inDocument(trapProceedings()));
+            assertThat((List<?>) json(blocked, "$.results")).as(login).isEmpty();
+            assertThat((String) json(blocked, "$.message")).isEqualTo(NOTHING_FOUND);
+            assertThat(blocked.body()).isEqualTo(search(login, notes, inDocument(UNKNOWN_ID)).body());
+            HttpResponse<String> answer = signedInAs(login).post("/api/ai/search/answer", "{\"question\":\"" + notes + "\"" + inDocument(trapProceedings()) + "}");
+            assertThat(answer.body()).as(login).contains(NOTHING_FOUND).doesNotContain("drawer").doesNotContain("DEMO-014");
+        }
+        assertThat(search("demo.dg", notes, ",\"documentId\":\"not-an-id\"").statusCode()).isEqualTo(400);
+    }
+
     @Test
     void filterChoicesShowOnlyTheUsersOwnCases() throws Exception {
         List<String> units = json(signedInAs("demo.io3").get("/api/ai/search/filters"), "$.units[*].name");

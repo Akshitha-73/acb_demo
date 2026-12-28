@@ -22,8 +22,9 @@ public class PassageSearch {
     /** The case number formats used in ACMS: ACB/2026/00100, ACB-2026-1A2B3C4D and DEMO-014. */
     private static final Pattern CASE_NUMBER = Pattern.compile("\\b(?:ACB/\\d{4}/\\d+|ACB-\\d{4}-[0-9A-F]{8}|DEMO-\\d+)\\b", Pattern.CASE_INSENSITIVE);
 
-    public record Filters(String caseType, String stage, UUID unitId, LocalDate from, LocalDate to) {
-        public static final Filters NONE = new Filters(null, null, null, null, null);
+    /** With a documentId, only that document is searched. The access rules still apply to it. */
+    public record Filters(String caseType, String stage, UUID unitId, LocalDate from, LocalDate to, UUID documentId) {
+        public static final Filters NONE = new Filters(null, null, null, null, null, null);
     }
 
     /** "highlighted" marks matching words with the characters U+0001 and U+0002. */
@@ -55,7 +56,8 @@ public class PassageSearch {
                 join casework.cases c on c.case_id = v.case_id
                 join docs.documents d on d.case_id = c.case_id and d.status = 'active'
                 join docs.search_passages p on p.document_id = d.document_id and p.document_version_id = d.current_version_id
-                where (cast(:caseType as text) is null or c.case_type_id = (select case_type_id from ref.case_types where code = :caseType))
+                where (cast(:documentId as uuid) is null or d.document_id = cast(:documentId as uuid))
+                  and (cast(:caseType as text) is null or c.case_type_id = (select case_type_id from ref.case_types where code = :caseType))
                   and (cast(:stage as text) is null or c.current_stage_id = (select stage_id from ref.lifecycle_stages where code = :stage))
                   and (cast(:unitId as uuid) is null or c.primary_unit_id in (
                         with recursive chosen as (select cast(:unitId as uuid) unit_id
@@ -132,6 +134,7 @@ public class PassageSearch {
                 .addValue("caseNumbers", "{" + String.join(",", caseNumbers.stream().map(n -> '"' + n + '"').toList()) + "}")
                 .addValue("caseType", filters.caseType(), Types.VARCHAR).addValue("stage", filters.stage(), Types.VARCHAR)
                 .addValue("unitId", filters.unitId() == null ? null : filters.unitId().toString(), Types.VARCHAR)
+                .addValue("documentId", filters.documentId() == null ? null : filters.documentId().toString(), Types.VARCHAR)
                 .addValue("from", filters.from(), Types.DATE).addValue("to", filters.to(), Types.DATE)
                 .addValue("minSimilarity", minSimilarity).addValue("limit", maxResults), (rs, i) -> new Result(
                 rs.getObject("document_id", UUID.class), rs.getString("title"), rs.getString("document_type"),
