@@ -61,7 +61,8 @@ class SourceCheckerTest {
     void namesPeopleAndCaseNumbersMustBeInThePassage() {
         assertThat(check("The marked notes were recovered from the desk drawer of Ravi Kumar [1].", TRAP)).isNull();
         assertThat(check("Witness 3 has no statement recorded [1].", WITNESSES)).isNotNull();
-        assertThat(check("Witness 3 and Witness 5 have no statement recorded [1].", WITNESSES)).isNotNull();
+        assertThat(check("Witness 3 and Witness 5 have no statement recorded [1].", WITNESSES)).isEqualTo("Witness 3 and Witness 5 have no statement recorded [1].");
+        assertThat(check("Witness 3: no statement recorded, Witness 5: no statement recorded [1].", WITNESSES)).contains("Witness 5");
         assertThat(check("Witness 2 has no statement recorded [1].", WITNESSES)).isNull();
         assertThat(check("In DEMO-013 the marked notes were recovered from the desk drawer [1].", TRAP)).isNull();
     }

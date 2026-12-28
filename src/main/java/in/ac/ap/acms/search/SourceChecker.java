@@ -126,7 +126,7 @@ final class SourceChecker {
     private Optional<String> negativeLineWithoutThePerson(Facts claim, int index) {
         if (claim.telugu != facts.get(index).telugu) return Optional.empty();
         List<String> matching = sentences(sources.get(index).text()).stream().filter(s -> new Facts(s).negative && claim.sharedWords(new Facts(s)) > 0).toList();
-        return matching.stream().anyMatch(s -> !claim.namesSomeoneMissingFrom(new Facts(s))) ? Optional.empty() : matching.stream().findFirst();
+        return !claim.namesSomeoneMissingFrom(new Facts(String.join("\n", matching))) ? Optional.empty() : matching.stream().findFirst();
     }
 
     private String quote(String sentence, int source) {
