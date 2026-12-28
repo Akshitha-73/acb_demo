@@ -1,9 +1,11 @@
 package in.ac.ap.acms;
 
 import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.net.CookieManager;
@@ -24,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         "spring.datasource.username=postgres",
         "spring.datasource.password=${TEST_DB_PASSWORD}",
         "acms.demo-login.enabled=true"})
+@Import(FakeAiClient.class)
 abstract class ApiTest {
     static final String UNKNOWN_ID = "00000000-0000-0000-0000-000000000000";
 
@@ -31,6 +34,13 @@ abstract class ApiTest {
     int port;
     @Autowired
     JdbcTemplate jdbc;
+    @Autowired
+    FakeAiClient ai;
+
+    @BeforeEach
+    void aiWorks() {
+        ai.reset();
+    }
 
     /** One browser: it keeps its own session cookie. */
     class Browser {
@@ -66,6 +76,18 @@ abstract class ApiTest {
     static <T> T json(HttpResponse<String> response, String path) {
         assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
         return JsonPath.read(response.body(), path);
+    }
+
+    /** Runs the index as an administrator and waits for it to finish. */
+    HttpResponse<String> indexDocuments() throws Exception {
+        Browser admin = signedInAs("acb.harika.020");
+        assertThat(admin.post("/api/admin/search-index", null).statusCode()).isEqualTo(202);
+        for (int i = 0; i < 300; i++) {
+            HttpResponse<String> status = admin.get("/api/admin/search-index");
+            if (!(Boolean) json(status, "$.progress.running")) return status;
+            Thread.sleep(50);
+        }
+        throw new AssertionError("Indexing did not finish");
     }
 
     String caseId(String caseNo) {
