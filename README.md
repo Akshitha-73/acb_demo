@@ -46,6 +46,8 @@ Editing `.env` alone does not change the password of an existing database. Chang
   shown: dates, amounts, names, numbered people and case numbers must be in the cited passage. A sentence can still pass
   with the right words and the wrong meaning. Officers must read the cited passage.
 - **A correct answer can be refused** when its wording is far from the document's. The matching passages are still shown.
+- **An answer can be true but miss the question.** "Who is Witness 5?" gave "Witness 5 is listed in the witness list" instead
+  of "owner of a shop near the permit office". See `docs/ai-search-unseen-questions.md`: 7 of 8 unseen questions were right.
 - **Next task:** every route except sign-in and health must need a signed-in user, and cases, workflow, dashboard, reports
   and AI analytics must follow the same rank and jurisdiction rules as documents.
 
