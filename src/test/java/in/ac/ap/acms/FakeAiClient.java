@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Primary;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Stream;
 
 /** Stands in for Ollama. Texts that share words get similar vectors. */
 @Primary
@@ -13,6 +14,10 @@ class FakeAiClient implements AiClient {
     volatile boolean down;
     volatile String failOnText;
     volatile String embeddingModel;
+    volatile List<String> answer;
+    volatile boolean chatDown;
+    volatile String lastRules;
+    volatile String lastPrompt;
     final List<String> embedded = new ArrayList<>();
 
     FakeAiClient() {
@@ -22,6 +27,9 @@ class FakeAiClient implements AiClient {
     void reset() {
         down = false;
         failOnText = null;
+        chatDown = false;
+        answer = List.of("NO_ANSWER");
+        lastPrompt = null;
         embeddingModel = "fake-embedding";
         embedded.clear();
     }
@@ -50,5 +58,17 @@ class FakeAiClient implements AiClient {
     @Override
     public float[] embedQuestion(String question) {
         return embed(List.of(question)).getFirst();
+    }
+
+    @Override
+    public Stream<String> answer(String rules, String prompt) {
+        if (down || chatDown) throw new IllegalStateException("AI is down");
+        lastRules = rules;
+        lastPrompt = prompt;
+        return answer.stream();
+    }
+
+    @Override
+    public void warmUp() {
     }
 }

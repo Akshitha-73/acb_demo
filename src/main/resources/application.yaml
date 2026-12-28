@@ -13,6 +13,9 @@ spring:
     init:
       mode: always
       schema-locations: classpath:db/search-tables.sql
+  mvc:
+    async:
+      request-timeout: 300s
   http:
     clients:
       connect-timeout: 3s
@@ -26,6 +29,11 @@ spring:
       base-url: ${OLLAMA_BASE_URL:http://127.0.0.1:11434}
       chat:
         model: ${OLLAMA_CHAT_MODEL:qwen3:1.7b}
+        think: false
+        temperature: 0
+        num-ctx: 8192
+        num-predict: 300
+        keep-alive: 30m
       embedding:
         model: ${OLLAMA_EMBEDDING_MODEL:qwen3-embedding:0.6b}
         keep-alive: 30m

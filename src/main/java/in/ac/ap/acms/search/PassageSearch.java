@@ -29,7 +29,7 @@ public class PassageSearch {
     /** "highlighted" marks matching words with the characters U+0001 and U+0002. */
     public record Result(UUID documentId, String title, String documentType, UUID caseUuid, String caseNo, String caseType, String stage, String unit,
                          Integer pageFrom, Integer pageTo, String text, String highlighted, Double similarity, boolean caseNumberMatch,
-                         int similarCount, @JsonRawValue String similarDocuments) {
+                         boolean otherLanguage, int similarCount, @JsonRawValue String similarDocuments) {
     }
 
     public record Results(List<Result> passages, boolean aiAvailable, Set<String> caseNumbers) {
@@ -44,7 +44,7 @@ public class PassageSearch {
                 from unnest(to_tsvector('english', translate(:question, chr(8204) || chr(8205), '')))
                 cross join lateral (select '''' as start, replace(replace(lexeme, '\\', '\\\\'), '''', '''''') as word) quoted
             ), allowed as (
-                select p.*, d.document_type, c.case_no, c.case_type_id, c.current_stage_id, c.primary_unit_id,
+                select p.*, (p.content ~ '[\\u0C00-\\u0C7F]') <> (:question ~ '[\\u0C00-\\u0C7F]') other_language, d.document_type, c.case_no, c.case_type_id, c.current_stage_id, c.primary_unit_id,
                        case when p.embedding_model = :embeddingModel then 1 - (p.embedding <=> cast(:vector as vector)) end similarity,
                        upper(c.case_no) = any(cast(:caseNumbers as text[])) case_number_match,
                        exists (select 1 from casework.case_parties cp where cp.case_id = c.case_id and length(cp.person_name) > 4
@@ -96,7 +96,9 @@ public class PassageSearch {
             left join org.units u on u.unit_id = r.primary_unit_id
             order by r.case_number_match::int + r.name_match::int * 0.5
                      + case when r.similarity is null then 0 else 1.0 / (60 + r.meaning_rank) end
-                     + case when r.matches = 0 then 0 else 1.0 / (60 + r.keyword_rank) end desc, r.passage_id
+                     -- Keywords cannot match across languages, so those passages count their meaning rank twice.
+                     + case when r.matches > 0 then 1.0 / (60 + r.keyword_rank)
+                            when r.other_language and r.similarity is not null then 1.0 / (60 + r.meaning_rank) else 0 end desc, r.passage_id
             limit :limit
             """;
 
@@ -135,7 +137,7 @@ public class PassageSearch {
                 rs.getObject("document_id", UUID.class), rs.getString("title"), rs.getString("document_type"),
                 rs.getObject("case_id", UUID.class), rs.getString("case_no"), rs.getString("case_type"), rs.getString("stage"), rs.getString("unit_name"),
                 rs.getObject("page_from", Integer.class), rs.getObject("page_to", Integer.class), rs.getString("content"), rs.getString("highlighted"),
-                rs.getObject("similarity", Double.class), rs.getBoolean("case_number_match"), rs.getInt("group_size") - 1, rs.getString("similar_documents")));
+                rs.getObject("similarity", Double.class), rs.getBoolean("case_number_match"), rs.getBoolean("other_language"), rs.getInt("group_size") - 1, rs.getString("similar_documents")));
         // Asking about a case the user cannot open must not bring back text about other cases.
         if (!caseNumbers.isEmpty() && passages.stream().noneMatch(Result::caseNumberMatch)) passages = List.of();
         return new Results(passages, vector != null, caseNumbers);

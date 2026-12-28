@@ -170,9 +170,9 @@ public class DocumentIndexer {
         }
     }
 
-    /** Changes when the text, title, embedding model or passage settings change. */
+    /** Changes when the text, title, embedding model or passage settings change. Raise the version when the splitting code changes. */
     private String fingerprint(Source source, List<Page> pages) {
-        StringBuilder all = new StringBuilder("v1|" + ai.embeddingModel() + "|" + passageSize + "|" + passageOverlap + "|" + source.versionId() + "|" + source.caseId() + "|" + source.title());
+        StringBuilder all = new StringBuilder("v2|" + ai.embeddingModel() + "|" + passageSize + "|" + passageOverlap + "|" + source.versionId() + "|" + source.caseId() + "|" + source.title());
         for (Page page : pages) all.append("\u0000").append(page.number()).append("\u0000").append(page.text());
         return sha256(all.toString());
     }

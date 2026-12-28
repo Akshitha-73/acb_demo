@@ -57,9 +57,12 @@ public final class PassageSplitter {
         return Character.isLowSurrogate(text.charAt(limit)) ? limit - 1 : limit;
     }
 
-    /** Steps back by the overlap, then forward to the start of a word. */
+    /** Steps back by the overlap, then forward to the start of a sentence, or of a word if no sentence starts there. */
     private int nextStart(String text, int previousStart, int end) {
         int at = Math.max(end - overlap, previousStart + 1);
+        for (int i = at; i < end - 1; i++)
+            if (text.charAt(i - 1) == '\n' || (Character.isWhitespace(text.charAt(i)) && ".?!".indexOf(text.charAt(i - 1)) >= 0))
+                return skipSpaces(text, i);
         while (at < end && !Character.isWhitespace(text.charAt(at - 1))) at++;
         return skipSpaces(text, at);
     }

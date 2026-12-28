@@ -43,6 +43,12 @@ class PassageSplitterTest {
     }
 
     @Test
+    void overlapStartsAtASentence() {
+        String text = "The team left the office early in the morning. The trap was laid at noon. The notes were found in a drawer. The sample was sealed.";
+        assertThat(splitter.split(List.of(new Page(1, text)))).hasSizeGreaterThan(1).allMatch(p -> p.text().startsWith("The "));
+    }
+
+    @Test
     void remembersPages() {
         List<Passage> passages = splitter.split(List.of(new Page(1, "a".repeat(80)), new Page(2, "b".repeat(80)), new Page(3, "c".repeat(80))));
         assertThat(passages.getFirst().pageFrom()).isEqualTo(1);

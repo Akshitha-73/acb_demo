@@ -1,14 +1,23 @@
 package in.ac.ap.acms.search;
 
 import in.ac.ap.acms.access.CurrentUser;
+import in.ac.ap.acms.search.AnswerWriter.Answer;
 import in.ac.ap.acms.search.PassageSearch.Filters;
 import in.ac.ap.acms.search.PassageSearch.Results;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
+import tools.jackson.databind.ObjectMapper;
 
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -24,11 +33,15 @@ public class SearchController {
 
     private final PassageSearch search;
     private final SearchAudit audit;
+    private final AnswerWriter writer;
+    private final ObjectMapper json;
     private final CurrentUser currentUser;
 
-    public SearchController(PassageSearch search, SearchAudit audit, CurrentUser currentUser) {
+    public SearchController(PassageSearch search, SearchAudit audit, AnswerWriter writer, ObjectMapper json, CurrentUser currentUser) {
         this.search = search;
         this.audit = audit;
+        this.writer = writer;
+        this.json = json;
         this.currentUser = currentUser;
     }
 
@@ -40,20 +53,78 @@ public class SearchController {
     @PostMapping
     public Map<String, Object> search(@RequestBody SearchRequest request) {
         UUID userId = currentUser.requireId();
-        String question = request.question() == null ? "" : request.question().replace("\u0000", "").trim();
-        if (question.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Type a question first");
-        if (question.length() > MAX_QUESTION) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Keep the question under " + MAX_QUESTION + " characters");
-        Filters filters = new Filters(blankToNull(request.caseType()), blankToNull(request.stage()), request.unitId(), request.from(), request.to());
-
+        String question = questionFrom(request);
+        Filters filters = filtersFrom(request);
         Results results = search.search(userId, question, filters);
         boolean found = !results.passages().isEmpty();
         audit.record(userId, question, filters, results.passages(), !results.aiAvailable() ? "ai_unavailable" : found ? "found" : "not_found");
 
+        return passages(results);
+    }
+
+    /**
+     * Sends one JSON object per line: first "passages", then "text" pieces while the answer is written, then "done".
+     * The answer in "done" has been checked and replaces the pieces.
+     */
+    @PostMapping(value = "/answer", produces = "application/x-ndjson")
+    public ResponseEntity<StreamingResponseBody> answer(@RequestBody SearchRequest request) {
+        UUID userId = currentUser.requireId();
+        String question = questionFrom(request);
+        Filters filters = filtersFrom(request);
+        Results results = search.search(userId, question, filters);
+        StreamingResponseBody body = out -> {
+            String outcome = "stopped";
+            try {
+                Map<String, Object> first = passages(results);
+                first.put("type", "passages");
+                send(out, first);
+                Answer answer = results.passages().isEmpty() ? new Answer(results.aiAvailable() ? "not_found" : "ai_unavailable", NOTHING_FOUND, null, List.of())
+                        : !results.aiAvailable() ? new Answer("ai_unavailable", KEYWORDS_ONLY, null, List.of())
+                        : writer.write(question, results, text -> send(out, Map.of("type", "text", "text", text)));
+                outcome = answer.outcome();
+                Map<String, Object> done = new LinkedHashMap<>();
+                done.put("type", "done");
+                done.put("outcome", outcome);
+                done.put("message", answer.message());
+                done.put("answer", answer.text());
+                done.put("citations", answer.citations());
+                send(out, done);
+            } catch (AnswerWriter.ClientGoneException e) {
+                // The user closed the page or asked something else.
+            } finally {
+                audit.record(userId, question, filters, results.passages(), outcome);
+            }
+        };
+        return ResponseEntity.ok().header("Cache-Control", "no-store").contentType(MediaType.parseMediaType("application/x-ndjson")).body(body);
+    }
+
+    private void send(OutputStream out, Map<String, Object> line) {
+        byte[] bytes = (json.writeValueAsString(line) + "\n").getBytes(StandardCharsets.UTF_8);
+        try {
+            out.write(bytes);
+            out.flush();
+        } catch (IOException e) {
+            throw new AnswerWriter.ClientGoneException(e);
+        }
+    }
+
+    private static Map<String, Object> passages(Results results) {
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("aiAvailable", results.aiAvailable());
-        response.put("message", !found ? NOTHING_FOUND : results.aiAvailable() ? null : KEYWORDS_ONLY);
+        response.put("message", results.passages().isEmpty() ? NOTHING_FOUND : results.aiAvailable() ? null : KEYWORDS_ONLY);
         response.put("results", results.passages());
         return response;
+    }
+
+    private static String questionFrom(SearchRequest request) {
+        String question = request.question() == null ? "" : request.question().replace("\u0000", "").trim();
+        if (question.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Type a question first");
+        if (question.length() > MAX_QUESTION) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Keep the question under " + MAX_QUESTION + " characters");
+        return question;
+    }
+
+    private static Filters filtersFrom(SearchRequest request) {
+        return new Filters(blankToNull(request.caseType()), blankToNull(request.stage()), request.unitId(), request.from(), request.to());
     }
 
     private static String blankToNull(String value) {
