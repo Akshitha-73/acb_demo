@@ -100,3 +100,28 @@ progress, except dates that a supervisor has set.
 - A DIG or above who can already open the case can reopen it, with a written reason.
 - A case at Chargesheet returns to Investigation, and a closed one to the stage where it was. A case at Judgement returns to the stage before.
 - The officer gets a new due date. Nothing is removed from the history.
+
+## Users and the demo
+
+### Accounts
+
+- An administrator adds a user with a rank, a unit and a supervisor of higher rank. The username, rank and unit cannot be changed afterwards.
+- An administrator may give any rank, also DG. Every new user is in the audit log, which DG and ADG can read.
+- IG, DIG, SP, Additional SP and DSP see the cases of their unit and the units below it. The DG and administrators have no supervisor.
+- An archived user cannot sign in and is in no list or menu. The name stays in old cases, reports and the audit log. Only the local
+  `set-password` command can bring the account back.
+- A case whose officer is not active shows "Officer no longer active - needs reassignment".
+- Users change only their own photo and contact details. The photo is drawn again as a small picture, which removes hidden details such as the
+  place where it was taken. The audit log says that contact details were changed, but not to what.
+- Users can switch off reminders before a due date, and updates (date moved, closure approved, case reopened). Assignments, overdue alerts,
+  supervisor alerts and closure requests always arrive.
+
+### Demo setup
+
+- Demo Range A has a DSP and no SP. The DSP assigns officers, and closure goes to the DG.
+- Setup actions are recorded as "System (demo setup)", approved by the project owner, and never as one of the demo users.
+- Closure is practised on DEMO-013, which has no evidence. The three evidence items of DEMO-014 have no recorded holder, so that case cannot be
+  closed. The page says "Holder not recorded".
+- Dates of the ten listed cases, in days from the demo day: DEMO-013 −10, DEMO-011 −5, ACB/2026/00103 −2, ACB/2026/00102 +1, DEMO-014 +2,
+  ACB/2026/00108 +3, ACB/2026/00105 +10, ACB/2026/00107 +17, ACB/2026/00104 +30, ACB/2026/00106 +45. The other time limits of these cases end
+  90 days after the demo day.

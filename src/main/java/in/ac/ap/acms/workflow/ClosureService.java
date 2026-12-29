@@ -86,14 +86,14 @@ public class ClosureService {
                        to_char(q.decided_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI') "decidedAt", q.comments, o.display_name "reopenedBy", to_char(q.reopened_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI') "reopenedAt", q.reopen_reason "reopenReason",
                        array_to_string(q.outside_items, chr(10)) "outsideItems", q.outside_reason "outsideReason"
                 from workflow.closure_requests q join iam.users r on r.user_id = q.requested_by left join iam.users d on d.user_id = q.decided_by left join iam.users o on o.user_id = q.reopened_by
-                where q.case_id = :id order by q.requested_at desc
+                where q.case_id = :id and q.set_aside_at is null order by q.requested_at desc
                 """, Map.of("id", caseId)));
         return result;
     }
 
     private Checklist checklist(UUID caseId) {
         Map<String, Object> id = Map.of("id", caseId);
-        return new Checklist(jdbc.queryForList("select title from workflow.tasks where case_id = :id and status <> 'completed' order by due_at nulls last, title", id, String.class),
+        return new Checklist(jdbc.queryForList("select title from workflow.tasks where case_id = :id and status <> 'completed' and set_aside_at is null order by due_at nulls last, title", id, String.class),
                 jdbc.queryForList("""
                         select coalesce(e.evidence_no, e.evidence_type) from docs.evidence_items e where e.case_id = :id and e.custody_status <> 'withdrawn'
                           and (e.current_custodian_id is null or exists (select 1 from docs.evidence_transfers t where t.evidence_id = e.evidence_id and t.status = 'sent')) order by 1

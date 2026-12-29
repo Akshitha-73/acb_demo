@@ -76,7 +76,7 @@ public class EvidenceService {
                 left join docs.document_versions v on v.document_version_id = d.current_version_id and v.storage_key like 'evidence/%'
                 left join docs.evidence_transfers t on t.evidence_id = e.evidence_id and t.status = 'sent' left join iam.users r on r.user_id = t.to_user_id
                 left join docs.outside_transfers x on x.evidence_id = e.evidence_id and x.returned_on is null
-                where e.case_id = :id order by e.created_at desc, e.evidence_no desc
+                where e.case_id = :id and e.set_aside_at is null order by e.created_at desc, e.evidence_no desc
                 """, Map.of("id", caseId));
         boolean active = !access.isClosed(caseId), locked = workflow.isEvidenceLocked(caseId);
         for (Map<String, Object> item : items) {

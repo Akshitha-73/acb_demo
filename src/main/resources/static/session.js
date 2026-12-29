@@ -43,21 +43,16 @@ function noteActivity() {
   if (me.signedIn && !leaving && !$('#idle').open && idleSeconds() > 300) { noteCall(); api('/meta').catch(() => {}); }
 }
 
-function showProfile() {
-  dialog(esc(me.displayName), `<div class="detail-grid"><div class="detail"><small>${t('session.rank')}</small><b>${esc(me.role)}</b></div><div class="detail"><small>${t('session.unit')}</small><b>${esc(me.unit)}</b></div><div class="detail"><small>${t('session.username')}</small><b>${esc(me.user)}</b></div></div>`,
-    button(t('session.password'), 'showPasswordForm()') + button(t('session.signOut'), 'signOut()', 'btn primary'));
-}
-
 function showPasswordForm() {
   const field = (id, label, auto) => `<div class="field"><label for="${id}">${t(label)}</label><input class="input" id="${id}" type="password" autocomplete="${auto}"></div>`;
   closeDialog();
-  dialog(t('session.password'), field('oldPassword', 'password.current', 'current-password') + field('newPassword', 'password.new', 'new-password') + field('newPassword2', 'password.repeat', 'new-password') + `<p class="field-hint">${t('password.rule')}</p><p class="field-error" id="passwordError" role="alert"></p>`,
+  dialog(t('session.password'), field('oldPassword', 'password.current', 'current-password') + field('newPassword', 'password.new', 'new-password') + field('newPassword2', 'password.repeat', 'new-password') + `<p class="field-hint">${t('password.rule', {n: me.passwordMinLength})}</p><p class="field-error" id="passwordError" role="alert"></p>`,
     button(t('action.cancel'), 'closeDialog()') + button(t('password.save'), 'savePassword()', 'btn primary'));
 }
 
 async function savePassword() {
   const current = $('#oldPassword').value, password = $('#newPassword').value, error = $('#passwordError');
-  if ([...password].length < 12) return error.textContent = t('password.rule');
+  if ([...password].length < me.passwordMinLength) return error.textContent = t('password.rule', {n: me.passwordMinLength});
   if (password !== $('#newPassword2').value) return error.textContent = t('password.different');
   try {
     await api('/auth/password', {method: 'POST', body: JSON.stringify({current, password})});

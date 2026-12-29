@@ -24,6 +24,7 @@ public class SetPassword {
         if (console == null) return stop("Run this in a terminal window: the password must be typed by hand.");
         var source = new DriverManagerDataSource(System.getenv("DB_URL"), System.getenv("DB_USERNAME"), System.getenv("DB_PASSWORD"));
         JdbcTemplate jdbc = new JdbcTemplate(source);
+        Passwords passwords = Passwords.forCommand(jdbc);
         List<Map<String, Object>> found = jdbc.queryForList("""
                 select u.user_id, u.login_name, u.display_name, u.is_active, coalesce(string_agg(r.name, ', '), 'no role') role from iam.users u
                 left join iam.user_roles ur on ur.user_id = u.user_id and (ur.valid_to is null or ur.valid_to > now()) left join iam.roles r on r.role_id = ur.role_id
@@ -33,18 +34,18 @@ public class SetPassword {
         console.printf("Setting the password for %s (%s, %s)%n", user.get("login_name"), user.get("display_name"), user.get("role"));
         boolean enable = false;
         if (!(Boolean) user.get("is_active")) {
-            enable = "yes".equalsIgnoreCase(console.readLine("This account is disabled. Type yes to enable it: ").strip());
+            enable = "yes".equalsIgnoreCase(console.readLine("This account is disabled or archived. Type yes to bring it back: ").strip());
             if (!enable) return stop("Nothing was changed.");
         }
-        String password = String.valueOf(console.readPassword("New password (at least %d characters, not shown): ", Passwords.MIN_LENGTH));
-        Optional<String> problem = Passwords.problem(password, (String) user.get("login_name"));
+        String password = String.valueOf(console.readPassword("New password (at least %d characters, not shown): ", passwords.minLength()));
+        Optional<String> problem = passwords.problem(password, (String) user.get("login_name"));
         if (problem.isPresent()) return stop(problem.get() + ". Nothing was changed.");
         if (!password.equals(String.valueOf(console.readPassword("Type it again: ")))) return stop("The two passwords are different. Nothing was changed.");
         UUID id = (UUID) user.get("user_id");
         boolean switchOn = enable;
         new TransactionTemplate(new DataSourceTransactionManager(source)).executeWithoutResult(x -> {
-            if (switchOn) jdbc.update("update iam.users set is_active = true where user_id = ?", id);
-            new Passwords(jdbc).set(id, password, false);
+            if (switchOn) jdbc.update("update iam.users set is_active = true, archived_at = null where user_id = ?", id);
+            passwords.set(id, password, false);
             new AuditLog(jdbc, JsonMapper.shared()).record(null, "set_password", "user", id, null, null, switchOn ? Map.of("active", true) : null, "Password set with the local command");
         });
         console.printf("Done. %s can now sign in. Any lock was removed and other sessions were ended.%n", user.get("login_name"));

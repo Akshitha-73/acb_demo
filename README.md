@@ -93,7 +93,7 @@ These did nothing, or showed the same sample figures, so they are not on the scr
 | "Add document" | Documents & AI search | Upload of documents that are not evidence. Evidence files are added on the case page |
 | Classification filter | Documents & AI search | A filter in `GET /api/documents` |
 | Chart period | Overview | A period in `GET /api/dashboard` |
-| "Review rule" | Investigation workflow | A page showing a rule and its time limit |
+| Rule cards | Investigation workflow | Rules that really run. Nothing ran from the sample cards: see `docs/backlog.md`, 4.1.9 |
 | "View migration runbook" | Data migration | The runbook |
 | "Open training plan" | Training & handover | The training plan |
 | 100 reports, "Run report" | Analytics | A query for each report, and a file to download. Every one gave the same totals. The rows are still in `reporting.report_definitions` |
@@ -102,25 +102,29 @@ Data migration is marked **Sample preview**: its figures come from the demo data
 
 ## Sign in
 
-Users sign in with a username and password. Set a password with this command, one user at a time. You type it twice, and it is not
+Users sign in with a username and password. The demo has four fictional people:
+
+| Demo user | Name | Rank |
+|---|---|---|
+| `vikram.varma` | Vikram Chandra Varma | Director General, whole state |
+| `lakshmi.devi` | Lakshmi Prasanna Devi | DSP, Demo Range A |
+| `arjun.naidu` | Arjun Kiran Naidu | Inspector, Demo Range A, supervisor Lakshmi |
+| `meera.joshi` | Meera Joshi | System Administrator, sees no case content |
+
+"Prepare the demo" below sets one password for all four. To set the password of one user, run this. You type it twice, and it is not
 shown on the screen:
 
 ```powershell
-docker exec -it acms-app java -jar app.jar set-password demo.dg
+docker exec -it acms-app java -jar app.jar set-password meera.joshi
 ```
-
-| Demo user | Rank |
-|---|---|
-| `demo.dg` | Director General |
-| `demo.range.a` | Superintendent of Police, Demo Range A |
-| `demo.io1` | Inspector, Demo Range A |
-| `demo.io3` | Inspector, Demo Range B |
-| `acb.harika.020` | Administrator |
 
 The same command rescues an administrator who is locked out, disabled or has forgotten the password. Nobody else can sign in until an
 administrator issues a temporary password in Access & audit. It works for 24 hours and must be changed at the first sign-in.
 
-- **Passwords:** at least 12 characters, stored only as bcrypt hashes. Never put one in code, Git or this file.
+- **Passwords:** at least 12 characters, stored only as bcrypt hashes. Never put one in code, Git or this file. `PASSWORD_MIN_LENGTH=6` in
+  `.env` allows shorter ones for the demo.
+- **Required before real use:** 12 characters or more. Remove `PASSWORD_MIN_LENGTH` and `DEMO_MODE` from `.env`, and give every user a new
+  password of their own. The four demo users share one, so whoever knows it can sign in as any of them.
 - **Wrong attempts:** 5 lock the name for 15 minutes, whether or not the user exists. Somebody who knows a username can therefore lock
   that person out for a short time.
 - **Inactivity:** signed out after 30 minutes, with a warning 2 minutes before. Anything not saved is lost.
@@ -131,6 +135,39 @@ administrator issues a temporary password in Access & audit. It works for 24 hou
   every page then shows a red banner.
 - **Not built yet:** one-time codes (OTP), single sign-on (SSO) and Aadhaar. Another way to sign in is another class like
   `PasswordLogin.java`. The access rules do not depend on how a user signed in.
+
+- **Adding a user:** an administrator does it in Access & audit. The app shows a temporary password once.
+- **Your own menu,** at the top right: profile, photo, contact details, text size, light or dark theme, notifications and password.
+
+### Prepare the demo
+
+These commands work only with `DEMO_MODE=true` in `.env`. Each one changes everything it should, or nothing. Make a backup first.
+
+```powershell
+docker exec acms-app java -jar app.jar demo create-users
+docker exec -it acms-app java -jar app.jar demo set-passwords
+# Now sign in once as meera.joshi. The next command refuses until she has.
+docker exec acms-app java -jar app.jar demo archive-others
+docker exec acms-app java -jar app.jar demo move-cases
+```
+
+Before each demo, set the dates for the demo day. Overdue and due soon are worked out every day, so the picture is right on that day only:
+
+```powershell
+docker exec acms-app java -jar app.jar demo reset-dates 2027-01-15
+```
+
+After practising closure on DEMO-013, put it back to its starting state. No other case can be put back:
+
+```powershell
+docker exec acms-app java -jar app.jar demo restart DEMO-013 2027-01-15
+```
+
+- **Audit:** the commands pass the same checks as the screens, but every entry names "System (demo setup)" and says "Approved by: project
+  owner". Nothing is recorded under the name of a demo user.
+- **Nothing is deleted.** Archived users keep their names in old cases, reports and the audit log. What a closure practice added is set
+  aside: the case page leaves it out, and the case history and the audit log keep every entry.
+- **Not put back:** a new case that was registered from DEMO-013 after closing it with "Register a case".
 
 ## Who can do what
 

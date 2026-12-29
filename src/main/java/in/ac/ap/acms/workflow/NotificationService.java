@@ -18,6 +18,9 @@ public class NotificationService {
     /** The codes with wording under 'notice.' in labels.js. */
     enum Code { ASSIGNED, TASK_NEW, DUE_SOON, OVERDUE, ESCALATED, DATE_CHANGED, INSTRUCTIONS, CLOSURE_REQUESTED, CLOSURE_APPROVED, CLOSURE_RETURNED, CASE_REOPENED, REGISTER_CASE }
 
+    /** What a user may switch off in General settings. Everything else asks somebody to act, so it always arrives. */
+    public static final Map<String, Set<Code>> CHOICES = Map.of("reminders", Set.of(Code.DUE_SOON), "updates", Set.of(Code.DATE_CHANGED, Code.CLOSURE_APPROVED, Code.CASE_REOPENED));
+
     private static final String READABLE = CaseAccess.WITH_VISIBLE_CASES + ", mine as (select n.* from iam.notifications n join visible_cases using (case_id) where n.user_id = :userId and n.source_key is not null) ";
 
     private final NamedParameterJdbcTemplate jdbc;
@@ -35,12 +38,17 @@ public class NotificationService {
 
     /** With the same key, the user is told only once. Returns whether this was the first time. */
     boolean once(UUID to, UUID caseId, UUID taskId, Code code, String deadline, LocalDate dueOn, String key) {
-        if (!access.canReadCase(to, caseId)) return false;
+        if (isMuted(to, code) || !access.canReadCase(to, caseId)) return false;
         return jdbc.update("""
                 insert into iam.notifications(user_id, case_id, task_id, template_code, title, body, source_key, deadline, due_on)
                 values (:to, :case, :task, :code, 'You have a case update', 'You have a case update', :key, :deadline, :due) on conflict (user_id, source_key) do nothing
                 """, new MapSqlParameterSource("to", to).addValue("case", caseId).addValue("task", taskId, Types.OTHER).addValue("code", code.name()).addValue("key", key)
                 .addValue("deadline", deadline, Types.VARCHAR).addValue("due", dueOn, Types.DATE)) == 1;
+    }
+
+    private boolean isMuted(UUID userId, Code code) {
+        return CHOICES.entrySet().stream().filter(c -> c.getValue().contains(code)).anyMatch(c -> Boolean.TRUE.equals(jdbc.queryForObject(
+                "select exists (select 1 from iam.user_settings where user_id = :user and :choice = any(muted))", Map.of("user", userId, "choice", c.getKey()), Boolean.class)));
     }
 
     Map<String, Object> list(UUID userId) {

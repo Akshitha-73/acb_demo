@@ -50,6 +50,10 @@ services:
       DEMO_LOGIN: ${DEMO_LOGIN:-false}
       # Shows the button "Run overdue check now" to DSP and above. The check itself runs every hour anyway.
       OVERDUE_CHECK_BUTTON: ${OVERDUE_CHECK_BUTTON:-false}
+      # Allows the local commands that prepare the fictional demo users and cases: see README.md. Never with real data.
+      DEMO_MODE: ${DEMO_MODE:-false}
+      # 12 is the least for real use. The demo may use 6.
+      PASSWORD_MIN_LENGTH: ${PASSWORD_MIN_LENGTH:-12}
       # Ollama runs on the host, not in a container
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
     extra_hosts:

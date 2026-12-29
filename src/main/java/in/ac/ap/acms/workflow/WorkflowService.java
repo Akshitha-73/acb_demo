@@ -113,6 +113,7 @@ public class WorkflowService {
         result.put("officer", officer.map(o -> {
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("name", o.name());
+            row.put("inactive", !o.active() && !closed);
             row.put("suggestion", o.suggestion());
             row.put("since", day(o.assignedAt()));
             row.put("dueOn", o.dueOn());
@@ -148,7 +149,7 @@ public class WorkflowService {
                 select to_char(e.occurred_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI') "time", e.event_type event, e.from_status "from", e.to_status "to", e.reason, e.details ->> 'date' date, u.display_name actor
                 from workflow.events e left join iam.users u on u.user_id = e.actor_id
                 where e.case_id = :id and e.event_type in ('stage_changed', 'stage_moved_back', 'officer_confirmed', 'officer_reassigned', 'assignment_updated',
-                      'evidence_finished', 'escalated', 'date_extended', 'instructions_sent', 'closure_requested', 'closure_approved', 'closure_returned', 'case_reopened') order by e.occurred_at desc
+                      'evidence_finished', 'escalated', 'date_extended', 'instructions_sent', 'closure_requested', 'closure_approved', 'closure_returned', 'case_reopened', 'demo_dates_set', 'demo_restarted') order by e.occurred_at desc
                 """, Map.of("id", caseId)));
         result.put("handovers", jdbc.query("""
                 select h.recorded_at, f.display_name "from", o.display_name "to", h.reason, h.notes, h.open_tasks::text tasks, h.evidence_held::text evidence
@@ -172,7 +173,7 @@ public class WorkflowService {
     }
 
     public Optional<Closure> closure(UUID caseId) {
-        return jdbc.query("select * from (select * from workflow.closure_requests where case_id = :id order by requested_at desc limit 1) q where reopened_at is null",
+        return jdbc.query("select * from (select * from workflow.closure_requests where case_id = :id and set_aside_at is null order by requested_at desc limit 1) q where reopened_at is null",
                 Map.of("id", caseId), (r, i) -> new Closure(r.getObject("request_id", UUID.class), r.getString("outcome"), r.getString("status"), r.getObject("requested_by", UUID.class),
                         day(r.getObject("requested_at", OffsetDateTime.class)), day(r.getObject("decided_at", OffsetDateTime.class)), r.getString("comments"))).stream().findFirst();
     }
@@ -211,7 +212,8 @@ public class WorkflowService {
                        (select coalesce(min(assigned_at) filter (where due_on is not null), min(assigned_at)) from casework.case_assignments a where a.case_id = c.case_id and not a.is_suggestion) confirmed,
                        (select max(started_at) from workflow.case_stages v join ref.lifecycle_stages s using (stage_id) where v.case_id = c.case_id and s.code = 'INVESTIGATION') investigation,
                        (select min(occurred_at) from workflow.events e where e.case_id = c.case_id and e.event_type = 'evidence_finished'
-                          and e.occurred_at > coalesce((select max(reopened_at) from workflow.closure_requests q where q.case_id = c.case_id), '-infinity')) evidence
+                          and e.occurred_at > coalesce((select max(reopened_at) from workflow.closure_requests q where q.case_id = c.case_id), '-infinity')
+                          and e.occurred_at > coalesce((select max(occurred_at) from workflow.events r where r.case_id = c.case_id and r.event_type = 'demo_restarted'), '-infinity')) evidence
                 from casework.cases c where case_id = :id
                 """, Map.of("id", caseId));
         boolean confirmed = assignment.current(caseId).filter(o -> !o.suggestion()).isPresent(), ended = isPastInvestigation(caseId);
@@ -263,6 +265,7 @@ public class WorkflowService {
     private Map<String, Object> whoActsNext(UUID caseId, List<Stage> stages, Stage now, boolean closed, Closure closure, AssignmentService.Officer officer, List<String> supervisors) {
         if (mustRegister(caseId, closure) && officer != null) return Map.of("action", "register_case", "who", List.of(officer.name()));
         if (closed || now == null) return Map.of("action", "nothing", "who", List.of());
+        if (officer != null && !officer.active()) return Map.of("action", "reassign", "who", access.seniorOfficers(caseId).stream().map(CaseAccess.Person::name).toList(), "officer", officer.name());
         if (officer != null && supervisors.isEmpty()) return Map.of("action", "record_supervisor", "who", List.of(), "officer", officer.name());
         if (officer == null || officer.suggestion()) return Map.of("action", "confirm_officer", "who", access.seniorOfficers(caseId).stream().map(CaseAccess.Person::name).toList());
         if (closure != null && closure.is("pending")) return Map.of("action", "review_closure", "who", access.closureApprovers(caseId).stream().map(CaseAccess.Person::name).toList());

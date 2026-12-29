@@ -47,7 +47,7 @@ public class PasswordController {
     public void change(@RequestBody ChangeRequest change, HttpServletRequest request) {
         UUID userId = currentUser.requireId();
         String login = (String) user(userId).get("login_name");
-        Passwords.problem(change.password(), login).ifPresent(problem -> {
+        passwords.problem(change.password(), login).ifPresent(problem -> {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, problem);
         });
         if (user(userId).get("password_hash") == null) throw new ResponseStatusException(HttpStatus.CONFLICT, "This account has no password yet. Ask an administrator.");
@@ -97,7 +97,7 @@ public class PasswordController {
     }
 
     private Map<String, Object> user(UUID id) {
-        List<Map<String, Object>> found = jdbc.queryForList("select login_name, is_active, password_hash from iam.users where user_id = ?", id);
+        List<Map<String, Object>> found = jdbc.queryForList("select login_name, is_active, password_hash from iam.users where user_id = ? and archived_at is null", id);
         if (found.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found");
         return found.getFirst();
     }

@@ -8,7 +8,7 @@ function evidencePart(c) {
   const e = c.evidence, mine = e.items.filter(i => i.canConfirm);
   const row = i => `<li class="${i.status === 'withdrawn' ? 'withdrawn' : ''}"><div class="evidence-main"><b>${esc(i.number)} <span class="pill ${i.status === 'withdrawn' ? 'red' : ''}">${t('evidence.status.' + i.status)}</span>${i.transferId ? ` <span class="pill warn">${esc(t('evidence.onTheWay', {name: i.transferTo}))}</span>` : ''}${i.outsideId ? ` <span class="pill warn">${esc(t('outside.at', {name: i.outsideName}))}</span>` : ''}</b>
       <p>${esc(i.type)}${i.description ? ' · ' + esc(i.description) : ''}</p>
-      <small>${t('evidence.holder')}: ${esc(i.holder) || t('record.none')} · ${t('evidence.location')}: ${esc(i.location) || t('record.none')}<br>${i.fileName ? `${t('evidence.file')}: ${esc(i.fileName)} (${fileSize(i.fileSize)})` : t('evidence.noFile')}${i.outsideId ? `<br><b class="outside-label">${t('outside.recorded')}</b> · ${esc(t('outside.short', {person: i.outsidePerson, date: i.outsideOn, reference: i.outsideReference}))}` : ''}</small></div>
+      <small>${t('evidence.holder')}: ${holderText(i.holder)} · ${t('evidence.location')}: ${esc(i.location) || t('record.none')}<br>${i.fileName ? `${t('evidence.file')}: ${esc(i.fileName)} (${fileSize(i.fileSize)})` : t('evidence.noFile')}${i.outsideId ? `<br><b class="outside-label">${t('outside.recorded')}</b> · ${esc(t('outside.short', {person: i.outsidePerson, date: i.outsideOn, reference: i.outsideReference}))}` : ''}</small></div>
     <div class="evidence-actions">${i.canConfirm ? button(t('evidence.confirm'), `confirmTransfer('${i.id}')`, 'btn primary') : ''}${button(t('action.open'), `openEvidence('${i.id}')`)}${i.canTransfer ? button(t('evidence.send'), `sendEvidence('${i.id}')`) + button(t('outside.send'), `sendOutside('${i.id}')`) : ''}${i.canReturn ? button(t('outside.return'), `returnFromOutside('${i.id}')`, 'btn primary') : ''}
       ${i.canCancel ? button(t('evidence.cancel'), `cancelTransfer('${i.id}')`) : ''}${i.canWithdraw ? button(t('evidence.withdraw'), `withdrawEvidence('${i.id}')`) : ''}</div></li>`;
   return `<div class="panel page-part evidence"><div class="part-head"><h2>${t('step.evidence.name')} (${e.items.length})</h2>${e.canAdd ? button(t('evidence.add'), 'addEvidence()', 'btn primary') : ''}</div>
@@ -16,6 +16,7 @@ function evidencePart(c) {
     ${e.items.length ? `<ul class="evidence-list">${e.items.map(row).join('')}</ul>` : `<p class="field-hint">${t('evidence.empty')}</p>`}</div>`;
 }
 
+const holderText = name => esc(name) || `<span class="pill warn">${t('evidence.noHolder')}</span>`;
 const evidenceItem = id => casePage.data.evidence.items.find(i => i.id === id);
 
 /* ---------- One item ---------- */
@@ -27,7 +28,7 @@ async function openEvidence(id) {
   const history = e.history.map(h => `<section class="flow-event"><b>${esc(t('evidence.event.' + h.event, {from: h.from || t('record.none'), to: h.to || ''}))}</b><small>${[h.time, h.actor].filter(Boolean).map(esc).join(' · ')}</small>${h.notes ? `<p>${esc(h.notes)}</p>` : ''}</section>`).join('');
   dialog(esc(e.number), `<div class="flow">${e.withdrawalReason ? `<p class="reg-note bad"><b>${t('evidence.status.withdrawn')}:</b> ${esc(e.withdrawalReason)}</p>` : ''}
     ${lines([[t('evidence.type'), e.type], [t('evidence.state'), t('evidence.status.' + e.status)], [t('evidence.description'), e.description, true], [t('evidence.collectedOn'), e.collectedOn], [t('evidence.collectedPlace'), e.collectedPlace],
-      [t('evidence.collectedBy'), e.collectedBy], [t('evidence.holder'), e.holder], [t('evidence.location'), e.location, true]])}
+      [t('evidence.collectedBy'), e.collectedBy], [t('evidence.holder'), e.holder || t('evidence.noHolder')], [t('evidence.location'), e.location, true]])}
     <h3>${t('evidence.file')}</h3>${f ? `${lines([[t('evidence.fileName'), `${f.name} (${fileSize(f.size)})`, true], [t('evidence.uploaded'), [f.uploadedAt, f.uploadedBy].filter(Boolean).join(' · '), true], [t('evidence.fingerprint'), f.sha256, true]])}
       ${words ? `<p class="field-hint">${t(words)}</p>` : ''}<p class="field-hint">${t('evidence.notScanned')}</p>
       <div class="flow-actions">${button(t('evidence.verify'), `verifyEvidence('${e.id}')`)}${e.canPreview ? button(t('evidence.preview'), `previewEvidence('${e.id}')`) : ''}<a class="btn" href="/api/evidence/${e.id}/file" download>${t('evidence.download')}</a></div>

@@ -21,7 +21,7 @@ import java.util.*;
 /** Who investigates a case. The only place that confirms or replaces the officer. The rules are in docs/decisions.md. */
 @Service
 public class AssignmentService {
-    public record Officer(UUID assignmentId, UUID userId, String name, boolean suggestion, OffsetDateTime assignedAt, LocalDate dueOn, String instructions) {
+    public record Officer(UUID assignmentId, UUID userId, String name, boolean active, boolean suggestion, OffsetDateTime assignedAt, LocalDate dueOn, String instructions) {
     }
 
     private final NamedParameterJdbcTemplate jdbc;
@@ -42,11 +42,11 @@ public class AssignmentService {
 
     public Optional<Officer> current(UUID caseId) {
         return jdbc.query("""
-                select a.assignment_id, a.user_id, u.display_name, a.is_suggestion, a.assigned_at, a.due_on, a.instructions
+                select a.assignment_id, a.user_id, u.display_name, u.is_active, a.is_suggestion, a.assigned_at, a.due_on, a.instructions
                 from casework.case_assignments a join iam.users u using (user_id)
                 where a.case_id = :id and a.effective_to is null and a.status = 'active' order by a.assigned_at desc limit 1
                 """, Map.of("id", caseId), (r, i) -> new Officer(r.getObject("assignment_id", UUID.class), r.getObject("user_id", UUID.class), r.getString("display_name"),
-                r.getBoolean("is_suggestion"), r.getObject("assigned_at", OffsetDateTime.class), r.getObject("due_on", LocalDate.class), r.getString("instructions"))).stream().findFirst();
+                r.getBoolean("is_active"), r.getBoolean("is_suggestion"), r.getObject("assigned_at", OffsetDateTime.class), r.getObject("due_on", LocalDate.class), r.getString("instructions"))).stream().findFirst();
     }
 
     /** The names of the officer's recorded supervisors. */
@@ -111,7 +111,7 @@ public class AssignmentService {
     }
 
     private List<String> openTasks(UUID caseId, UUID officerId) {
-        return jdbc.queryForList("select title from workflow.tasks where case_id = :id and assigned_user_id = :officer and status <> 'completed' order by created_at, title", Map.of("id", caseId, "officer", officerId), String.class);
+        return jdbc.queryForList("select title from workflow.tasks where case_id = :id and assigned_user_id = :officer and status <> 'completed' and set_aside_at is null order by created_at, title", Map.of("id", caseId, "officer", officerId), String.class);
     }
 
     private List<String> evidenceHeld(UUID caseId, UUID officerId) {
@@ -124,6 +124,12 @@ public class AssignmentService {
      */
     @Transactional
     public void assign(UUID userId, UUID caseId, Map<String, Object> data) {
+        assign(Actor.of(userId), caseId, data);
+    }
+
+    @Transactional
+    void assign(Actor actor, UUID caseId, Map<String, Object> data) {
+        UUID userId = actor.checked(), recorded = actor.recorded();
         if (!access.hasRank(userId, "DG", "ADG", "SP", "ADDITIONAL_SP", "DSP")) throw cannotAssign();
         access.requireReader(userId, caseId);
         String status = jdbc.queryForList("select status from casework.cases where case_id = :id for update", Map.of("id", caseId), String.class).getFirst();
@@ -139,7 +145,7 @@ public class AssignmentService {
         LocalDate today = LocalDate.now(clock.withZone(FieldReader.INDIA)), dueOn = form.date("dueOn", data.get("dueOn"), true, false);
         String instructions = form.text("instructions", data.get("instructions"), true, 2000);
         boolean reassignment = old != null && !old.suggestion() && !old.userId().equals(officerId);
-        String reason = form.text("reason", data.get("reason"), reassignment, 1000), handover = form.text("handover", data.get("handover"), reassignment, FieldReader.LONG_TEXT);
+        String reason = actor.reason(form.text("reason", data.get("reason"), reassignment, 1000)), handover = form.text("handover", data.get("handover"), reassignment, FieldReader.LONG_TEXT);
         if (dueOn != null && dueOn.isBefore(today)) form.errors.put("dueOn", "date_in_past");
         Map<String, Object> chosen = officerId == null ? null : candidates(userId, caseId).stream().filter(o -> o.get("id").equals(officerId.toString())).findFirst().orElse(null);
         if (officerId != null && chosen == null) form.errors.put("officerId", "officer_not_allowed");
@@ -148,7 +154,7 @@ public class AssignmentService {
         requireSupervisor(officerId, name);
 
         String event = reassignment ? "officer_reassigned" : old != null && !old.suggestion() ? "assignment_updated" : "officer_confirmed";
-        MapSqlParameterSource values = new MapSqlParameterSource("id", caseId).addValue("officer", officerId).addValue("user", userId).addValue("due", dueOn, Types.DATE).addValue("instructions", instructions)
+        MapSqlParameterSource values = new MapSqlParameterSource("id", caseId).addValue("officer", officerId).addValue("user", recorded).addValue("due", dueOn, Types.DATE).addValue("instructions", instructions)
                 .addValue("reason", reason, Types.VARCHAR).addValue("event", event).addValue("from", old == null ? null : old.name(), Types.VARCHAR).addValue("to", name);
         jdbc.update("update casework.case_assignments set effective_to = now(), status = '" + (reassignment ? "reassigned" : "replaced") + "' where case_id = :id and effective_to is null and status = 'active'", values);
         jdbc.update("""
@@ -159,7 +165,7 @@ public class AssignmentService {
         jdbc.update("update casework.cases set updated_at = clock_timestamp(), updated_by = :user where case_id = :id", values);
         jdbc.update("insert into workflow.events(case_id, event_type, from_status, to_status, reason, actor_id) values (:id, :event, :from, :to, :reason, :user)", values);
         Map<String, Object> after = new LinkedHashMap<>(Map.of("officer", name, "dueOn", dueOn.toString(), "instructions", instructions));
-        if (reassignment) after.put("handover", handOver(userId, caseId, old.userId(), officerId, reason, handover));
+        if (reassignment) after.put("handover", handOver(recorded, caseId, old.userId(), officerId, reason, handover));
         Map<String, Object> before = new LinkedHashMap<>();
         if (old != null) {
             before.put("officer", old.name());
@@ -167,10 +173,10 @@ public class AssignmentService {
             before.put("dueOn", Objects.toString(old.dueOn(), null));
             before.put("instructions", old.instructions());
         }
-        audit.record(userId, event, "case", caseId, caseId, before, after, reason == null ? "Investigating officer" : reason);
+        audit.record(recorded, event, "case", caseId, caseId, before, after, reason == null ? "Investigating officer" : reason);
         // A new officer is an answer to every escalation about the old one.
         if (reassignment) jdbc.update("update workflow.escalations set status = 'resolved', resolved_at = now(), resolved_by = :user, resolution = 'The officer was changed' where case_id = :id and status = 'open' and source_key is not null and deadline <> 'closure'", values);
-        notifications.tell(userId, officerId, caseId, null, NotificationService.Code.ASSIGNED);
+        notifications.tell(recorded, officerId, caseId, null, NotificationService.Code.ASSIGNED);
     }
 
     private Map<String, Object> handOver(UUID userId, UUID caseId, UUID from, UUID to, String reason, String notes) {

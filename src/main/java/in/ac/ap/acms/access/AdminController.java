@@ -49,7 +49,8 @@ public class AdminController {
                 left join lateral (select x.supervisor_id from iam.user_supervisors x
                                    where x.user_id = u.user_id and x.valid_from <= now() and (x.valid_to is null or x.valid_to > now())
                                    order by x.valid_from desc limit 1) sv on true
-                left join iam.users s on s.user_id = sv.supervisor_id
+                left join iam.users s on s.user_id = sv.supervisor_id and s.archived_at is null
+                where u.archived_at is null
                 order by u.display_name, u.login_name
                 """, Map.of());
     }

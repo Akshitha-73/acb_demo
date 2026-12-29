@@ -1,5 +1,6 @@
 package in.ac.ap.acms.access;
 
+import in.ac.ap.acms.login.Passwords;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -27,15 +28,17 @@ public class AuthController {
     private final JdbcTemplate jdbc;
     private final CurrentUser currentUser;
     private final CaseAccess access;
+    private final Passwords passwords;
     private final boolean demoLogin;
     private final List<String> demoUsers;
     private final Duration sessionTimeout;
 
     public AuthController(JdbcTemplate jdbc, CurrentUser currentUser, CaseAccess access,
-                          @Value("${acms.demo-login.enabled:false}") boolean demoLogin,
+                          @Value("${acms.demo-login.enabled:false}") boolean demoLogin, Passwords passwords,
                           @Value("${acms.demo-login.users:}") List<String> demoUsers, @Value("${server.servlet.session.timeout}") Duration sessionTimeout) {
         this.sessionTimeout = sessionTimeout;
         this.jdbc = jdbc;
+        this.passwords = passwords;
         this.currentUser = currentUser;
         this.access = access;
         this.demoLogin = demoLogin;
@@ -51,6 +54,7 @@ public class AuthController {
     private Map<String, Object> profile(Optional<UUID> id) {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("demoLogin", demoLogin);
+        result.put("passwordMinLength", passwords.minLength());
         List<Map<String, Object>> profile = id.isEmpty() ? List.of() : jdbc.queryForList(PROFILE + "u.user_id = ?", id.get());
         result.put("signedIn", !profile.isEmpty());
         if (!profile.isEmpty()) {
@@ -65,8 +69,14 @@ public class AuthController {
             result.put("canRegister", permissions.contains(Needs.REGISTRAR));
             result.put("canReadAudit", permissions.contains("audit:read"));
             result.put("canIndex", permissions.contains("configuration:update"));
+            result.put("settings", settings(id.get()));
         }
         return result;
+    }
+
+    private Map<String, Object> settings(UUID userId) {
+        return jdbc.query("select text_size, theme, muted from iam.user_settings where user_id = ?", (r, i) -> Map.<String, Object>of("textSize", r.getString("text_size"), "theme", r.getString("theme"),
+                "muted", List.of((String[]) r.getArray("muted").getArray())), userId).stream().findFirst().orElse(Map.of("textSize", "normal", "theme", "light", "muted", List.of()));
     }
 
     @GetMapping("/demo-users")

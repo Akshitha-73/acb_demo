@@ -64,8 +64,8 @@ public class DeadlineService {
     public void checkAll() {
         List<UUID> cases = jdbc.queryForList("""
                 select case_id from casework.case_assignments where status = 'active' and effective_to is null and (due_on is not null or is_suggestion)
-                union select case_id from workflow.tasks where created_in_app and status <> 'completed'
-                union select case_id from workflow.closure_requests where reopened_at is null and (status = 'pending' or status = 'approved' and outcome = 'register_case')
+                union select case_id from workflow.tasks where created_in_app and status <> 'completed' and set_aside_at is null
+                union select case_id from workflow.closure_requests where reopened_at is null and set_aside_at is null and (status = 'pending' or status = 'approved' and outcome = 'register_case')
                 union select case_id from workflow.escalations where status = 'open' and source_key is not null
                 """, Map.of(), UUID.class);
         for (UUID caseId : cases) {
@@ -77,7 +77,8 @@ public class DeadlineService {
         }
     }
 
-    private void check(UUID caseId) {
+    /** One case. The caller has a transaction. */
+    void check(UUID caseId) {
         lock(caseId);
         LocalDate today = today();
         for (Deadline d : deadlines(caseId)) {
@@ -116,7 +117,7 @@ public class DeadlineService {
         if (dated && workflow.isInvestigationRunning(caseId)) result.add(new Deadline(OFFICER, null, officer.dueOn(), 3, List.of(officer.userId())));
         jdbc.query("""
                 select task_id, (due_at at time zone 'Asia/Kolkata')::date due_on, assigned_user_id from workflow.tasks join casework.cases c using (case_id)
-                where case_id = :id and created_in_app and workflow.tasks.status <> 'completed' and due_at is not null and assigned_user_id is not null and c.status not in ('closed', 'disposed') order by due_at
+                where case_id = :id and created_in_app and set_aside_at is null and workflow.tasks.status <> 'completed' and due_at is not null and assigned_user_id is not null and c.status not in ('closed', 'disposed') order by due_at
                 """, Map.of("id", caseId), r -> {
             result.add(new Deadline(TASK, r.getObject("task_id", UUID.class), r.getObject("due_on", LocalDate.class), 3, List.of(r.getObject("assigned_user_id", UUID.class))));
         });
