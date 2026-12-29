@@ -124,7 +124,7 @@ public class DraftReview {
             if (findings.stream().anyMatch(f -> "approve".equals(f.blocks()))) throw new Problem(HttpStatus.CONFLICT, "document_unfinished", "Parts of this document still say [To be completed]. Return it with comments.");
             String no = numbers.next(Numbers.Series.DOCUMENT, LocalDate.now(clock.withZone(FieldReader.INDIA)).getYear());
             byte[] word = drafts.word(d, no), made = pdf.pdf(word);
-            CaseFiles.Approved stored = files.recordApproved(userId, d.caseId(), d.type().code, no + " · " + d.title(), fileName(no), word, made, Blocks.all(d.content()));
+            CaseFiles.Approved stored = files.recordApproved(userId, d.caseId(), d.type().code, no + " · " + d.title(), fileName(d), word, made, Blocks.all(d.content()));
             values.addValue("no", no).addValue("document", stored.documentId());
             jdbc.update("update docs.drafts set status = 'approved', decided_by = :user, decided_at = now(), decision_comments = :comments, document_no = :no, document_id = :document, updated_at = now() where draft_id = :id", values);
             after.putAll(Map.of("status", "approved", "documentNo", no, "pdfSha256", stored.pdfSha256(), "wordSha256", stored.wordSha256()));
@@ -136,8 +136,10 @@ public class DraftReview {
         for (UUID to : new LinkedHashSet<>(List.of(d.sentBy(), d.author()))) notifications.tell(userId, to, d.caseId(), null, approve ? Code.DOCUMENT_APPROVED : Code.DOCUMENT_RETURNED);
     }
 
-    private static String fileName(String no) {
-        return no.replace('/', '-');
+    /** Case number and type, such as ACB-2026-00101_Witness-notice. A case number may have slashes, a file name may not. */
+    private String fileName(Draft d) {
+        String type = d.type().code.replace('_', '-');
+        return jdbc.queryForObject("select case_no from casework.cases where case_id = :id", Map.of("id", d.caseId()), String.class).replaceAll("[^\\p{L}\\p{Nd}-]+", "-") + "_" + Character.toUpperCase(type.charAt(0)) + type.substring(1);
     }
 
     record FileToSend(String name, String mime, byte[] content) {
@@ -149,7 +151,7 @@ public class DraftReview {
         Draft d = drafts.open(userId, draftId);
         boolean word = "docx".equals(format);
         if (!word && !"pdf".equals(format)) throw new Problem(HttpStatus.BAD_REQUEST, "unknown_format", "Choose Word or PDF");
-        String mime = word ? WordFile.MIME : "application/pdf", name = d.documentNo() == null ? "DRAFT-" + d.title().replaceAll("[^\\p{L}\\p{M}\\p{Nd}]+", "-").replaceAll("^-|-$", "") : fileName(d.documentNo());
+        String mime = word ? WordFile.MIME : "application/pdf", name = fileName(d);
         byte[] content;
         if (d.documentId() != null) content = files.approvedFile(userId, d.documentId(), mime);
         else {

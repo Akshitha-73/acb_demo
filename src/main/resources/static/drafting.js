@@ -140,7 +140,7 @@ function drawPaper() {
   const tool = (label, name, fn) => `<button type="button" class="tool" title="${t(name)}" aria-label="${t(name)}" onclick="${fn}">${label}</button>`;
   const word = (name, fn) => `<button type="button" class="tool" onclick="${fn}">${t(name)}</button>`;
   $('#content').innerHTML = head(edit ? `<input class="paper-title" id="paperName" maxlength="150" aria-label="${t('paper.title')}" value="${esc(p.title)}">` : esc(p.title), `${t('paper.type.' + p.type)} · ${esc(p.caseNo)}${p.documentNo ? ' · ' + esc(p.documentNo) : ''}`, actions) + paperState()
-    + `<div class="paper-page${edit ? ' writing' : ''}"><section class="panel paper-sheet">${edit ? `<div class="paper-tools" role="toolbar" aria-label="${t('paper.tools')}">
+    + `<div class="paper-page"><section class="panel paper-sheet">${edit ? `<div class="paper-tools" role="toolbar" aria-label="${t('paper.tools')}">
         ${tool('↶', 'paper.undo', 'undoPaper()')}${tool('↷', 'paper.redo', 'redoPaper()')}<i></i>${tool('<b>B</b>', 'paper.bold', "document.execCommand('bold');paperTyped()")}${word('paper.heading', "paperBlockType('heading')")}${word('paper.text', "paperBlockType('paragraph')")}${word('paper.list', "paperBlockType('list')")}${word('paper.table', 'paperTable()')}
         <span id="tableTools" hidden>${word('paper.row.add', "changePaperTable('row',1)")}${word('paper.row.remove', "changePaperTable('row',-1)")}${word('paper.column.add', "changePaperTable('column',1)")}${word('paper.column.remove', "changePaperTable('column',-1)")}</span>
         <i></i>${word('paper.rewrite', "changePaperText('rewrite')")}${word('paper.shorten', "changePaperText('shorten')")}${word('paper.expand', "changePaperText('expand')")}</div>` : ''}

@@ -217,6 +217,12 @@ class DraftTest extends RegistrationForms {
     }
 
     @Test
+    void aFileIsNamedAfterTheCaseAndTheType() throws Exception {
+        String id = investigating("TRAP"), no = jdbc.queryForObject("select case_no from casework.cases where case_id=?::uuid", String.class, id);
+        assertThat(send(IO, "GET", "/drafts/" + create(IO, id, "witness_notice") + "/file?format=docx").headers().firstValue("Content-Disposition").orElseThrow()).contains(no.replace('/', '-') + "_Witness-notice.docx");
+    }
+
+    @Test
     void theAiChangesOnlyWhatItIsGivenAndAddsNoFacts() throws Exception {
         String id = investigating("TRAP"), draft = create(IO, id, "enquiry_report", paper(id, "Fictional room note", PAPER));
         String before = page(IO, draft);
