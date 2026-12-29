@@ -20,6 +20,7 @@ public class DocumentController {
     }
 
     @GetMapping
+    @Needs("document:read")
     public List<Map<String, Object>> list() {
         return jdbc.queryForList(CaseAccess.WITH_VISIBLE_CASES + """
                 select d.document_id::text id, d.title name, c.case_id::text "caseUuid", c.case_no "caseId", d.document_type type,
@@ -34,6 +35,7 @@ public class DocumentController {
 
     /** A blocked document and a missing one look the same: 404. */
     @GetMapping("/{id}")
+    @Needs("document:read")
     public Map<String, Object> open(@PathVariable String id) {
         UUID userId = currentUser.requireId();
         ResponseStatusException notFound = new ResponseStatusException(HttpStatus.NOT_FOUND, "Document not found");

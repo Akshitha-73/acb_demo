@@ -1,6 +1,7 @@
 package in.ac.ap.acms.search;
 
 import in.ac.ap.acms.access.CurrentUser;
+import in.ac.ap.acms.access.Needs;
 import in.ac.ap.acms.search.AnswerWriter.Answer;
 import in.ac.ap.acms.search.AnswerWriter.Arranged;
 import in.ac.ap.acms.search.PassageSearch.Filters;
@@ -48,11 +49,13 @@ public class SearchController {
     }
 
     @GetMapping("/filters")
+    @Needs("document:read")
     public Map<String, Object> filters() {
         return search.filterChoices(currentUser.requireId());
     }
 
     @PostMapping
+    @Needs("document:read")
     public Map<String, Object> search(@RequestBody SearchRequest request) {
         UUID userId = currentUser.requireId();
         String question = questionFrom(request);
@@ -69,6 +72,7 @@ public class SearchController {
      * against the passages, then "done" with the whole answer.
      */
     @PostMapping(value = "/answer", produces = "application/x-ndjson")
+    @Needs("document:read")
     public ResponseEntity<StreamingResponseBody> answer(@RequestBody SearchRequest request, HttpServletResponse servletResponse) {
         UUID userId = currentUser.requireId();
         String question = questionFrom(request);

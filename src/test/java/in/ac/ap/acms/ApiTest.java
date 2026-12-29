@@ -10,9 +10,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.net.CookieManager;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -49,8 +51,9 @@ abstract class ApiTest {
 
         HttpResponse<String> send(String method, String path, String json) throws Exception {
             HttpRequest.BodyPublisher body = json == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(json);
-            return http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
-                    .header("Content-Type", "application/json").method(method, body).build(), HttpResponse.BodyHandlers.ofString());
+            HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).header("Content-Type", "application/json").method(method, body);
+            if (!method.equals("GET")) request.header("X-XSRF-TOKEN", csrfToken());
+            return http.send(request.build(), HttpResponse.BodyHandlers.ofString());
         }
 
         HttpResponse<String> get(String path) throws Exception {
@@ -61,21 +64,43 @@ abstract class ApiTest {
             return send("POST", path, json);
         }
 
+        /** The login page's own request. */
+        HttpResponse<String> login(String username, String password) throws Exception {
+            String form = "username=" + URLEncoder.encode(username, StandardCharsets.UTF_8) + "&password=" + URLEncoder.encode(password, StandardCharsets.UTF_8);
+            return http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/auth/login")).header("Content-Type", "application/x-www-form-urlencoded")
+                    .header("X-XSRF-TOKEN", csrfToken()).POST(HttpRequest.BodyPublishers.ofString(form)).build(), HttpResponse.BodyHandlers.ofString());
+        }
+
+        String csrfToken() throws Exception {
+            if (cookie("XSRF-TOKEN") == null) get("/api/auth/me");
+            return cookie("XSRF-TOKEN");
+        }
+
         String sessionId() {
-            return cookies.getCookieStore().getCookies().stream().filter(c -> c.getName().equals("JSESSIONID"))
+            return cookie("JSESSIONID");
+        }
+
+        private String cookie(String name) {
+            return cookies.getCookieStore().getCookies().stream().filter(c -> c.getName().equals(name))
                     .map(java.net.HttpCookie::getValue).findFirst().orElse(null);
         }
     }
 
+    /** Through the passwordless picker, which is on for these tests. LoginTest covers the real login. */
     Browser signedInAs(String login) throws Exception {
         Browser browser = new Browser();
-        assertThat(browser.post("/api/auth/login", "{\"username\":\"" + login + "\"}").statusCode()).isEqualTo(200);
+        assertThat(browser.post("/api/auth/demo-login", "{\"username\":\"" + login + "\"}").statusCode()).isEqualTo(200);
         return browser;
     }
 
     static <T> T json(HttpResponse<String> response, String path) {
         assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
         return JsonPath.read(response.body(), path);
+    }
+
+    /** A case someone may not see looks like a missing one. An administrator is refused before any case is looked up. */
+    static int blockedStatus(String login) {
+        return login.equals("acb.harika.020") ? 403 : 404;
     }
 
     /** Runs the index as an administrator and waits for it to finish. */

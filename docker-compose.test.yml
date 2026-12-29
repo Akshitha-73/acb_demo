@@ -25,6 +25,7 @@ services:
     volumes:
       - ./pom.xml:/src/pom.xml:ro
       - ./src:/src/src:ro
+      - ./docs:/src/docs:ro
       - maven_cache:/root/.m2
     # Work on a copy so the tests leave no files in the project
     command: sh -c "cp -r /src /work && cd /work && mvn -B -ntp test"

@@ -10,7 +10,8 @@ Requires Docker Desktop.
 
 1. Copy `.env.example` to `.env` and set `DB_PASSWORD`.
 2. Run `docker compose up -d --build`.
-3. Open `http://localhost:8080`.
+3. Set a password for each demo user: see [Sign in](#sign-in). Until then nobody can sign in.
+4. Open `http://localhost:8080`.
 
 A new, empty database loads the schema and demo data from `db/init`. AI features need Ollama running on the host with
 `qwen3:1.7b` and `qwen3-embedding:0.6b`.
@@ -49,6 +50,53 @@ Editing `.env` alone does not change the password of an existing database. Chang
 - **An answer can be true but miss the question.** "Who is Witness 5?" gave "Witness 5 is listed in the witness list" instead
   of "owner of a shop near the permit office". See `docs/ai-search-unseen-questions.md`: 7 of 8 unseen questions were right.
 
+## Sign in
+
+Users sign in with a username and password. Set a password with this command, one user at a time. You type it twice, and it is not
+shown on the screen:
+
+```powershell
+docker exec -it acms-app java -jar app.jar set-password demo.dg
+```
+
+| Demo user | Rank |
+|---|---|
+| `demo.dg` | Director General |
+| `demo.range.a` | Superintendent of Police, Demo Range A |
+| `demo.io1` | Inspector, Demo Range A |
+| `demo.io3` | Inspector, Demo Range B |
+| `acb.harika.020` | Administrator |
+
+The same command rescues an administrator who is locked out, disabled or has forgotten the password. Nobody else can sign in until an
+administrator issues a temporary password in Access & audit. It works for 24 hours and must be changed at the first sign-in.
+
+- **Passwords:** at least 12 characters, stored only as bcrypt hashes. Never put one in code, Git or this file.
+- **Wrong attempts:** 5 lock the name for 15 minutes, whether or not the user exists. Somebody who knows a username can therefore lock
+  that person out for a short time.
+- **Inactivity:** signed out after 30 minutes, with a warning 2 minutes before. Anything not saved is lost.
+- **Changes apply at once:** the account and its rank are read from the database on every request.
+- **HTTPS:** cookies are marked Secure when the request is HTTPS. The app has no HTTPS of its own and opens only on this computer. Behind
+  an HTTPS proxy, set `SERVER_FORWARD_HEADERS_STRATEGY=native`.
+- **Passwordless picker:** for development and automated tests only, and off by default. `DEMO_LOGIN=true` in `.env` switches it on, and
+  every page then shows a red banner.
+- **Not built yet:** one-time codes (OTP), single sign-on (SSO) and Aadhaar. Another way to sign in is another class like
+  `PasswordLogin.java`. The access rules do not depend on how a user signed in.
+
+## Who can do what
+
+`docs/route-access.md` lists every route against every rank. The tests are generated from it. These are **demo assumptions**, not
+confirmed by ACB.
+
+- **Blocked by default:** `SecurityConfig.java` lists the few addresses that open without signing in. Every other route needs
+  `@Needs` with a permission. A route without it is refused for everybody, and a test fails.
+- **Which cases:** `CaseAccess.java` is the only case rule. Lists, counts, charts, reports, search, drafting and analytics all use it.
+- **Administrators** manage users and settings and see no case content. They see only user, agent and settings entries in the audit log.
+- **Audit log:** DG and ADG see entries for cases they can open. The app has no way to change an entry, and database triggers refuse
+  it too. The app still signs in as the database owner, who could remove a trigger, so production needs a restricted database login.
+- **Supervisors:** an administrator sets one per officer in Access & audit. That person can then open the officer's Discreet
+  Enquiries, so every change is audited for DG and ADG to see.
+- **AI agents:** only administrators create them. An agent is given no case data.
+
 ## Case registration
 
 These access rules are **demo assumptions**, not confirmed by ACB. They are set in `CaseAccess.java`:
@@ -56,7 +104,7 @@ These access rules are **demo assumptions**, not confirmed by ACB. They are set 
 - **Who can register:** Inspector, DSP, Additional SP and SP, for their own home unit only.
 - **Who can edit:** the assigned officer, and DSP to SP for cases they can open. Drafts are private to their creator.
 - **Discreet Enquiries:** only DG, ADG, the assigned officer and that officer's recorded supervisors can see them, in any list,
-  count, report, audit entry or AI search. Supervisors are rows in `iam.user_supervisors`; there is no screen for them yet.
+  count, report, audit entry or AI search. Supervisors are kept in `iam.user_supervisors`.
 
 How it works:
 
@@ -80,7 +128,7 @@ How it works:
 | 8 Data migration                       | Mapping and validation preview                                  | `POST /api/migration/validate`                     |
 | 9 Crime, SB, Reporting, RPC sections   | Case categories, discreet enquiry, reports and RPC template     | `GET /api/cases`, `GET /api/reports`               |
 | 10 Procedural digitization             | Full complaint-to-judgement stage path                          | `GET /api/workflow`, `POST /api/cases/{caseId}/stage`  |
-| 11 Cross-cutting capabilities          | Role switch, locale selector, responsive screens, access view   | `POST /api/auth/login`, `GET /api/admin/users`     |
+| 11 Cross-cutting capabilities          | Sign-in, locale selector, responsive screens, access view   | `POST /api/auth/login`, `/api/admin/users`     |
 | 12 Deployment, security and compliance | Security-control status and audit view                          | `GET /api/audit`, `GET /api/health`                |
 | 13 Training and support                | Training plan and handover checklist                            | `GET /api/training`                                |
 | 14 Deliverables                        | Handover checklist and source project                           | `GET /api/training`                                |
@@ -89,8 +137,8 @@ How it works:
 
 This is a reviewable functional POC, not a production ACMS. It demonstrates navigation, synthetic data, case
 registration and updates, lifecycle transitions, basic dashboard aggregation, report previews, agent configuration,
-migration validation previews and activity logging. File storage/upload, PDF/XLSX exports, database persistence,
-cryptographic audit immutability, encryption, real RBAC enforcement, OTP/Aadhaar/SSO, Telugu translations, geospatial
+migration validation previews and activity logging. File storage/upload, PDF/XLSX exports,
+cryptographic audit immutability, encryption, OTP, SSO, Aadhaar, Telugu translations, geospatial
 maps, OCR, scheduled jobs and live government integrations need production services and deployment work. AI routes are
 deterministic demo responses; connect the approved self-hosted LLM, embeddings/vector index and document permissions
 before describing them as semantic or generative AI.

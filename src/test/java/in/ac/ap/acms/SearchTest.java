@@ -137,7 +137,8 @@ class SearchTest extends ApiTest {
     @Test
     void askingAboutABlockedDocumentLooksLikeAMissingOne() throws Exception {
         String notes = "marked notes recovered from the desk drawer";
-        for (String login : List.of("demo.io3", "acb.arun.007", "acb.rajesh.009", "acb.harika.020")) {
+        assertThat(search("acb.harika.020", notes, inDocument(trapProceedings())).statusCode()).isEqualTo(403);
+        for (String login : List.of("demo.io3", "acb.arun.007", "acb.rajesh.009")) {
             HttpResponse<String> blocked = search(login, notes, inDocument(trapProceedings()));
             assertThat((List<?>) json(blocked, "$.results")).as(login).isEmpty();
             assertThat((String) json(blocked, "$.message")).isEqualTo(NOTHING_FOUND);

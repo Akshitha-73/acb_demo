@@ -1,7 +1,12 @@
 # Opens every case in the running app and reports any that fail. Read-only.
-# Signs in as the demo Director General, who can open every case. 127.0.0.1 is much faster than localhost here.
+# Signs in as the demo Director General, who can open every case, and asks for the password (not shown). 127.0.0.1 is much faster than localhost here.
 param([string]$BaseUrl = 'http://127.0.0.1:8080', [string]$User = 'demo.dg')
-Invoke-RestMethod "$BaseUrl/api/auth/login" -Method Post -ContentType 'application/json' -Body (@{username = $User} | ConvertTo-Json) -SessionVariable session | Out-Null
+$secret = [Net.NetworkCredential]::new('', (Read-Host "Password for $User" -AsSecureString)).Password
+Invoke-RestMethod "$BaseUrl/api/auth/me" -SessionVariable session | Out-Null
+$token = $session.Cookies.GetCookies($BaseUrl)['XSRF-TOKEN'].Value
+try {
+    Invoke-RestMethod "$BaseUrl/api/auth/login" -Method Post -Body @{username = $User; password = $secret} -Headers @{'X-XSRF-TOKEN' = $token} -WebSession $session | Out-Null
+} catch { "Sign-in failed: $($_.ErrorDetails.Message)"; exit 1 }
 $cases = Invoke-RestMethod "$BaseUrl/api/cases" -WebSession $session
 $failed = @()
 foreach ($case in $cases) {
