@@ -105,7 +105,13 @@ public class AcmsController {
         Map<String, Long> categories = countMap(CaseAccess.WITH_VISIBLE_CASES + "select ct.name label, count(*) value from casework.cases c join visible_cases using (case_id) join ref.case_types ct on ct.case_type_id=c.case_type_id group by ct.name order by ct.name");
         Map<String, Long> units = countMap(CaseAccess.WITH_VISIBLE_CASES + "select coalesce(u.unit_name,'Unassigned') label, count(*) value from casework.cases c join visible_cases using (case_id) left join org.units u on u.unit_id=c.primary_unit_id group by u.unit_name order by u.unit_name");
         Map<String, Long> stages = countMap(CaseAccess.WITH_VISIBLE_CASES + "select coalesce(s.name,'Unstaged') label, count(*) value from casework.cases c join visible_cases using (case_id) left join ref.lifecycle_stages s on s.stage_id=c.current_stage_id group by s.name order by s.name");
-        List<Map<String, Object>> trend = named.queryForList(CaseAccess.WITH_VISIBLE_CASES + "select to_char(m,'Mon') as \"month\", count(c.case_id) filter(where c.registered_at>=m and c.registered_at<m+interval '1 month')::int registered, count(c.case_id) filter(where c.closed_at>=m and c.closed_at<m+interval '1 month')::int disposed from generate_series(date_trunc('month',current_date)-interval '5 months',date_trunc('month',current_date),interval '1 month') m left join (select x.* from casework.cases x join visible_cases using (case_id)) c on c.registered_at>=m and c.registered_at<m+interval '1 month' group by m order by m", signedIn());
+        // Each case counts in the month it was registered, and again in the month it was closed. The two are often different months.
+        List<Map<String, Object>> trend = named.queryForList(CaseAccess.WITH_VISIBLE_CASES + """
+                , mine as (select c.registered_at at time zone 'Asia/Kolkata' registered, case when c.status in ('closed', 'disposed') then c.closed_at at time zone 'Asia/Kolkata' end closed from casework.cases c join visible_cases using (case_id))
+                select to_char(m, 'Mon') "month", (select count(*) from mine where registered >= m and registered < m + interval '1 month')::int registered,
+                       (select count(*) from mine where closed >= m and closed < m + interval '1 month')::int disposed
+                from generate_series(date_trunc('month', now() at time zone 'Asia/Kolkata') - interval '5 months', date_trunc('month', now() at time zone 'Asia/Kolkata'), interval '1 month') m order by m
+                """, signedIn());
         Map<String, Object> result = new LinkedHashMap<>(totals);
         result.put("categoryCounts", categories);
         result.put("unitCounts", units);

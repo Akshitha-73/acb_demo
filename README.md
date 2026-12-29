@@ -96,7 +96,6 @@ These did nothing, or showed the same sample figures, so they are not on the scr
 | "Review rule" | Investigation workflow | A page showing a rule and its time limit |
 | "View migration runbook" | Data migration | The runbook |
 | "Open training plan" | Training & handover | The training plan |
-| Bell | Top bar | Real notifications, planned in Part 2 of the workflow |
 | 100 reports, "Run report" | Analytics | A query for each report, and a file to download. Every one gave the same totals. The rows are still in `reporting.report_definitions` |
 
 Data migration is marked **Sample preview**: its figures come from the demo data and nothing is imported.
@@ -172,7 +171,7 @@ How it works:
 - **To be confirmed by ACB:** the legal sections, the district list and which fields are required.
 - **Code:** field definitions are in `CaseForm.java`, all wording is in `labels.js`, and tables are in `db/case-registration.sql`.
 
-## Investigation workflow, part 1
+## Investigation workflow
 
 The rules are **demo assumptions**, written down in `docs/decisions.md`.
 
@@ -180,18 +179,27 @@ The rules are **demo assumptions**, written down in `docs/decisions.md`.
 - **Investigating officer:** suggested at registration, confirmed or changed by a senior officer, in `AssignmentService.java`. The officer
   needs a recorded supervisor. An administrator records it in Access & audit.
 - **Evidence:** in `EvidenceService.java`. Files are in the Docker volume `evidence_files`, outside the web folder. The app's database user
-  cannot delete an item or change a stored fingerprint.
-- **Time limits:** in `workflow.time_limits` for the steps and `workflow.definition_steps` for the stages.
+  cannot delete an item or change a stored fingerprint. Transfers to offices without an account are in `OutsideTransferService.java`.
+- **Tasks and progress notes:** in `TaskService.java`.
+- **Due dates:** `DeadlineService.java` reminds the officer, and tells the supervisor once when a date is missed. `OverdueCheck.java` runs
+  it every hour. To show it without waiting, set `OVERDUE_CHECK_BUTTON=true` in `.env`: DSP and above then see "Run overdue check now" on the
+  workflow page. It is off by default.
+- **The bell:** `NotificationService.java`. It keeps no case details, and makes the wording when somebody reads it.
+- **Closure and reopening:** in `ClosureService.java`. A closed case is read-only: `CaseAccess.requireOpen`.
+- **Time limits:** an administrator changes them in Access & audit. They are in `workflow.time_limits` for the steps and `workflow.definition_steps` for the stages.
 
 **Required before real use: virus scanning.** Uploaded files are not checked for viruses. The app checks what kind of file it is, never
 opens it in the browser except plain images, and refuses Word files with macros. A PDF or Word file can still carry an attack on
 the computer of whoever downloads it.
 
-Not built yet: closure, reopening, tasks and escalation. Until closure is built, a case cannot leave Investigation. Also missing:
+Not built yet:
 
 - **Encryption of the evidence files** on disk, and a copy of the fingerprints outside the database.
 - **Text in scanned pages and images** (OCR). The app says when a file has no readable text.
-- **Transfers to people without an account**, such as a laboratory. The receiver has to confirm in the app.
+- **Proof from outside offices.** The officer records the receipt of a laboratory or court. Nobody there confirms it in the app.
+- **Changing the workflow with AI.** The stages and time limits are in tables, so this can be added.
+
+Known faults of the AI summaries are in `docs/backlog.md`.
 
 ## Still missing in general
 
@@ -213,7 +221,7 @@ Most important first:
 | RFP module                             | Screen                                                          | Main API routes                                    |
 |----------------------------------------|-----------------------------------------------------------------|----------------------------------------------------|
 | 1 Case registration                    | Case register, four-step form for six case types, drafts, record detail, complaint page | `/api/registration/*`, `GET /api/cases`, `GET/PATCH /api/cases/{caseId}`, `PUT /api/cases/{caseId}/registration`, `GET/PUT /api/complaints/{id}` |
-| 2 Investigation workflow               | Stages, officer assignment and evidence on the case page; case counts by stage | `GET /api/workflow`, `POST /api/cases/{caseId}/stage`, `/assignment`, `/evidence`, `/api/evidence/{id}/*` |
+| 2 Investigation workflow               | Stages, officer, tasks, notes, evidence, escalation and closure on the case page; bell; escalations and case counts by stage | `GET /api/workflow`, `/api/cases/{caseId}/*`, `/api/tasks/{id}`, `/api/evidence/{id}/*`, `/api/escalations/{id}/answer`, `/api/notifications` |
 | 3 Real-time MIS                        | Overview and report catalogue                                   | `GET /api/dashboard`, `GET/POST /api/reports`      |
 | 4 Decision dashboards                  | Case trends, categories, unit distribution                      | `GET /api/dashboard`                               |
 | 5 AI document search                   | Document repository and search answer with source references    | `GET /api/documents`, `POST /api/ai/search`        |
