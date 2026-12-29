@@ -146,6 +146,31 @@ public class PassageSearch {
         return new Results(passages, vector != null, caseNumbers);
     }
 
+    /** Every passage of one document, in reading order. Empty if the user cannot open it, like a document that does not exist. */
+    public WholeDocument wholeDocument(UUID userId, UUID documentId) {
+        List<int[]> places = new ArrayList<>();
+        List<Result> passages = jdbc.query(CaseAccess.WITH_VISIBLE_CASES + """
+                select p.*, d.document_type, c.case_no, ct.name case_type, s.name stage, u.unit_name
+                from visible_cases v
+                join casework.cases c on c.case_id = v.case_id
+                join docs.documents d on d.case_id = c.case_id and d.status = 'active'
+                join docs.search_passages p on p.document_id = d.document_id and p.document_version_id = d.current_version_id
+                join ref.case_types ct on ct.case_type_id = c.case_type_id
+                left join ref.lifecycle_stages s on s.stage_id = c.current_stage_id
+                left join org.units u on u.unit_id = c.primary_unit_id
+                where d.document_id = :documentId
+                order by p.passage_no
+                """, Map.of("userId", userId, "documentId", documentId), (rs, i) -> {
+            places.add(new int[]{rs.getInt("char_start"), rs.getInt("char_end")});
+            return new Result(
+                rs.getObject("document_id", UUID.class), rs.getString("title"), rs.getString("document_type"),
+                rs.getObject("case_id", UUID.class), rs.getString("case_no"), rs.getString("case_type"), rs.getString("stage"), rs.getString("unit_name"),
+                rs.getObject("page_from", Integer.class), rs.getObject("page_to", Integer.class), rs.getString("content"), rs.getString("content"),
+                null, false, false, 0, "[]");
+        });
+        return WholeDocument.of(passages, places);
+    }
+
     /** Filter choices, limited to cases the user can read. */
     public Map<String, Object> filterChoices(UUID userId) {
         String cases = CaseAccess.WITH_VISIBLE_CASES + """

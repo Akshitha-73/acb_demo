@@ -19,7 +19,7 @@ spring:
       mode: never   # tables are changed by SchemaUpdate, with another login
   mvc:
     async:
-      request-timeout: 300s
+      request-timeout: 900s   # a long document is summarised part by part
   http:
     clients:
       connect-timeout: 3s

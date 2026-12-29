@@ -194,11 +194,14 @@ async function ask(question, doc, filters) {
         showPassages(turn);
       } else if (event.type === 'sentence') {
         turn.sentences.push(event.text);
+      } else if (event.type === 'progress') {
+        turn.state = 'checking';
+        turn.progress = event;
       } else if (event.type === 'done') {
         turn.state = event.outcome;
         turn.message = event.message;
         turn.citations = event.citations || [];
-        if (event.answer) turn.sentences = [event.answer];
+        if (event.answer && !turn.progress) turn.sentences = [event.answer]; // a summary keeps its line for each part
         showPassages(turn);
       }
       showAnswer(turn);
@@ -256,7 +259,7 @@ function keepNewestInView(always) {
 function showAnswer(turn) {
   const index = chat.turns.indexOf(turn), box = $(`#turn${index} .turn-answer`);
   if (!box) return;
-  const waiting = turn.state === 'searching' ? 'Searching your documents...' : turn.state === 'checking' ? 'Checking sources...' : '';
+  const waiting = turn.state === 'searching' ? 'Searching your documents...' : turn.state === 'checking' ? turn.progress ? t('chat.reading', turn.progress) : 'Checking sources...' : '';
   const text = esc(turn.sentences.join('')).replace(/\[(\d+)\]/g, (all, n) => turn.results[n - 1] ? `<button class="cite" onclick="showSource(${index},${n})" aria-label="Show source ${n}">${n}</button>` : '');
   const again = ['error', 'stopped', 'ai_unavailable'].includes(turn.state) ? `<button class="text-link" onclick="askAgain(${index})">Ask again</button>` : '';
   const hint = !turn.results.length && ['not_found', 'ai_unavailable'].includes(turn.state) ? (Object.values(turn.filters).some(Boolean) ? ' Try other words or clear the filters.' : ' Try other words.') : '';

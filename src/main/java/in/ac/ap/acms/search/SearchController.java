@@ -22,6 +22,7 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @RestController
@@ -69,7 +70,7 @@ public class SearchController {
 
     /**
      * Sends one JSON object per line: first "passages", then each "sentence" as soon as it has been checked
-     * against the passages, then "done" with the whole answer.
+     * against the passages, then "done" with the whole answer. A question about one whole document also sends "progress".
      */
     @PostMapping(value = "/answer", produces = "application/x-ndjson")
     @Needs("document:read")
@@ -77,7 +78,9 @@ public class SearchController {
         UUID userId = currentUser.requireId();
         String question = questionFrom(request);
         Filters filters = filtersFrom(request);
-        Arranged arranged = writer.arrange(search.search(userId, question, filters));
+        WholeDocument document = filters.documentId() == null ? null : search.wholeDocument(userId, filters.documentId());
+        boolean whole = document != null && !document.passages().isEmpty() && WholeDocument.isAsked(question, document.passages().getFirst().title());
+        Arranged arranged = whole ? new Arranged(new Results(document.passages(), true, Set.of()), 0) : writer.arrange(search.search(userId, question, filters));
         Results results = arranged.results();
         StreamingResponseBody body = out -> {
             String outcome = "stopped";
@@ -87,6 +90,8 @@ public class SearchController {
                 send(out, servletResponse, first);
                 Answer answer = results.passages().isEmpty() ? new Answer(results.aiAvailable() ? "not_found" : "ai_unavailable", NOTHING_FOUND)
                         : !results.aiAvailable() ? new Answer("ai_unavailable", KEYWORDS_ONLY)
+                        : whole ? writer.summarise(question, document, text -> send(out, servletResponse, Map.of("type", "sentence", "text", text)),
+                                (part, parts) -> send(out, servletResponse, Map.of("type", "progress", "part", part, "parts", parts)))
                         : writer.write(question, arranged, text -> send(out, servletResponse, Map.of("type", "sentence", "text", text)));
                 outcome = answer.outcome();
                 Map<String, Object> done = new LinkedHashMap<>();
