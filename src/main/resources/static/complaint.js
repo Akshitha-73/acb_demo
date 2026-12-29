@@ -59,7 +59,7 @@ function correctionForm(c) {
     ${part('reference', `<input ${attrs('reference')} maxlength="200" value="${esc(v.reference)}">`, {optional: true})}
     ${part('allegation', `<textarea ${attrs('allegation')} maxlength="4000">${esc(v.allegation)}</textarea>`, {wide: true})}
     ${part('reason', `<textarea ${attrs('reason')} maxlength="500">${esc(v.reason)}</textarea>`, {label: 'field.reason', wide: true, hint: 'complaint.reason.hint'})}</div>
-    <div class="reg-actions"><button type="button" class="btn" onclick="stopCorrecting()">${t('action.cancel')}</button><span class="grow"></span><button class="btn primary" id="saveCorrection">${t('complaint.save')}</button></div></form>`;
+    <div class="reg-actions"><button type="button" class="btn" onclick="stopCorrecting()">${t('action.cancel')}</button><span class="grow"></span><button class="btn primary" id="saveCorrectionButton">${t('complaint.save')}</button></div></form>`;
 }
 
 function stopCorrecting() {
@@ -70,7 +70,7 @@ function stopCorrecting() {
 
 async function saveCorrection() {
   const mine = complaint;
-  $('#saveCorrection').disabled = true;
+  $('#saveCorrectionButton').disabled = true;
   try {
     const saved = await api('/complaints/' + mine.id, {method: 'PUT', body: JSON.stringify({...mine.editing, version: mine.data.version})});
     if (complaint !== mine) return;
