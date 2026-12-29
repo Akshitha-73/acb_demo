@@ -5,8 +5,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.beans.factory.annotation.Autowired;
-import tools.jackson.databind.ObjectMapper;
 
 import java.net.http.HttpResponse;
 import java.time.LocalDate;
@@ -17,70 +15,9 @@ import java.util.concurrent.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Case registration through the real API. Range A has demo.range.a (SP) and demo.io1, demo.io2 (Inspectors). Range B has demo.io3. */
-class RegistrationTest extends ApiTest {
+class RegistrationTest extends RegistrationForms {
     private static final String TYPES = "TRAP,DA,CRIMINAL_MISCONDUCT,SURPRISE_CHECK,DISCREET_ENQUIRY,REGULAR_ENQUIRY";
     private static final LocalDate TODAY = LocalDate.now(ZoneId.of("Asia/Kolkata"));
-    @Autowired
-    ObjectMapper mapper;
-
-    // ---------- Building forms ----------
-
-    private static Map<String, Object> map(Object... values) {
-        Map<String, Object> result = new LinkedHashMap<>();
-        for (int i = 0; i < values.length; i += 2) result.put((String) values[i], values[i + 1]);
-        return result;
-    }
-
-    @SuppressWarnings("unchecked")
-    private static Map<String, Object> part(Map<String, Object> form, String name) {
-        return (Map<String, Object>) form.get(name);
-    }
-
-    private Map<String, Object> form(String type, String officer) {
-        String department = jdbc.queryForObject("select department_id::text from org.departments order by department_code limit 1", String.class);
-        String officerId = userId(officer).toString();
-        Map<String, Object> details = switch (type) {
-            case "TRAP" -> map("complainant", "Fictional Complainant", "amountDemanded", "5000", "purpose", "Licence renewal", "trapAt", "2026-12-01T11:00", "amountRecovered", 5000);
-            case "DA" -> map("periodStart", "2015-04-01", "periodEnd", "2025-03-31", "openingAssets", 1000000, "closingAssets", 9000000, "income", 4000000, "expenditure", 2000000);
-            case "CRIMINAL_MISCONDUCT" -> map("nature", "False entries", "periodStart", "2024-01-01", "periodEnd", "2024-12-31", "estimatedLoss", "250000.50");
-            case "SURPRISE_CHECK" -> map("office", "Sample Sub-Registrar Office", "checkedAt", "2026-12-10T10:30", "team", "Officer A, Officer B");
-            case "DISCREET_ENQUIRY" -> map("subject", "Fictional Subject " + UUID.randomUUID(), "allegation", "Secretword tender favouritism", "confidentiality", "OPT_05");
-            default -> map("orderReference", "GO-1/2026", "orderDate", "2026-12-01", "allegations", "Delay in claims", "enquiryOfficerId", officerId, "dueDate", "2027-02-01");
-        };
-        boolean noComplaint = Set.of("SURPRISE_CHECK", "DISCREET_ENQUIRY").contains(type);
-        return map("type", type, "source", "OPT_01", "sourceDetails", "Fictional source", "district", "GUNTUR", "incidentDate", "2026-11-30", "incidentPlace", "Sample office",
-                "summary", "Fictional " + type, "priority", "normal", "officerId", officerId, "legalSections", new ArrayList<>(List.of("PCA_7")),
-                "accused", new ArrayList<>(noComplaint ? List.of() : List.of(map("name", "Fictional Person " + UUID.randomUUID(), "designation", "Clerk", "departmentId", department))),
-                "complaint", noComplaint ? map("mode", "none") : map("mode", "create", "receivedOn", "2026-11-30", "allegation", "Fictional complaint", "reference", "REF-" + UUID.randomUUID()),
-                "details", details);
-    }
-
-    private HttpResponse<String> draft(Browser browser, Map<String, Object> form, String origin) throws Exception {
-        return browser.post("/api/registration/drafts", mapper.writeValueAsString(map("data", form, "originCaseId", origin)));
-    }
-
-    private HttpResponse<String> submit(Browser browser, String draftId, int version, boolean acknowledged) throws Exception {
-        return browser.post("/api/registration/drafts/" + draftId + "/submit", "{\"version\":" + version + ",\"acknowledged\":" + acknowledged + "}");
-    }
-
-    private String draftId(HttpResponse<String> created) {
-        assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
-        return JsonPath.read(created.body(), "$.id");
-    }
-
-    private HttpResponse<String> register(Browser browser, Map<String, Object> form) throws Exception {
-        return submit(browser, draftId(draft(browser, form, null)), 1, false);
-    }
-
-    private Map<String, String> errors(Browser browser, Map<String, Object> form) throws Exception {
-        HttpResponse<String> response = register(browser, form);
-        assertThat(response.statusCode()).as(response.body()).isEqualTo(422);
-        return JsonPath.read(response.body(), "$.errors");
-    }
-
-    private int count(String sql, Object... args) {
-        return Objects.requireNonNull(jdbc.queryForObject(sql, Integer.class, args));
-    }
 
     private int highest() {
         return count("select max(substring(case_no from '[0-9]+$')::int) from casework.cases where case_no like ?", "ACB/" + TODAY.getYear() + "/%");
@@ -260,17 +197,26 @@ class RegistrationTest extends ApiTest {
 
     @Test
     void linksAnExistingComplaintAndWarnsThatItIsAlreadyUsed() throws Exception {
-        Browser officer = signedInAs("acb.mohan.008");
-        HttpResponse<String> found = officer.get("/api/registration/complaints?q=ACB/COMP/2026/00008");
+        Browser officer = signedInAs("demo.io1");
+        String first = json(register(officer, form("TRAP", "demo.io1")), "$.caseId");
+        String number = json(officer.get("/api/cases/" + first), "$.complaints[0].complaintNo");
+        HttpResponse<String> found = officer.get("/api/registration/complaints?q=" + number);
         String complaint = json(found, "$[0].id");
         assertThat((Boolean) json(found, "$[0].linked")).isTrue();
-        Map<String, Object> form = form("DA", "acb.mohan.008");
+        Map<String, Object> form = form("DA", "demo.io1");
         form.put("complaint", map("mode", "link", "id", complaint));
         String id = draftId(draft(officer, form, null));
         assertThat(submit(officer, id, 1, false).statusCode()).isEqualTo(409);
         String caseId = json(submit(officer, id, 1, true), "$.caseId");
-        assertThat((String) json(officer.get("/api/cases/" + caseId), "$.complaints[0].complaintNo")).isEqualTo("ACB/COMP/2026/00008");
+        assertThat((String) json(officer.get("/api/cases/" + caseId), "$.complaints[0].complaintNo")).isEqualTo(number);
         assertThat(count("select count(*) from casework.case_receipts where case_id=?::uuid", caseId)).isEqualTo(1);
+
+        // A colleague in the same unit who cannot open the case is not told that the complaint is linked, or that it exists.
+        Browser colleague = signedInAs("demo.io2");
+        assertThat((List<?>) json(colleague.get("/api/registration/complaints?q=" + number), "$")).isEmpty();
+        Map<String, Object> other = form("DA", "demo.io2");
+        other.put("complaint", map("mode", "link", "id", complaint));
+        assertThat(errors(colleague, other)).containsEntry("complaint.id", "complaint_not_found");
     }
 
     @Test
@@ -371,13 +317,13 @@ class RegistrationTest extends ApiTest {
     void onlyTheAssignedOfficerAndDspToSpCanChangeACase() throws Exception {
         String id = caseId("DEMO-011"); // Range A, demo.io2
         for (String login : List.of("demo.dg", "acb.kiran.002")) {
-            assertThat(signedInAs(login).send("PATCH", "/api/cases/" + id, "{\"priority\":\"High\"}").statusCode()).as(login).isEqualTo(403);
+            assertThat(signedInAs(login).send("PATCH", "/api/cases/" + id, "{\"priority\":\"high\"}").statusCode()).as(login).isEqualTo(403);
             assertThat(signedInAs(login).post("/api/cases/" + id + "/stage", "{\"stage\":\"Investigation\"}").statusCode()).as(login).isEqualTo(403);
         }
         for (String login : List.of("demo.io1", "demo.io3", "acb.arun.007", "acb.harika.020"))
-            assertThat(signedInAs(login).send("PATCH", "/api/cases/" + id, "{\"priority\":\"High\"}").statusCode()).as(login).isEqualTo(blockedStatus(login));
+            assertThat(signedInAs(login).send("PATCH", "/api/cases/" + id, "{\"priority\":\"high\"}").statusCode()).as(login).isEqualTo(blockedStatus(login));
         for (String login : List.of("demo.io2", "demo.range.a"))
-            assertThat(signedInAs(login).send("PATCH", "/api/cases/" + id, "{\"priority\":\"High\"}").statusCode()).as(login).isEqualTo(200);
+            assertThat(signedInAs(login).send("PATCH", "/api/cases/" + id, "{\"priority\":\"high\"}").statusCode()).as(login).isEqualTo(200);
     }
 
     // ---------- Editing ----------
@@ -420,7 +366,50 @@ class RegistrationTest extends ApiTest {
         for (String id : ids) assertThat(director.get("/api/cases/" + id).statusCode()).isEqualTo(200);
     }
 
+    // ---------- The old edit API ----------
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "{\"priority\":\"High\"}|422|unknown_choice", "{\"priority\":\"nonsense\"}|422|unknown_choice", "{\"priority\":null}|422|required",
+            "{\"description\":\"  \"}|422|required", "{\"officer\":\"Demo Director General\"}|422|officer_not_allowed", "{\"officer\":\"Nobody\"}|422|officer_not_allowed",
+            "{\"status\":\"closed\"}|400|use_workflow", "{\"stage\":\"Judgement\"}|400|use_workflow", "{\"status\":null,\"priority\":\"low\"}|400|use_workflow",
+            "{\"caseNo\":\"X\"}|400|field_not_editable"})
+    void theOldEditApiFollowsTheFormAndNeverChangesStageOrStatus(String body, int status, String code) throws Exception {
+        String id = caseId("DEMO-011"), values = "select c.* from casework.cases c where case_id=?::uuid";
+        Map<String, Object> before = jdbc.queryForMap(values, id);
+        HttpResponse<String> answer = signedInAs("demo.io2").send("PATCH", "/api/cases/" + id, body);
+        assertThat(answer.statusCode()).as(answer.body()).isEqualTo(status);
+        assertThat(answer.body()).contains(code);
+        assertThat(jdbc.queryForMap(values, id)).isEqualTo(before);
+    }
+
+    @Test
+    void theOldEditApiLimitsTheSummaryAndRecordsAChange() throws Exception {
+        Browser officer = signedInAs("demo.io1");
+        String id = json(register(officer, form("TRAP", "demo.io1")), "$.caseId");
+        assertThat(officer.send("PATCH", "/api/cases/" + id, "{\"description\":\"" + "x".repeat(4001) + "\"}").body()).contains("too_long");
+        HttpResponse<String> saved = officer.send("PATCH", "/api/cases/" + id, "{\"description\":\"Corrected\",\"priority\":\"urgent\"}");
+        assertThat((String) json(saved, "$.description")).isEqualTo("Corrected");
+        assertThat(jdbc.queryForObject("select before_data::text from audit.events where case_id=?::uuid and action='update'", String.class, id))
+                .isEqualTo("{\"summary\": \"Fictional TRAP\", \"priority\": \"normal\"}");
+    }
+
     // ---------- Discreet Enquiries ----------
+
+    @Test
+    void aDiscreetEnquiryCannotBePublic() throws Exception {
+        String code = jdbc.queryForObject("select code from ref.lookup_values where lookup_type='confidentiality' and locale='en' and label='Public'", String.class);
+        Browser officer = signedInAs("demo.io1");
+        assertThat(JsonPath.<List<String>>read(officer.get("/api/registration/options").body(), "$.confidentiality[*].label")).hasSize(9).doesNotContain("Public");
+        Map<String, Object> form = form("DISCREET_ENQUIRY", "demo.io1");
+        part(form, "details").put("confidentiality", code);
+        assertThat(errors(officer, form)).containsEntry("details.confidentiality", "unknown_choice");
+        form = form("DISCREET_ENQUIRY", "demo.io1");
+        String id = json(register(officer, form), "$.caseId");
+        part(form, "details").put("confidentiality", code);
+        String edit = mapper.writeValueAsString(map("data", form, "version", json(officer.get("/api/cases/" + id), "$.registration.version")));
+        assertThat(officer.send("PUT", "/api/cases/" + id + "/registration", edit).statusCode()).isEqualTo(422);
+    }
 
     @Test
     void aDiscreetEnquiryAppearsNowhereForAnyoneElse() throws Exception {
@@ -445,7 +434,7 @@ class RegistrationTest extends ApiTest {
                 assertThat(browser.get("/api/" + path).body()).as(login + " " + path).doesNotContain(caseNo).doesNotContain(id).doesNotContain("Secretword");
             assertThat(browser.get("/api/cases/" + id).statusCode()).as(login).isEqualTo(blockedStatus(login));
             assertThat(browser.get("/api/documents/" + documentId).statusCode()).as(login).isEqualTo(blockedStatus(login));
-            assertThat(browser.send("PATCH", "/api/cases/" + id, "{\"priority\":\"High\"}").statusCode()).as(login).isEqualTo(blockedStatus(login));
+            assertThat(browser.send("PATCH", "/api/cases/" + id, "{\"priority\":\"high\"}").statusCode()).as(login).isEqualTo(blockedStatus(login));
             assertThat(browser.post("/api/cases/" + id + "/stage", "{\"stage\":\"Investigation\"}").statusCode()).as(login).isEqualTo(blockedStatus(login));
             assertThat(browser.post("/api/ai/draft", "{\"caseId\":\"" + caseNo + "\"}").statusCode()).as(login).isEqualTo(blockedStatus(login));
             if (withCases.contains(login)) assertThat((List<?>) json(browser.post("/api/ai/search", "{\"question\":\"Secretword " + caseNo + "\"}"), "$.results")).as(login).isEmpty();

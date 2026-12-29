@@ -5,6 +5,7 @@ import in.ac.ap.acms.access.CaseAccess;
 import in.ac.ap.acms.access.CurrentUser;
 import in.ac.ap.acms.access.Needs;
 import in.ac.ap.acms.registration.RegistrationService;
+import in.ac.ap.acms.workflow.WorkflowService;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -28,9 +29,10 @@ public class AcmsController {
     private final NamedParameterJdbcTemplate named;
     private final RegistrationService registration;
     private final AuditLog auditLog;
+    private final WorkflowService workflow;
 
     public AcmsController(JdbcTemplate jdbc, ChatClient.Builder chatBuilder, CurrentUser currentUser, CaseAccess access,
-                          NamedParameterJdbcTemplate named, RegistrationService registration, AuditLog auditLog) {
+                          NamedParameterJdbcTemplate named, RegistrationService registration, AuditLog auditLog, WorkflowService workflow) {
         this.jdbc = jdbc;
         this.chat = chatBuilder.build();
         this.currentUser = currentUser;
@@ -38,6 +40,7 @@ public class AcmsController {
         this.named = named;
         this.registration = registration;
         this.auditLog = auditLog;
+        this.workflow = workflow;
     }
 
     private static Map<String, Object> row(Object... values) {
@@ -48,11 +51,6 @@ public class AcmsController {
 
     private static String str(Object value) {
         return value == null ? "" : String.valueOf(value).trim();
-    }
-
-    private static String priority(Object value) {
-        String p = str(value).toLowerCase(Locale.ROOT);
-        return Set.of("low", "normal", "medium", "high", "urgent", "critical").contains(p) ? (p.equals("medium") ? "normal" : p) : "normal";
     }
 
     private static void required(Map<String, Object> body, String key) {
@@ -105,59 +103,41 @@ public class AcmsController {
     @GetMapping("/cases")
     @Needs("case:read")
     public List<Map<String, Object>> listCases(@RequestParam(required = false) String q, @RequestParam(required = false) String category, @RequestParam(required = false) String stage) {
-        String sql = caseSelect() + " where (cast(:q as text) is null or concat_ws(' ',c.case_no,ct.name,u.unit_name,dep.name,officer.display_name,c.title,c.summary) ilike '%'||:q||'%') and (cast(:category as text) is null or ct.name=:category) and (cast(:stage as text) is null or ls.name=:stage) order by c.updated_at desc";
+        String sql = caseSelect() + " where (cast(:q as text) is null or concat_ws(' ',c.case_no,ct.name,u.unit_name,dep.name,officer.display_name,c.title,c.summary,(select string_agg(m.complaint_no,' ') from casework.case_complaints l join casework.complaints m using (complaint_id) where l.case_id=c.case_id)) ilike '%'||:q||'%') and (cast(:category as text) is null or ct.name=:category) and (cast(:stage as text) is null or ls.name=:stage) order by c.updated_at desc";
         return named.queryForList(sql, new MapSqlParameterSource(signedIn()).addValue("q", q, Types.VARCHAR).addValue("category", category, Types.VARCHAR).addValue("stage", stage, Types.VARCHAR));
     }
 
     // Case URLs use the database ID: case numbers such as ACB/2026/00100 contain slashes, which Tomcat rejects in a URL.
+    /** Opening a case is recorded. If that fails, nothing is returned. */
     @GetMapping("/cases/{caseId}")
     @Needs("case:read")
+    @Transactional
     public Map<String, Object> getCase(@PathVariable("caseId") String id) {
-        Map<String, Object> result = new LinkedHashMap<>(findCaseById(id));
-        result.putAll(registration.view(currentUser.requireId(), UUID.fromString(str(result.get("caseId")))));
+        UUID caseId = caseId(id);
+        Map<String, Object> result = new LinkedHashMap<>(findCaseById(caseId));
+        result.putAll(registration.view(currentUser.requireId(), caseId));
+        auditLog.record(currentUser.requireId(), "view", "case", caseId, caseId, null, null, "Opened in ACMS");
         return result;
     }
 
+    /** Priority, description and officer only, by the rules of the registration form. */
     @PatchMapping("/cases/{caseId}")
     @Needs("case:update")
     @Transactional
     public Map<String, Object> updateCase(@PathVariable("caseId") String id, @RequestBody Map<String, Object> body) {
-        UUID caseId = editableCase(id);
-        String values = "select c.priority,c.status,c.summary,(select u.display_name from casework.case_assignments a join iam.users u using(user_id) where a.case_id=c.case_id and a.effective_to is null and a.status='active' order by a.assigned_at desc limit 1) officer from casework.cases c where c.case_id=?";
-        Map<String, Object> before = jdbc.queryForMap(values + " for update", caseId);
-        if (body.get("status") != null && !Set.of("open", "registered", "investigation", "awaiting_approval", "chargesheet_preparation", "court_filing", "disposed", "closed").contains(str(body.get("status"))))
-            throw bad("Unknown case status");
-        jdbc.update("update casework.cases set priority=coalesce(?,priority),status=coalesce(?,status),summary=coalesce(?,summary),updated_at=now(),updated_by=? where case_id=?",
-                body.get("priority") == null ? null : priority(body.get("priority")), body.get("status"), body.get("description"), currentUser.requireId(), caseId);
-        if (body.get("officer") != null && !str(body.get("officer")).equals(before.get("officer"))) {
-            UUID officerId = uuidLookup("select o.user_id from " + CaseAccess.REGISTERING_OFFICERS + " o where o.display_name=? order by o.user_id limit 1", str(body.get("officer")));
-            if (officerId == null) throw bad("The investigating officer must be an active Inspector, DSP, Additional SP or SP");
-            registration.reassign(currentUser.requireId(), caseId, officerId);
-        }
-        // Read the answer first: reassigning a case can end this user's own access to it.
-        Map<String, Object> after = jdbc.queryForMap(values, caseId);
-        auditLog.record(currentUser.requireId(), "update", "case", caseId, caseId, before, after, "Case details updated");
-        return access.canReadCase(currentUser.requireId(), caseId) ? findCaseById(id) : row("caseId", id, "canOpen", false);
+        UUID caseId = caseId(id);
+        registration.change(currentUser.requireId(), caseId, body);
+        // Reassigning a case can end this user's own access to it.
+        return access.canReadCase(currentUser.requireId(), caseId) ? findCaseById(caseId) : row("caseId", id, "canOpen", false);
     }
 
     @PostMapping("/cases/{caseId}/stage")
     @Needs("case:update")
     @Transactional
     public Map<String, Object> advanceStage(@PathVariable("caseId") String id, @RequestBody Map<String, Object> body) {
-        UUID caseId = editableCase(id);
-        Map<String, Object> c = findCaseById(id);
-        String next = str(body.get("stage"));
-        UUID stageId = uuidLookup("select stage_id from ref.lifecycle_stages where name=? and is_active", next);
-        if (stageId == null) throw bad("Unknown lifecycle stage");
-        UUID typeId = UUID.fromString(str(c.get("caseTypeId")));
-        UUID officerId = uuidLookup("select ca.user_id from casework.case_assignments ca where ca.case_id=? and ca.effective_to is null and ca.status='active' order by ca.assigned_at desc limit 1", caseId);
-        UUID unitId = uuidLookup("select primary_unit_id from casework.cases where case_id=?", caseId);
-        jdbc.update("update workflow.case_stages set status='completed',completed_at=now() where case_id=? and status='in_progress'", caseId);
-        jdbc.update("update casework.cases set current_stage_id=?,status=case when ? then 'disposed' else status end,closed_at=case when ? then now() else closed_at end,updated_at=now() where case_id=?", stageId, "Judgement".equalsIgnoreCase(next), "Judgement".equalsIgnoreCase(next), caseId);
-        jdbc.update("insert into workflow.case_stages(case_id,step_id,stage_id,status,started_at,completed_at,owner_user_id,owner_unit_id) select ?, (select ds.step_id from workflow.definition_steps ds join workflow.definitions wd on wd.workflow_id=ds.workflow_id where ds.stage_id=ls.stage_id and (wd.applies_to_case_type_id=? or wd.applies_to_case_type_id is null) and wd.is_active order by (wd.applies_to_case_type_id is null),wd.version desc limit 1),ls.stage_id,case when ls.is_terminal then 'completed' else 'in_progress' end,now(),case when ls.is_terminal then now() else null end,?,? from ref.lifecycle_stages ls where ls.stage_id=?", caseId, typeId, officerId, unitId, stageId);
-        jdbc.update("insert into workflow.events(case_id,event_type,from_status,to_status,reason,details,actor_id) values (?,'stage_changed',?,'in_progress','Updated from ACMS UI',jsonb_build_object('stage',?),?)", caseId, c.get("stage"), next, currentUser.requireId());
-        auditLog.record(currentUser.requireId(), "stage_change", "case", caseId, caseId, row("stage", c.get("stage")), row("stage", next), "Lifecycle stage changed");
-        return findCaseById(id);
+        UUID caseId = caseId(id);
+        workflow.moveToStage(currentUser.requireId(), caseId, str(body.get("stage")));
+        return findCaseById(caseId);
     }
 
     @GetMapping("/workflow")
@@ -257,29 +237,36 @@ public class AcmsController {
 
     /**
      * DG and ADG see entries for the cases they can open. Administrators see only the types listed in the query, never a case or an AI question.
-     * Sign-ins come from iam.auth_events. The kind is cases, settings or sign-in. Demo assumption, not confirmed by ACB.
+     * Sign-ins come from iam.auth_events and opened documents from docs.document_access_events. The kind is cases, views, settings or sign-in.
+     * Entries that came with the demo data are marked. Demo assumption, not confirmed by ACB.
      */
     @GetMapping("/audit")
     @Needs("audit:read")
     public List<Map<String, Object>> audit(@RequestParam(required = false) String action, @RequestParam(required = false) String kind) {
         return named.queryForList(CaseAccess.WITH_VISIBLE_CASES + """
-                select * from (
-                select ae.audit_event_id::text id, ae.occurred_at, case when ae.resource_type in ('user', 'agent', 'legal_section', 'search_index') then 'settings' else 'cases' end kind, to_char(ae.occurred_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD\"T\"HH24:MI:SS') "time", coalesce(u.display_name, 'System') actor, ae.action, ae.resource_type || coalesce(' · ' || coalesce(c.case_no, changed.display_name), '') detail,
+                select entries.*, exists (select 1 from audit.demo_entries x where x.entry_id::text = entries.id) demo from (
+                select ae.audit_event_id::text id, ae.occurred_at, case when ae.resource_type in ('user', 'agent', 'legal_section', 'search_index') then 'settings' when ae.action = 'view' then 'views' else 'cases' end kind, to_char(ae.occurred_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD\"T\"HH24:MI:SS') "time", coalesce(u.display_name, 'System') actor, ae.action, ae.resource_type || coalesce(' · ' || coalesce(c.case_no, m.complaint_no, changed.display_name), '') detail,
                        ae.result integrity, case when shown then ae.before_data::text end "before", case when shown then ae.after_data::text end "after"
                 from audit.events ae
                 left join iam.users u on u.user_id = ae.actor_user_id
                 left join iam.users changed on ae.resource_type = 'user' and changed.user_id = ae.resource_id
                 left join casework.cases c on c.case_id = ae.case_id
                 left join ref.case_types t on t.case_type_id = c.case_type_id
+                left join casework.complaints m on ae.resource_type = 'complaint' and m.complaint_id = ae.resource_id
                 left join casework.registration_drafts d on ae.resource_type = 'registration_draft' and d.draft_id = ae.resource_id
                 cross join lateral (select c.case_id in (select case_id from visible_cases) or ae.resource_type in ('user', 'agent', 'legal_section')
-                                           or (d.draft_id is not null and exists (select 1 from reader_roles where code in ('DG', 'ADG'))) shown) s
+                                           or ((d.draft_id is not null or m.complaint_id is not null) and exists (select 1 from reader_roles where code in ('DG', 'ADG'))) shown) s
                 where (exists (select 1 from reader_roles) or (ae.case_id is null and ae.resource_type in ('user', 'agent', 'legal_section', 'search_index')))
                   and (coalesce(t.code, d.case_type, '') <> 'DISCREET_ENQUIRY' or shown)
                 union all
                 select e.auth_event_id::text, e.occurred_at, 'sign-in', to_char(e.occurred_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD\"T\"HH24:MI:SS'), coalesce(u.display_name, 'Unknown user'), e.event_type,
                        'sign-in' || coalesce(' · ' || replace(e.failure_code, '_', ' '), ''), case when e.success then 'success' else 'failed' end, null, null
-                from iam.auth_events e left join iam.users u on u.user_id = e.user_id) entries
+                from iam.auth_events e left join iam.users u on u.user_id = e.user_id
+                union all
+                select a.access_event_id::text, a.occurred_at, 'views', to_char(a.occurred_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD\"T\"HH24:MI:SS'), coalesce(u.display_name, 'Unknown user'), a.action,
+                       'document · ' || c.case_no || ' · ' || o.title, 'success', null, null
+                from docs.document_access_events a join docs.documents o using (document_id) join casework.cases c using (case_id) join visible_cases v using (case_id)
+                left join iam.users u on u.user_id = a.user_id) entries
                 where (cast(:action as text) is null or action = :action) and (cast(:kind as text) is null or kind = :kind)
                 order by occurred_at desc limit 100
                 """, new MapSqlParameterSource(signedIn()).addValue("action", action, Types.VARCHAR).addValue("kind", kind, Types.VARCHAR));
@@ -295,13 +282,6 @@ public class AcmsController {
         return Map.of("userId", currentUser.requireId());
     }
 
-    /** The case's ID if this user may change it. A case they cannot see looks like a missing one. */
-    private UUID editableCase(String id) {
-        UUID caseId = UUID.fromString(str(findCaseById(id).get("caseId")));
-        if (!access.canEditCase(currentUser.requireId(), caseId)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can view this case but not change it");
-        return caseId;
-    }
-
     /** Reads only the cases this user can open. Needs :userId. */
     private String caseSelect() {
         return CaseAccess.WITH_VISIBLE_CASES + "select c.case_id::text \"caseId\",c.case_no id,c.case_no \"caseNo\",ct.case_type_id::text \"caseTypeId\",ct.name category,coalesce(u.unit_name,'Unassigned') unit,coalesce(u.unit_name,'Unassigned') district,coalesce(dep.name,'Not specified') department,coalesce(officer.display_name,'Unassigned') officer,coalesce(ls.name,'Complaint') stage,(current_date-coalesce(c.registered_at::date,c.opened_at::date))::int \"ageDays\",initcap(c.priority) priority,case when lower(c.status) in ('closed','disposed','judgement') then 'Disposed' else 'Active' end status,to_char(c.updated_at,'YYYY-MM-DD') updated,coalesce(comp.complaint_no,'') \"complaintRef\",coalesce(c.summary,'') description,c.registered_at \"registeredAt\" from casework.cases c join visible_cases using (case_id) join ref.case_types ct on ct.case_type_id=c.case_type_id left join org.units u on u.unit_id=c.primary_unit_id left join org.departments dep on dep.department_id=c.department_id left join ref.lifecycle_stages ls on ls.stage_id=c.current_stage_id left join lateral(select usr.display_name from casework.case_assignments a join iam.users usr on usr.user_id=a.user_id where a.case_id=c.case_id and a.effective_to is null and a.status='active' order by a.assigned_at desc limit 1) officer on true left join lateral(select cm.complaint_id from casework.case_complaints cm where cm.case_id=c.case_id order by cm.linked_at limit 1) cc on true left join casework.complaints comp on comp.complaint_id=cc.complaint_id";
@@ -309,19 +289,25 @@ public class AcmsController {
 
     private Map<String, Object> findCase(String caseNo) {
         List<Map<String, Object>> rows = named.queryForList(caseSelect() + " where c.case_no=:no", Map.of("userId", currentUser.requireId(), "no", caseNo));
-        if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Case not found");
+        if (rows.isEmpty()) throw caseNotFound();
         return rows.getFirst();
     }
 
-    private Map<String, Object> findCaseById(String id) {
-        UUID caseId;
+    private static UUID caseId(String id) {
         try {
-            caseId = UUID.fromString(id);
+            return UUID.fromString(id);
         } catch (IllegalArgumentException e) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Case not found");
+            throw caseNotFound();
         }
+    }
+
+    private static Problem caseNotFound() {
+        return new Problem(HttpStatus.NOT_FOUND, "case_not_found", "Case not found");
+    }
+
+    private Map<String, Object> findCaseById(UUID caseId) {
         List<Map<String, Object>> rows = named.queryForList(caseSelect() + " where c.case_id=:id", Map.of("userId", currentUser.requireId(), "id", caseId));
-        if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Case not found");
+        if (rows.isEmpty()) throw caseNotFound();
         return rows.getFirst();
     }
 

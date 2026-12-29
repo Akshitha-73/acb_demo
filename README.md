@@ -8,7 +8,7 @@ backend suggested by the roadmap.
 
 Requires Docker Desktop.
 
-1. Copy `.env.example` to `.env` and set `DB_PASSWORD`.
+1. Copy `.env.example` to `.env` and set its three passwords.
 2. Run `docker compose up -d --build`.
 3. Set a password for each demo user: see [Sign in](#sign-in). Until then nobody can sign in.
 4. Open `http://localhost:8080`.
@@ -31,13 +31,28 @@ The tests use their own temporary database, never the real one. To check that ev
 powershell -ExecutionPolicy Bypass -File scripts/check-cases.ps1
 ```
 
-### Change the database password
+### Database users
 
-Editing `.env` alone does not change the password of an existing database. Change it in PostgreSQL first:
+| User | Used for | Password in `.env` |
+|---|---|---|
+| `acms_app` | The running app. Owns nothing. Can only add and read audit entries | `DB_APP_PASSWORD` |
+| `acms_owner` | Owns the tables. Used only by the `migrate` step, which runs before the app starts | `DB_OWNER_PASSWORD` |
+| `postgres` | Setup and rescue | `DB_PASSWORD` |
 
-1. Run `docker exec -it acms-db psql -U postgres -c "\password postgres"` and type the new password.
-2. Put the same password in `.env`.
-3. Run `docker compose up -d`.
+A new database creates them by itself. For a database made before they existed, back it up, set the two new passwords in `.env`, then:
+
+```powershell
+docker compose up -d --build db
+docker compose exec db psql -U postgres -d acms_db -f /docker-entrypoint-initdb.d/05-roles.sql
+docker compose up -d --build
+```
+
+The volume and the data stay. The same commands apply new passwords for `acms_app` and `acms_owner` after you change them in `.env`.
+
+To change the `postgres` password, run `docker exec -it acms-db psql -U postgres -c "\password postgres"`, then put the same password in `.env`.
+
+Schema changes go in `src/main/resources/db`, in the order listed in `SchemaUpdate.java`. A new table that the app writes to must also be
+added to `permissions.sql`.
 
 ## AI document search: known limitations
 
@@ -91,8 +106,10 @@ confirmed by ACB.
   `@Needs` with a permission. A route without it is refused for everybody, and a test fails.
 - **Which cases:** `CaseAccess.java` is the only case rule. Lists, counts, charts, reports, search, drafting and analytics all use it.
 - **Administrators** manage users and settings and see no case content. They see only user, agent and settings entries in the audit log.
-- **Audit log:** DG and ADG see entries for cases they can open. The app has no way to change an entry, and database triggers refuse
-  it too. The app still signs in as the database owner, who could remove a trigger, so production needs a restricted database login.
+- **Audit log:** DG and ADG see entries for cases they can open. Each opened case, complaint and document is recorded. If that fails, it
+  does not open. Lists are not recorded. Entries that came with the demo data are marked "Demo data".
+- **Audit protection:** the app's database user can only add and read entries, and the database sets the time. Someone with the
+  `acms_owner` or `postgres` password could still remove the protection. The app has neither.
 - **Supervisors:** an administrator sets one per officer in Access & audit. That person can then open the officer's Discreet
   Enquiries, so every change is audited for DG and ADG to see.
 - **AI agents:** only administrators create them. An agent is given no case data.
@@ -103,6 +120,9 @@ These access rules are **demo assumptions**, not confirmed by ACB. They are set 
 
 - **Who can register:** Inspector, DSP, Additional SP and SP, for their own home unit only.
 - **Who can edit:** the assigned officer, and DSP to SP for cases they can open. Drafts are private to their creator.
+- **Complaints:** a complaint linked to a case opens only for those who can open one of its cases. Other linked cases are not mentioned.
+  Whoever can edit one of its cases can correct it, with a reason. An unlinked complaint can be corrected by the person who entered it or
+  a registering officer of the receiving unit. This rule is in `ComplaintService.java`.
 - **Discreet Enquiries:** only DG, ADG, the assigned officer and that officer's recorded supervisors can see them, in any list,
   count, report, audit entry or AI search. Supervisors are kept in `iam.user_supervisors`.
 
@@ -111,14 +131,31 @@ How it works:
 - **Case IDs:** `ACB/YYYY/NNNNN`, given at submission and restarting each January. Discreet Enquiries use the same series, so a gap
   in someone's list can hint that one exists.
 - **Every route** except health and sign-in needs a signed-in user.
+- **Stage and status** of a registered case change only in `WorkflowService.java`. `PATCH /api/cases/{caseId}` refuses them.
+- **Messages:** use `Problem` for a new server message and add its code to `labels.js`. A test fails if a code has no wording.
 - **To be confirmed by ACB:** the legal sections, the district list and which fields are required.
 - **Code:** field definitions are in `CaseForm.java`, all wording is in `labels.js`, and tables are in `db/case-registration.sql`.
+
+Still missing, most important first:
+
+- **Stage order:** a case can still jump to any stage, and the status stays "disposed" if it moves back from Judgement. For the
+  investigation workflow.
+- **Telugu:** no translations yet. Older screens have wording outside `labels.js`, 20 older server messages have no code, the lists have
+  only English labels, and the language selector is hidden on phones.
+- **HTTPS and field devices:** the app opens only on this computer.
+- **ACB decisions:** access rules, legal sections, confidentiality levels and the district list, whose 13 names come from sample data.
+- **Complaints after registration:** a complaint cannot be added to a case, or linked to another one, once the case is registered.
+- **Duplicate warning:** it says that a possible match exists in another unit, without naming the case. ACB should confirm this. A hidden
+  Discreet Enquiry is never hinted at.
+- **OpenAPI** documentation, and sign-in for other systems.
+- **Automated tests** for the phone layout and for languages.
+- **Audit storage** outside the database, so that a database administrator cannot alter it unnoticed.
 
 ## Screens and API coverage
 
 | RFP module                             | Screen                                                          | Main API routes                                    |
 |----------------------------------------|-----------------------------------------------------------------|----------------------------------------------------|
-| 1 Case registration                    | Case register, four-step form for six case types, drafts, record detail | `/api/registration/*`, `GET /api/cases`, `GET/PATCH /api/cases/{caseId}`, `PUT /api/cases/{caseId}/registration` |
+| 1 Case registration                    | Case register, four-step form for six case types, drafts, record detail, complaint page | `/api/registration/*`, `GET /api/cases`, `GET/PATCH /api/cases/{caseId}`, `PUT /api/cases/{caseId}/registration`, `GET/PUT /api/complaints/{id}` |
 | 2 Investigation workflow               | Ten-step lifecycle, stage update, escalation preview            | `GET /api/workflow`, `POST /api/cases/{caseId}/stage`  |
 | 3 Real-time MIS                        | Overview and report catalogue                                   | `GET /api/dashboard`, `GET/POST /api/reports`      |
 | 4 Decision dashboards                  | Case trends, categories, unit distribution                      | `GET /api/dashboard`                               |

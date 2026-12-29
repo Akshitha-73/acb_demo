@@ -44,7 +44,7 @@ class CaseUrlTest extends ApiTest {
     @Test
     void unknownIdReturns404() throws Exception {
         assertThat(send("GET", "/api/cases/" + UNKNOWN_ID, null).statusCode()).isEqualTo(404);
-        assertThat(send("PATCH", "/api/cases/" + UNKNOWN_ID, "{\"priority\":\"High\"}").statusCode()).isEqualTo(404);
+        assertThat(send("PATCH", "/api/cases/" + UNKNOWN_ID, "{\"priority\":\"high\"}").statusCode()).isEqualTo(404);
         assertThat(send("POST", "/api/cases/" + UNKNOWN_ID + "/stage", "{\"stage\":\"Investigation\"}").statusCode()).isEqualTo(404);
     }
 
@@ -57,7 +57,7 @@ class CaseUrlTest extends ApiTest {
     void editsCaseWithSlashesInItsNumber() throws Exception {
         String id = idOf("ACB/2026/00099");
         String officer = jdbc.queryForObject("select display_name from iam.users where login_name='demo.io1'", String.class);
-        assertThat(sendAsOfficer(id, "PATCH", "/api/cases/" + id, "{\"priority\":\"High\",\"officer\":\"" + officer + "\"}").statusCode()).isEqualTo(200);
+        assertThat(sendAsOfficer(id, "PATCH", "/api/cases/" + id, "{\"priority\":\"high\",\"officer\":\"" + officer + "\"}").statusCode()).isEqualTo(200);
         HttpResponse<String> r = send("GET", "/api/cases/" + id, null);
         assertThat(r.statusCode()).isEqualTo(200);
         assertThat((String) JsonPath.read(r.body(), "$.priority")).isEqualTo("High");

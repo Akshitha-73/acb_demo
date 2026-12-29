@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 import java.net.CookieManager;
 import java.net.URI;
@@ -20,13 +21,14 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Sends real HTTP requests to the running app, backed by real Postgres.
+ * Sends real HTTP requests to the running app, backed by real Postgres. The app signs in as acms_app, as in production.
+ * The tests prepare and inspect data as acms_owner.
  * TEST_DB_URL has no default on purpose: some tests change data and must never use the real database.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "spring.datasource.url=${TEST_DB_URL}",
-        "spring.datasource.username=postgres",
-        "spring.datasource.password=${TEST_DB_PASSWORD}",
+        "spring.datasource.username=acms_app",
+        "spring.datasource.password=${TEST_DB_APP_PASSWORD}",
         "acms.demo-login.enabled=true"})
 @Import(FakeAiClient.class)
 abstract class ApiTest {
@@ -34,10 +36,19 @@ abstract class ApiTest {
 
     @Value("${local.server.port}")
     int port;
-    @Autowired
-    JdbcTemplate jdbc;
+    static final JdbcTemplate jdbc = ownerAfterSchemaUpdate();
     @Autowired
     FakeAiClient ai;
+
+    private static JdbcTemplate ownerAfterSchemaUpdate() {
+        String url = System.getenv("TEST_DB_URL"), password = System.getenv("TEST_DB_OWNER_PASSWORD");
+        try {
+            SchemaUpdate.run(url, "acms_owner", password);
+        } catch (java.sql.SQLException e) {
+            throw new IllegalStateException(e);
+        }
+        return new JdbcTemplate(new DriverManagerDataSource(url, "acms_owner", password));
+    }
 
     @BeforeEach
     void aiWorks() {

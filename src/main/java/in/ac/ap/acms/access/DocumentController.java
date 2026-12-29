@@ -1,9 +1,10 @@
 package in.ac.ap.acms.access;
 
+import in.ac.ap.acms.Problem;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.*;
 
@@ -33,12 +34,13 @@ public class DocumentController {
                 """, Map.of("userId", currentUser.requireId()));
     }
 
-    /** A blocked document and a missing one look the same: 404. */
+    /** A blocked document and a missing one look the same: 404. Opening one is recorded. If that fails, nothing is returned. */
     @GetMapping("/{id}")
     @Needs("document:read")
+    @Transactional
     public Map<String, Object> open(@PathVariable String id) {
         UUID userId = currentUser.requireId();
-        ResponseStatusException notFound = new ResponseStatusException(HttpStatus.NOT_FOUND, "Document not found");
+        Problem notFound = new Problem(HttpStatus.NOT_FOUND, "document_not_found", "Document not found");
         UUID documentId;
         try {
             documentId = UUID.fromString(id);

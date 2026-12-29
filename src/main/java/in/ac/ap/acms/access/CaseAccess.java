@@ -1,5 +1,7 @@
 package in.ac.ap.acms.access;
 
+import in.ac.ap.acms.Problem;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
 
@@ -102,6 +104,16 @@ public class CaseAccess {
                      or exists (select 1 from casework.case_assignments a where a.case_id = :caseId and a.user_id = :userId and a.status = 'active'
                                 and a.effective_from <= now() and (a.effective_to is null or a.effective_to > now())))
                 """, Map.of("userId", userId, "caseId", caseId), Boolean.class));
+    }
+
+    /** A case they cannot see looks like a missing one. */
+    public void requireReader(UUID userId, UUID caseId) {
+        if (!canReadCase(userId, caseId)) throw new Problem(HttpStatus.NOT_FOUND, "case_not_found", "Case not found");
+    }
+
+    public void requireEditor(UUID userId, UUID caseId) {
+        requireReader(userId, caseId);
+        if (!canEditCase(userId, caseId)) throw new Problem(HttpStatus.FORBIDDEN, "case_read_only", "You can view this case but not change it");
     }
 
     /** The only unit this user may register cases for, or empty if they may not register at all. */

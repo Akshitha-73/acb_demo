@@ -133,3 +133,5 @@ dialog{max-height:calc(100dvh - 28px);overflow:auto}
 @media(max-width:650px){.topbar .top-actions select,.topbar .icon-btn,.profile .chevron{display:none}#signOut{font-size:12px;padding:9px 11px}#modal input[type=password]{font-size:16px}}
 /* A wide table scrolls inside its panel instead of stretching the page. */
 .dashboard-grid>*,.low-grid>*,.split>*{min-width:0}
+.page-part{margin-top:13px}.page-part h2{font-size:14px;margin:0 0 8px}
+.search-row .btn{white-space:nowrap}

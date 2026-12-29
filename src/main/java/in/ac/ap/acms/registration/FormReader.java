@@ -5,17 +5,13 @@ import in.ac.ap.acms.registration.CaseForm.Field;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.*;
-import java.time.format.DateTimeParseException;
 import java.util.*;
 
 /**
  * Reads a submitted form into typed values and collects a problem code for each wrong field. The wording for each code is in labels.js.
  * It does not touch the database: choices from a list are checked by RegistrationService.
  */
-final class FormReader {
-    static final ZoneId INDIA = ZoneId.of("Asia/Kolkata");
-    private static final LocalDate EARLIEST = LocalDate.of(1950, 1, 1);
-    private static final BigDecimal MOST = new BigDecimal("9999999999999.99");
+final class FormReader extends FieldReader {
     private static final int MAX_ROWS = 50;
 
     record Accused(String name, String designation, UUID departmentId) {
@@ -24,7 +20,6 @@ final class FormReader {
     record Complaint(String mode, UUID id, String reference, LocalDate receivedOn, String allegation) {
     }
 
-    final Map<String, String> errors = new LinkedHashMap<>();
     final CaseForm form;
     final String source, sourceDetails, district, incidentPlace, summary, priority;
     final LocalDate incidentDate;
@@ -33,22 +28,19 @@ final class FormReader {
     final List<Accused> accused = new ArrayList<>();
     final Complaint complaint;
     final Map<Field, Object> details = new LinkedHashMap<>();
-    private final LocalDateTime now;
 
     /** With checkComplaint false (editing a registered case) the complaint part is ignored. */
     FormReader(CaseForm form, Map<String, Object> data, boolean checkComplaint, boolean hasOriginCase, Clock clock) {
+        super(clock);
         this.form = form;
-        this.now = LocalDateTime.now(clock.withZone(INDIA));
         source = text("source", data.get("source"), true, 100);
         sourceDetails = text("sourceDetails", data.get("sourceDetails"), form == CaseForm.DISCREET_ENQUIRY, 500);
         district = text("district", data.get("district"), true, 100);
         incidentDate = date("incidentDate", data.get("incidentDate"), form.incidentRequired, true);
         incidentPlace = text("incidentPlace", data.get("incidentPlace"), form.incidentRequired, 200);
-        summary = text("summary", data.get("summary"), true, 4000);
+        summary = text("summary", data.get("summary"), true, LONG_TEXT);
         officerId = id("officerId", data.get("officerId"), true);
-        String wanted = text("priority", data.get("priority"), false, 20);
-        priority = wanted == null ? "normal" : wanted;
-        if (!Set.of("low", "normal", "high", "urgent").contains(priority)) errors.put("priority", "unknown_choice");
+        priority = priority("priority", data.get("priority"), false);
 
         for (Object code : list("legalSections", data.get("legalSections"))) {
             String section = code == null ? "" : code.toString();
@@ -80,7 +72,7 @@ final class FormReader {
             }
             case "create" -> {
                 return new Complaint(mode, null, text("complaint.reference", given.get("reference"), false, 200),
-                        date("complaint.receivedOn", given.get("receivedOn"), true, true), text("complaint.allegation", given.get("allegation"), true, 4000));
+                        date("complaint.receivedOn", given.get("receivedOn"), true, true), text("complaint.allegation", given.get("allegation"), true, LONG_TEXT));
             }
             default -> {
                 if (form.complaintRequired && !hasOriginCase) errors.put("complaint", "complaint_needed");
@@ -93,7 +85,7 @@ final class FormReader {
         String at = "details." + field.name();
         return switch (field.kind()) {
             case TEXT -> text(at, value, field.required(), 200);
-            case LONG_TEXT -> text(at, value, field.required(), 4000);
+            case LONG_TEXT -> text(at, value, field.required(), LONG_TEXT);
             case CONFIDENTIALITY -> text(at, value, field.required(), 100);
             case MONEY -> money(at, value, field.required());
             case DATE -> date(at, value, field.required(), false);
@@ -139,72 +131,6 @@ final class FormReader {
         result.put("excess", excess);
         result.put("percentage", income.signum() == 0 ? null : excess.multiply(BigDecimal.valueOf(100)).divide(income, 2, RoundingMode.HALF_UP));
         return result;
-    }
-
-    private String text(String at, Object value, boolean required, int max) {
-        String text = value == null || value instanceof Map || value instanceof Collection ? "" : value.toString().replace("\u0000", "").strip();
-        if (text.isEmpty()) {
-            if (required) errors.put(at, "required");
-            return null;
-        }
-        if (text.length() > max) errors.put(at, "too_long");
-        return text;
-    }
-
-    private UUID id(String at, Object value, boolean required) {
-        String text = text(at, value, required, 100);
-        if (text == null) return null;
-        try {
-            return UUID.fromString(text);
-        } catch (IllegalArgumentException e) {
-            errors.put(at, "unknown_choice");
-            return null;
-        }
-    }
-
-    private BigDecimal money(String at, Object value, boolean required) {
-        String text = text(at, value, required, 100);
-        if (text == null) return null;
-        if (!text.matches("-?\\d{1,40}(\\.\\d{1,40})?")) {
-            errors.put(at, "not_a_number");
-            return null;
-        }
-        BigDecimal amount = new BigDecimal(text);
-        if (amount.signum() < 0) errors.put(at, "negative");
-        else if (amount.compareTo(MOST) > 0) errors.put(at, "too_large");
-        else if (amount.stripTrailingZeros().scale() > 2) errors.put(at, "too_many_decimals");
-        else return amount.setScale(2, RoundingMode.UNNECESSARY);
-        return null;
-    }
-
-    private LocalDate date(String at, Object value, boolean required, boolean past) {
-        String text = text(at, value, required, 100);
-        if (text == null) return null;
-        try {
-            LocalDate date = LocalDate.parse(text);
-            return inRange(at, date, past && date.isAfter(now.toLocalDate())) ? date : null;
-        } catch (DateTimeParseException e) {
-            errors.put(at, "bad_date");
-            return null;
-        }
-    }
-
-    private LocalDateTime dateTime(String at, Object value, boolean required, boolean past) {
-        String text = text(at, value, required, 100);
-        if (text == null) return null;
-        try {
-            LocalDateTime time = LocalDateTime.parse(text);
-            return inRange(at, time.toLocalDate(), past && time.isAfter(now)) ? time : null;
-        } catch (DateTimeParseException e) {
-            errors.put(at, "bad_date");
-            return null;
-        }
-    }
-
-    private boolean inRange(String at, LocalDate date, boolean future) {
-        String problem = future ? "future_date" : date.isBefore(EARLIEST) || date.isAfter(now.toLocalDate().plusYears(50)) ? "date_out_of_range" : null;
-        if (problem != null) errors.put(at, problem);
-        return problem == null;
     }
 
     private List<?> list(String at, Object value) {

@@ -55,22 +55,20 @@ async function openEdit(caseId) {
 }
 
 function showRegistration() {
-  view = 'register';
-  document.querySelectorAll('.nav').forEach(x => x.classList.toggle('active', x.dataset.view === 'cases'));
+  setPage('register', 'cases');
   $('#crumbName').textContent = t(reg.edit ? 'title.edit' : 'title.new');
-  document.querySelector('.sidebar').classList.remove('open');
   drawForm();
-  window.scrollTo(0, 0);
 }
 
 /** True if it is fine to leave the form. Asks first when there are unsaved changes. */
 function leaveForm() {
-  if (reg?.dirty && !confirm(t('leave'))) return false;
+  if ((reg?.dirty || complaint?.dirty) && !confirm(t('leave'))) return false;
   reg = null;
+  complaint = null;
   return true;
 }
 
-window.addEventListener('beforeunload', e => { if (reg?.dirty) e.preventDefault(); });
+window.addEventListener('beforeunload', e => { if (reg?.dirty || complaint?.dirty) e.preventDefault(); });
 
 /* ---------- Drawing ---------- */
 
@@ -343,7 +341,7 @@ async function clicked(e) {
   if (!x || !reg) return;
   const n = +x.dataset.n;
   const actions = {
-    close: () => setView('cases'),
+    close: () => reg.edit ? showCase(reg.edit.caseId) : setView('cases'),
     back: () => goTo(reg.step - 1),
     step: () => {
       if (n > reg.step && reg.step > 0 && reg.step < 3) { reg.errors = checkStep(reg.step); if (Object.keys(reg.errors).length) { drawForm(); return focusFirstError(); } }
@@ -396,9 +394,8 @@ async function submitForm() {
       const done = await api('/cases/' + reg.edit.caseId + '/registration', {method: 'PUT', body: JSON.stringify({data: reg.data, version: reg.edit.version, acknowledged})});
       const id = reg.edit.caseId;
       reg = null;
-      setView('cases');
+      if (done.canOpen) showCase(id); else setView('cases');
       toast(t('done.saved'));
-      if (done.canOpen) showCase(id);
       return;
     }
     if (reg.dirty || !reg.draftId) await storeDraft();
@@ -432,22 +429,43 @@ async function discardDraft(id) {
 
 /* ---------- One case ---------- */
 
+let casePage = null;
+
+/** The case as a page. It remembers where the user came from, for the way back. */
 async function showCase(id) {
-  let c;
-  try { c = await api('/cases/' + encodeURIComponent(id)); } catch (e) { return toast(e.message); }
-  showAddress('cases/' + id);
-  const r = c.registration, old = !r.recorded;
-  const complaints = c.complaints.map(x => [x.complaintNo, x.receiptNo].filter(Boolean).join(' · ')).join('\n');
-  const rows = [['Category', c.category], ['Current stage', c.stage], ['Unit', c.unit], [t('field.officerId'), c.officer], [t('field.priority'), c.priority], ['Status', c.status], [t('field.complaint'), complaints, true], [t('field.summary'), c.description, true]];
-  const extra = [[t('field.source'), r.sourceName], [t('field.sourceDetails'), r.sourceDetails], [t('field.district'), r.districtName], [t('field.incidentDate'), r.incidentDate], [t('field.incidentPlace'), r.incidentPlace, true],
-    [t('field.accused'), r.accused.map(a => [a.name, a.designation, a.department].filter(Boolean).join(' · ')).join('\n'), true], [t('field.legalSections'), r.legalSections.map(s => s.label).join('\n'), true],
-    ...c.fields.map(f => [t('field.' + f.name), f.kind === 'OFFICER' ? r.details?.enquiryOfficerName : f.kind === 'CONFIDENTIALITY' ? r.details?.confidentialityName : shown(f.kind, r.details?.[f.name]), f.kind === 'LONG_TEXT'])];
-  const links = c.linkedCases.map(l => `<div class="settings-row"><div><b>${esc(l.caseNo)}</b><small>${t(l.cameFromThis ? 'record.ledTo' : 'record.cameFrom')} · ${esc(l.category)}</small></div><button class="text-link" onclick="showCase('${esc(l.caseId)}')">${t('action.open')}</button></div>`).join('');
+  const returnTo = titleMap[view] ? {view, q: $('#caseQ')?.value, cat: $('#caseCat')?.value} : casePage?.returnTo || {view: 'cases'};
+  if (!leaveForm()) return;
   if ($('#modal').open) closeDialog();
-  dialog('Case record · ' + esc(c.id), `${lines(rows)}<h3 class="record-title">${t('record.details')}</h3>${old ? `<p class="field-hint">${t('record.old')}</p>` : lines(extra) + `<p class="field-hint">${t('field.legalSections')}: ${t('hint.legal')}</p>`}
-    ${r.type === 'DA' && r.details ? calculation(r.details) : ''}${links ? `<h3 class="record-title">${t('record.links')}</h3>${links}` : ''}
-    ${c.canEdit ? `<div class="field" style="margin-top:14px"><label for="nextStage">Advance procedural stage</label><select class="input" id="nextStage">${meta.stages.map(x => `<option ${x === c.stage ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div>` : ''}`,
-    `${button(t('action.close'), 'closeDialog()')}${c.canRegisterLinked ? button(t('action.linked'), `closeDialog();openCreate({id:'${esc(c.caseId)}',no:'${esc(c.caseNo)}'})`) : ''}${c.canEdit ? button(t('action.edit'), `openEdit('${esc(c.caseId)}')`) + button('Update stage', `advanceCase('${esc(c.caseId)}')`, 'btn primary') : ''}`);
+  const mine = casePage = {id, returnTo};
+  setPage('case', 'cases/' + id);
+  $('#crumbName').textContent = t('case.title');
+  const back = button(t(returnTo.view === 'cases' ? 'case.back' : 'case.back.page', {page: titleMap[returnTo.view]}), 'leaveCase()');
+  $('#content').innerHTML = head(t('case.title'), '', back);
+  let c;
+  try { c = await api('/cases/' + encodeURIComponent(id)); } catch (e) {
+    if (casePage === mine) $('#content').innerHTML = head(t('case.title'), '', back) + `<div class="panel">${esc(e.message)}</div>`;
+    return;
+  }
+  if (casePage !== mine || view !== 'case') return;
+  const r = c.registration, item = (title, sub, label, action) => `<div class="settings-row"><div><b>${esc(title)}</b><small>${esc(sub)}</small></div><button class="text-link" onclick="${action}">${label}</button></div>`;
+  const part = (title, body) => `<div class="panel page-part"><h2>${title}</h2>${body}</div>`;
+  const rows = [[t('field.type'), c.category], [t('case.stage'), c.stage], [t('field.unit'), c.unit], [t('field.officerId'), c.officer], [t('field.priority'), c.priority], [t('case.status'), c.status], [t('field.summary'), c.description, true]];
+  const extra = [[t('field.source'), r.sourceName], [t('field.sourceDetails'), r.sourceDetails], [t('field.district'), r.districtName], [t('field.incidentDate'), r.incidentDate], [t('field.incidentPlace'), r.incidentPlace, true],
+    [t('field.accused'), r.accused.map(a => [a.name, a.designation, a.department].filter(Boolean).join(' · ')).join('\n'), true], [t('field.legalSections'), r.legalSections.map(s => s.label).join('\n'), true]];
+  const details = c.fields.map(f => [t('field.' + f.name), f.kind === 'OFFICER' ? r.details?.enquiryOfficerName : f.kind === 'CONFIDENTIALITY' ? r.details?.confidentialityName : shown(f.kind, r.details?.[f.name]), f.kind === 'LONG_TEXT']);
+  const actions = back + (c.canRegisterLinked ? button(t('action.linked'), `openCreate({id:'${esc(c.caseId)}',no:'${esc(c.caseNo)}'})`) : '') + (c.canEdit ? button(t('action.edit'), `openEdit('${esc(c.caseId)}')`, 'btn primary') : '');
+  $('#content').innerHTML = head(t('case.title') + ' ' + esc(c.caseNo), t('case.sub'), actions) + `<div class="panel">${lines(rows)}</div>`
+    + part(t('field.complaint'), c.complaints.map(x => item(x.complaintNo, x.receiptNo, t('complaint.open'), `openComplaint('${esc(x.id)}','${esc(c.caseId)}')`)).join('') || `<p class="field-hint">${t('record.none')}</p>`)
+    + (r.recorded ? part(t('record.details'), lines(extra) + `<p class="field-hint">${t('field.legalSections')}: ${t('hint.legal')}</p>`) + part(t('step.details'), lines(details) + (r.type === 'DA' && r.details ? calculation(r.details) : ''))
+      : part(t('record.details'), `<p class="field-hint">${t('record.old')}</p>`))
+    + (c.linkedCases.length ? part(t('record.links'), c.linkedCases.map(l => item(l.caseNo, t(l.cameFromThis ? 'record.ledTo' : 'record.cameFrom') + ' · ' + l.category, t('action.open'), `showCase('${esc(l.caseId)}')`)).join('')) : '')
+    + (c.canEdit ? part(t('case.stage.change'), `<div class="search-row"><select class="input" id="nextStage" aria-label="${t('case.stage')}">${meta.stages.map(x => `<option ${x === c.stage ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>${button(t('case.stage.save'), `advanceCase('${esc(c.caseId)}')`)}</div>`) : '');
+}
+
+/** Back to the page the case was opened from. The case register keeps its search. */
+function leaveCase() {
+  cache.caseFilter = casePage.returnTo;
+  setView(casePage.returnTo.view);
 }
 
 /* ---------- Administrator: legal sections. Audit: old and new values ---------- */

@@ -146,7 +146,7 @@ class AccessControlTest extends ApiTest {
     @Test
     void theAdministratorsAuditViewNamesNoCase() throws Exception {
         String id = caseId("DEMO-012");
-        signedInAs("demo.io3").send("PATCH", "/api/cases/" + id, "{\"priority\":\"High\"}");
+        signedInAs("demo.io3").send("PATCH", "/api/cases/" + id, "{\"priority\":\"high\"}");
         signedInAs("demo.dg").post("/api/ai/search", "{\"question\":\"notes\"}");
         assertThat(signedInAs("demo.dg").get("/api/audit").body()).contains("DEMO-012");
         String admin = signedInAs(ADMIN).get("/api/audit").body();
@@ -156,7 +156,7 @@ class AccessControlTest extends ApiTest {
 
     @Test
     void auditEntriesCannotBeChangedOrRemoved() {
-        for (String table : List.of("audit.events", "iam.auth_events"))
+        for (String table : List.of("audit.events", "iam.auth_events", "docs.document_access_events"))
             for (String sql : List.of("update " + table + " set occurred_at = now()", "delete from " + table, "truncate " + table))
                 assertThatThrownBy(() -> jdbc.update(sql)).as(sql).isInstanceOf(DataAccessException.class).hasStackTraceContaining("cannot be changed or removed");
     }

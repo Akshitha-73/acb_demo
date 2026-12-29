@@ -1,5 +1,6 @@
 package in.ac.ap.acms.registration;
 
+import in.ac.ap.acms.Problem;
 import in.ac.ap.acms.access.AuditLog;
 import in.ac.ap.acms.access.CaseAccess;
 import in.ac.ap.acms.registration.CaseForm.Field;
@@ -10,7 +11,6 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
 
 import java.sql.Types;
@@ -107,7 +107,7 @@ public class RegistrationService {
     @Transactional
     public void discardDraft(UUID userId, UUID draftId) {
         Map<String, Object> draft = ownDraft(userId, draftId);
-        if (draft.get("submitted_case_id") != null) throw new ResponseStatusException(HttpStatus.CONFLICT, "This draft was already submitted");
+        if (draft.get("submitted_case_id") != null) throw new Problem(HttpStatus.CONFLICT, "draft_submitted", "This draft was already submitted");
         jdbc.update("update casework.registration_drafts set discarded_at = now() where draft_id = :id", Map.of("id", draftId));
         audit.record(userId, "discard", "registration_draft", draftId, null, read(draft), null, "Draft discarded");
     }
@@ -118,14 +118,14 @@ public class RegistrationService {
                 select draft_id, case_type, data::text as data, origin_case_id, version, submitted_case_id from casework.registration_drafts
                 where draft_id = :id and created_by = :user and discarded_at is null for update
                 """, Map.of("id", draftId, "user", userId));
-        if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Draft not found");
+        if (rows.isEmpty()) throw new Problem(HttpStatus.NOT_FOUND, "draft_not_found", "Draft not found");
         return rows.getFirst();
     }
 
     private static void requireOpen(Map<String, Object> draft, int version) {
-        if (draft.get("submitted_case_id") != null) throw new ResponseStatusException(HttpStatus.CONFLICT, "This draft was already submitted");
+        if (draft.get("submitted_case_id") != null) throw new Problem(HttpStatus.CONFLICT, "draft_submitted", "This draft was already submitted");
         if ((Integer) draft.get("version") != version)
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "This draft was changed in another window. Open it again from the case register.");
+            throw new Problem(HttpStatus.CONFLICT, "draft_changed", "This draft was changed in another window. Open it again from the case register.");
     }
 
     private Map<String, Object> draftForBrowser(Map<String, Object> draft) {
@@ -142,7 +142,7 @@ public class RegistrationService {
 
     /** Everything the review step shows. With a caseId, checks an edit of that case instead of a new registration. */
     public Map<String, Object> check(UUID userId, Map<String, Object> data, UUID originCaseId, UUID caseId) {
-        if (caseId != null) requireEditor(userId, caseId);
+        if (caseId != null) access.requireEditor(userId, caseId);
         else requireRegistrar(userId);
         if (originCaseId != null) requireOrigin(userId, originCaseId);
         FormReader form = new FormReader(caseId == null ? formOf(data) : formOfCase(caseId), data, caseId == null, originCaseId != null, clock);
@@ -174,7 +174,7 @@ public class RegistrationService {
             if (field.kind() == Kind.OFFICER) officer(userId, form, "details." + field.name(), (UUID) value, caseId, oldDetails.get(field.name()));
             if (field.kind() == Kind.CONFIDENTIALITY) lookup(form, "details." + field.name(), (String) value, "confidentiality", oldDetails.get(field.name()));
         });
-        if (form.complaint.id() != null && !exists(VISIBLE_COMPLAINTS + "select 1 from visible_complaints where complaint_id = :id", Map.of("userId", userId, "id", form.complaint.id())))
+        if (form.complaint.id() != null && !exists(ComplaintService.VISIBLE_COMPLAINTS + "select 1 from visible_complaints where complaint_id = :id", Map.of("userId", userId, "id", form.complaint.id())))
             form.errors.put("complaint.id", "complaint_not_found");
     }
 
@@ -229,30 +229,10 @@ public class RegistrationService {
 
     // ---------- Complaints ----------
 
-    /**
-     * Complaints received in the user's unit or area, sent in by them, or linked to a case they can open.
-     * A complaint behind a Discreet Enquiry they cannot open is left out completely.
-     */
-    private static final String VISIBLE_COMPLAINTS = CaseAccess.WITH_VISIBLE_CASES + """
-            , hidden_discreet as (
-                select c.case_id from casework.cases c join ref.case_types t using (case_type_id)
-                where t.code = 'DISCREET_ENQUIRY' and c.case_id not in (select case_id from visible_cases)
-            ), visible_complaints as (
-                select m.* from casework.complaints m
-                where exists (select 1 from reader_roles)
-                  and not exists (select 1 from casework.case_complaints l join hidden_discreet h using (case_id) where l.complaint_id = m.complaint_id)
-                  and (m.submitted_by = :userId
-                    or exists (select 1 from reader_roles where code in ('DG', 'ADG'))
-                    or exists (select 1 from casework.receipts r where r.complaint_id = m.complaint_id
-                               and (r.receiving_unit_id in (select unit_id from granted_units) or r.receiving_unit_id = (select home_unit_id from iam.users where user_id = :userId)))
-                    or exists (select 1 from casework.case_complaints l join visible_cases v using (case_id) where l.complaint_id = m.complaint_id))
-            )
-            """;
-
     public List<Map<String, Object>> findComplaints(UUID userId, String query) {
         requireRegistrar(userId);
         String like = "%" + query.strip().replaceAll("([\\\\%_])", "\\\\$1") + "%";
-        return jdbc.queryForList(VISIBLE_COMPLAINTS + """
+        return jdbc.queryForList(ComplaintService.VISIBLE_COMPLAINTS + """
                 select m.complaint_id::text id, m.complaint_no "complaintNo", coalesce(r.receipt_no, '') "receiptNo", coalesce(m.source_reference, '') reference,
                        (m.received_at at time zone 'Asia/Kolkata')::date::text "receivedOn", left(coalesce(m.summary, m.allegation, ''), 200) summary,
                        exists (select 1 from casework.case_complaints l where l.complaint_id = m.complaint_id) linked
@@ -317,11 +297,11 @@ public class RegistrationService {
 
     @Transactional
     public void update(UUID userId, UUID caseId, String version, Map<String, Object> data, boolean acknowledged) {
-        requireEditor(userId, caseId);
+        access.requireEditor(userId, caseId);
         jdbc.queryForList("select 1 from casework.cases where case_id = :id for update", Map.of("id", caseId));
         Map<String, Object> before = snapshot(caseId);
         if (!Objects.equals(version, before.get("version")))
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Someone else changed this case. Open it again to see the latest details.");
+            throw new Problem(HttpStatus.CONFLICT, "case_changed", "Someone else changed this case. Open it again to see the latest details.");
         FormReader form = new FormReader(formOfCase(caseId), data, false, false, clock);
         checkChoices(userId, form, caseId);
         stopIfNotReady(userId, form, caseId, acknowledged);
@@ -336,20 +316,57 @@ public class RegistrationService {
         audit.record(userId, "update", "case", caseId, caseId, before, after, "Case details updated");
     }
 
-    /** Ends the current assignment and starts a new one. Access moves with it immediately. */
+    /**
+     * Changes single fields (PATCH /api/cases/{id}) by the form's own rules. The stage and status are left to WorkflowService.
+     * Unlike the form it does not ask for the other required fields, because cases from before the form do not have them.
+     */
     @Transactional
-    public void reassign(UUID userId, UUID caseId, UUID officerId) {
+    public void change(UUID userId, UUID caseId, Map<String, Object> data) {
+        access.requireEditor(userId, caseId);
+        if (data.containsKey("status") || data.containsKey("stage"))
+            throw new Problem(HttpStatus.BAD_REQUEST, "use_workflow", "The stage and status can only be changed through the workflow");
+        for (String key : data.keySet())
+            if (!Set.of("priority", "description", "officer").contains(key)) throw new Problem(HttpStatus.BAD_REQUEST, "field_not_editable", "This field cannot be changed here: " + key, Map.of("field", key));
+        jdbc.queryForList("select 1 from casework.cases where case_id = :id for update", Map.of("id", caseId));
+        Map<String, Object> before = snapshot(caseId);
+
+        FieldReader form = new FieldReader(clock);
+        String priority = data.containsKey("priority") ? form.priority("priority", data.get("priority"), true) : (String) before.get("priority");
+        String summary = data.containsKey("description") ? form.text("description", data.get("description"), true, FieldReader.LONG_TEXT) : (String) before.get("summary");
+        String officerId = (String) before.get("officerId");
+        if (data.containsKey("officer")) {
+            String name = form.text("officer", data.get("officer"), true, 200);
+            if (name != null && !name.equals(before.get("officerName"))) {
+                // Two officers can have the same name. Then only the form, which uses their IDs, can choose between them.
+                List<String> found = jdbc.queryForList("select o.user_id::text from " + OFFICERS + " o where o.display_name = :name", Map.of("name", name), String.class);
+                if (found.size() == 1) officerId = found.getFirst();
+                else form.errors.put("officer", "officer_not_allowed");
+            }
+        }
+        if (!form.errors.isEmpty()) throw InvalidForm.wrong(form.errors);
+
+        jdbc.update("update casework.cases set summary = :summary, priority = :priority, updated_at = clock_timestamp(), updated_by = :user where case_id = :id",
+                new MapSqlParameterSource("summary", summary).addValue("priority", priority).addValue("user", userId).addValue("id", caseId));
+        if (!Objects.equals(officerId, before.get("officerId"))) reassign(userId, caseId, UUID.fromString(officerId));
+        Map<String, Object> after = snapshot(caseId);
+        before.remove("version");
+        after.remove("version");
+        audit.record(userId, "update", "case", caseId, caseId, before, after, "Case details updated");
+    }
+
+    /** Ends the current assignment and starts a new one. Access moves with it immediately. */
+    private void reassign(UUID userId, UUID caseId, UUID officerId) {
         UUID unit = jdbc.queryForList("select primary_unit_id from casework.cases where case_id = :id", Map.of("id", caseId), UUID.class).getFirst();
         jdbc.update("update casework.case_assignments set effective_to = now(), status = 'reassigned' where case_id = :id and effective_to is null and status = 'active'", Map.of("id", caseId));
         assign(userId, caseId, unit, officerId, "Reassigned");
     }
 
     private void stopIfNotReady(UUID userId, FormReader form, UUID caseId, boolean acknowledged) {
-        if (!form.errors.isEmpty()) throw new InvalidForm(422, Map.of("message", "Some details need attention", "errors", form.errors));
+        if (!form.errors.isEmpty()) throw InvalidForm.wrong(form.errors);
         Map<String, Object> duplicates = duplicates(userId, form, caseId);
         boolean warn = !form.warnings().isEmpty() || (Boolean) duplicates.get("inOtherUnits") || !((List<?>) duplicates.get("cases")).isEmpty();
         if (warn && !acknowledged)
-            throw new InvalidForm(409, Map.of("message", "Please check the warnings first", "needsConfirmation", true, "warnings", form.warnings(), "duplicates", duplicates));
+            throw new InvalidForm(409, Map.of("code", "check_warnings", "message", "Please check the warnings first", "needsConfirmation", true, "warnings", form.warnings(), "duplicates", duplicates));
     }
 
     private Map<String, Object> submitted(UUID userId, UUID caseId) {
@@ -439,7 +456,7 @@ public class RegistrationService {
 
     /** The registration part of a case the user can open, in the shape the form uses, plus names for display. */
     public Map<String, Object> view(UUID userId, UUID caseId) {
-        if (!access.canReadCase(userId, caseId)) throw notFound();
+        access.requireReader(userId, caseId);
         Map<String, Object> result = new LinkedHashMap<>();
         CaseForm form = CaseForm.of(typeCode(caseId)).orElse(null);
         result.put("registration", snapshot(caseId));
@@ -447,9 +464,9 @@ public class RegistrationService {
         result.put("canEdit", form != null && access.canEditCase(userId, caseId));
         result.put("canRegisterLinked", form != null && form.canLeadToCase() && access.registrationUnit(userId).isPresent());
         Map<String, Object> params = Map.of("userId", userId, "id", caseId);
-        result.put("complaints", jdbc.queryForList(VISIBLE_COMPLAINTS + """
-                select m.complaint_no "complaintNo", coalesce(string_agg(r.receipt_no, ', '), '') "receiptNo" from casework.case_complaints l join visible_complaints m using (complaint_id)
-                left join casework.receipts r using (complaint_id) where l.case_id = :id group by m.complaint_no order by m.complaint_no
+        result.put("complaints", jdbc.queryForList(ComplaintService.VISIBLE_COMPLAINTS + """
+                select m.complaint_id::text id, m.complaint_no "complaintNo", coalesce(string_agg(r.receipt_no, ', '), '') "receiptNo" from casework.case_complaints l join visible_complaints m using (complaint_id)
+                left join casework.receipts r using (complaint_id) where l.case_id = :id group by m.complaint_id, m.complaint_no order by m.complaint_no
                 """, params));
         result.put("linkedCases", jdbc.queryForList(CaseAccess.WITH_VISIBLE_CASES + """
                 select c.case_id::text "caseId", c.case_no "caseNo", t.name category, l.from_case_id = :id "cameFromThis"
@@ -498,22 +515,13 @@ public class RegistrationService {
     // ---------- Helpers ----------
 
     private UUID requireRegistrar(UUID userId) {
-        return access.registrationUnit(userId).orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Your rank cannot register cases"));
-    }
-
-    private void requireEditor(UUID userId, UUID caseId) {
-        if (!access.canReadCase(userId, caseId)) throw notFound();
-        if (!access.canEditCase(userId, caseId)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can view this case but not change it");
+        return access.registrationUnit(userId).orElseThrow(() -> new Problem(HttpStatus.FORBIDDEN, "cannot_register", "Your rank cannot register cases"));
     }
 
     private void requireOrigin(UUID userId, UUID caseId) {
-        if (!access.canReadCase(userId, caseId)) throw notFound();
+        access.requireReader(userId, caseId);
         if (!CaseForm.of(typeCode(caseId)).map(CaseForm::canLeadToCase).orElse(false))
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only an enquiry or a surprise check can lead to a new case");
-    }
-
-    private static ResponseStatusException notFound() {
-        return new ResponseStatusException(HttpStatus.NOT_FOUND, "Case not found");
+            throw new Problem(HttpStatus.BAD_REQUEST, "cannot_lead_to_case", "Only an enquiry or a surprise check can lead to a new case");
     }
 
     private String typeCode(UUID caseId) {
@@ -521,14 +529,14 @@ public class RegistrationService {
     }
 
     private CaseForm formOfCase(UUID caseId) {
-        return CaseForm.of(typeCode(caseId)).orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "This case type has no form"));
+        return CaseForm.of(typeCode(caseId)).orElseThrow(() -> new Problem(HttpStatus.BAD_REQUEST, "no_form", "This case type has no form"));
     }
 
     private static CaseForm formOf(Map<String, Object> data) {
-        return CaseForm.of(data == null ? null : data.get("type")).orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose a case type"));
+        return CaseForm.of(data == null ? null : data.get("type")).orElseThrow(() -> new Problem(HttpStatus.BAD_REQUEST, "choose_type", "Choose a case type"));
     }
 
-    private static String title(String text) {
+    static String title(String text) {
         String line = text.replaceAll("\\s+", " ");
         return line.length() <= 120 ? line : line.substring(0, 119) + "…";
     }
@@ -540,7 +548,7 @@ public class RegistrationService {
     private String write(Map<String, Object> data) {
         // PostgreSQL cannot store a zero character in JSON.
         String text = json.writeValueAsString(data).replace("\\u0000", "");
-        if (text.length() > MAX_DRAFT) throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE, "The form is too large");
+        if (text.length() > MAX_DRAFT) throw new Problem(HttpStatus.CONTENT_TOO_LARGE, "form_too_large", "The form is too large");
         return text;
     }
 

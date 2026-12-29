@@ -16,6 +16,8 @@ The two demo-user routes work only when the passwordless picker is on. Otherwise
 
 A Discreet Enquiry counts as a case the user can open only for DG, ADG, the assigned officer and that officer's supervisor.
 
+A complaint linked to a case follows that case. An unlinked one is open to DG, ADG, the person who entered it, and the receiving unit or area. The person who entered it and registering officers of the receiving unit can correct it.
+
 ## Before sign-in
 
 | Route | DG | ADG | IG | DIG | SP | ADDITIONAL_SP | DSP | INSPECTOR | SUB_INSPECTOR | ADMINISTRATOR | Signed out |
@@ -43,6 +45,7 @@ A Discreet Enquiry counts as a case the user can open only for DG, ADG, the assi
 | `GET /api/dashboard` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `GET /api/cases` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `GET /api/cases/{caseId}` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `GET /api/complaints/{id}` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `GET /api/workflow` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `GET /api/reports` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/reports/run` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
@@ -61,6 +64,7 @@ A Discreet Enquiry counts as a case the user can open only for DG, ADG, the assi
 | `PATCH /api/cases/{caseId}` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
 | `POST /api/cases/{caseId}/stage` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
 | `PUT /api/cases/{caseId}/registration` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
+| `PUT /api/complaints/{id}` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
 
 ## Registering a case
 
