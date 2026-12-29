@@ -174,6 +174,7 @@ public class DraftService {
                 Map<String, Object> row = summary(d);
                 row.put("canEdit", mayEdit(userId, d));
                 row.put("canDecide", d.status().equals("in_review") && isReviewer(userId, d));
+                row.put("canConfirm", awaitsSignatory(userId, d));
                 items.add(row);
             } catch (Problem e) {
                 // Somebody else's draft: it is not listed.
@@ -556,6 +557,11 @@ public class DraftService {
         Map<String, Object> now = records.read(d.caseId()).seen();
         jdbc.update("update docs.drafts set case_seen = cast(:seen as jsonb) where draft_id = :id", Map.of("id", draftId, "seen", json.writeValueAsString(now)));
         audit.record(userId, "draft_case_seen", "document_draft", draftId, d.caseId(), d.seen(), now, "The writer has read what changed in the case");
+    }
+
+    /** The signatory neither wrote this document nor decides about it, and has not agreed yet. */
+    boolean awaitsSignatory(UUID userId, Draft d) {
+        return d.status().equals("in_review") && userId.equals(d.signatory()) && !d.signatoryConfirmed() && !userId.equals(d.author()) && !isReviewer(userId, d);
     }
 
     /** signature: name and rank, or null as long as the signatory has not agreed. */

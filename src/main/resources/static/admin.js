@@ -6,23 +6,33 @@ async function adminOverview() {
   const [users, index] = await Promise.all([api('/admin/users'), api('/admin/search-index')]);
   const active = users.filter(u => u.status === 'Active');
   $('#caseCount').textContent = '';
-  $('#content').innerHTML = head('Good morning, ' + esc(me.displayName) + '.', t('admin.overview.sub'), button(t('admin.manage'), 'setView("admin")', 'btn primary'))
-    + `<div class="stats">${stat(t('admin.users'), users.length, t('admin.users.active', {n: active.length}), '⚙')}
-      ${stat(t('admin.noSupervisor'), active.filter(u => u.rank > 1 && !u.supervisorId).length, t('admin.noSupervisor.sub'), '↗')}
-      ${stat(t('admin.indexed'), `${index.indexedDocuments} / ${index.documents}`, t('admin.indexed.sub'), '▧')}
-      ${stat(t('admin.passages'), index.passages, t('admin.passages.sub', {when: index.lastIndexedAt ? new Date(index.lastIndexedAt).toLocaleString('en-IN') : t('admin.never')}), '✳')}</div>`;
+  $('#content').innerHTML = head(hello(), t('admin.overview.sub'), button(t('admin.manage'), 'setView("users")', 'btn primary'))
+    + `<div class="stats">${stat(t('admin.users'), users.length, t('admin.users.active', {n: active.length}), 'users')}
+      ${stat(t('admin.noSupervisor'), active.filter(u => u.rank > 1 && !u.supervisorId).length, t('admin.noSupervisor.sub'), 'alert')}
+      ${stat(t('admin.indexed'), `${index.indexedDocuments} / ${index.documents}`, t('admin.indexed.sub'), 'doc')}
+      ${stat(t('admin.passages'), index.passages, t('admin.passages.sub', {when: index.lastIndexedAt ? new Date(index.lastIndexedAt).toLocaleString('en-IN') : t('admin.never')}), 'search')}</div>`;
 }
 
-async function admin() {
-  const manage = can('user:read');
-  const [users, entries, sections, limits] = await Promise.all([manage ? api('/admin/users') : [], api('/audit' + (auditKind ? '?kind=' + auditKind : '')), legalSectionsPanel(), can('configuration:read') ? api('/time-limits') : []]);
-  cache.users = users;
-  cache.audit = entries;
-  $('#content').innerHTML = head(t('admin.title'), t('admin.sub')) + (manage ? usersPanel() + indexPanel() : '') + sections + (limits.length ? limitsPanel(limits) : '') + auditPanel(entries);
-  if (manage) {
-    showUsers();
-    watchIndexing();
-  }
+/* Each part has its own place in the menu. */
+const drawAdmin = (page, part) => { $('#content').innerHTML = head(titleMap[page], t('admin.sub.' + page)) + part; };
+
+async function auditLog() {
+  cache.audit = await api('/audit' + (auditKind ? '?kind=' + auditKind : ''));
+  drawAdmin('admin', auditPanel(cache.audit));
+}
+
+async function usersPage() {
+  cache.users = await api('/admin/users');
+  drawAdmin('users', usersPanel());
+  showUsers();
+}
+
+const limitsPage = async () => drawAdmin('limits', limitsPanel(await api('/time-limits')));
+const sectionsPage = async () => drawAdmin('sections', await legalSectionsPanel());
+
+async function indexPage() {
+  drawAdmin('index', indexPanel());
+  watchIndexing();
 }
 
 /* ---------- Users ---------- */

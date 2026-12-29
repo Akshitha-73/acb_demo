@@ -94,7 +94,7 @@ public class DraftSigning {
     }
 
     private boolean mustConfirm(UUID userId, Draft d) {
-        return d.status().equals("in_review") && userId.equals(d.signatory()) && !d.signatoryConfirmed() && !userId.equals(d.author()) && !drafts.isReviewer(userId, d) && isChosen(d);
+        return drafts.awaitsSignatory(userId, d) && isChosen(d);
     }
 
     @Transactional

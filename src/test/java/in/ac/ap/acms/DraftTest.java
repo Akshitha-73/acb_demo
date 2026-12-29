@@ -434,6 +434,7 @@ class DraftTest extends RegistrationForms {
         assertThat(wordText(IO, draft)).contains("Signatory: not confirmed yet").doesNotContain(name(DG));
         assertThat(sendForReview(IO, draft).statusCode()).isEqualTo(204);
         assertThat(bell(DG, id)).contains("DOCUMENT_SIGN");
+        assertThat((List<Boolean>) json(send(DG, "GET", "/drafts"), "$.items[?(@.id=='" + draft + "')].canConfirm")).as("listed as waiting for this person").containsExactly(true);
         assertThat(decide(DSP, draft, "approve", "").body()).contains("signatory_not_confirmed");
         assertThat(status(draft)).isEqualTo("in_review");
         for (String other : List.of(IO, DSP)) assertThat(confirm(other, draft).body()).as(other).contains("not_the_signatory");

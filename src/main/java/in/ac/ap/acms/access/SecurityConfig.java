@@ -21,7 +21,7 @@ import java.util.UUID;
 /** Nothing opens without signing in, except what is listed here. RouteRules then checks the rank for each route. */
 @Configuration
 public class SecurityConfig implements WebMvcConfigurer {
-    private static final String[] OPEN = {"/login", "/login.js", "/login.css", "/api/health", "/api/auth/me", "/api/auth/demo-users", "/api/auth/demo-login"};
+    private static final String[] OPEN = {"/login", "/login.js", "/login.css", "/theme.css", "/fonts/*.woff2", "/api/health", "/api/auth/me", "/api/auth/demo-users", "/api/auth/demo-login"};
 
     @Override
     public void addViewControllers(ViewControllerRegistry pages) {

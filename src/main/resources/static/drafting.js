@@ -18,7 +18,7 @@ const PAPER_PILL = {draft: '', in_review: 'warn', returned: 'red', approved: 'bl
 /* ---------- The menu page ---------- */
 
 async function creation() {
-  const d = await api('/drafts'), waiting = d.items.filter(i => i.canDecide), rest = d.items.filter(i => !i.canDecide);
+  const d = await api('/drafts'), forMe = i => i.canDecide || i.canConfirm, waiting = d.items.filter(forMe), rest = d.items.filter(i => !forMe(i));
   const row = i => `<li><div class="work-main"><b>${esc(i.title)}</b> <span class="pill ${PAPER_PILL[i.status]}">${t('paper.status.' + i.status)}</span><br><small>${[i.caseNo, t('paper.type.' + i.type), i.documentNo, i.author, i.updatedAt].filter(Boolean).map(esc).join(' · ')}</small></div>
     <div class="work-actions">${button(t('action.open'), `openPaper('${esc(i.id)}')`)}</div></li>`;
   const list = (title, items) => `<div class="panel page-part work"><h2>${t(title)} (${items.length})</h2>${items.length ? `<ul class="work-list">${items.map(row).join('')}</ul>` : `<p class="field-hint">${t('creation.none')}</p>`}</div>`;
@@ -60,7 +60,7 @@ async function choosePaperType(type) {
   try { o = await api(`/cases/${n.caseId}/draft-options?type=${type}`); } catch (e) { return box.innerHTML = `<p class="reg-note bad" role="alert">${esc(e.message)}</p>`; }
   if (n !== cache.newPaper || n.type !== type || !box.isConnected) return;
   const missing = o.checklist.filter(x => !x.present).length;
-  const line = x => `<li class="${x.present ? 'ok' : ''}"><i aria-hidden="true">${x.present ? '✓' : '!'}</i><div><b>${paperCaseField(x.code)}</b><small>${t(x.present ? 'paper.available' : 'paper.missing')}</small></div>${!x.present && o.canEditCase ? `<button type="button" class="text-link" onclick="fixPaperDetail('${x.link}')">${t('paper.fix.' + x.link)}</button>` : ''}</li>`;
+  const line = x => `<li class="${x.present ? 'ok' : ''}"><i aria-hidden="true">${x.present ? icon('check') : '!'}</i><div><b>${paperCaseField(x.code)}</b><small>${t(x.present ? 'paper.available' : 'paper.missing')}</small></div>${!x.present && o.canEditCase ? `<button type="button" class="text-link" onclick="fixPaperDetail('${x.link}')">${t('paper.fix.' + x.link)}</button>` : ''}</li>`;
   const pick = (kind, x, title, sub, off) => `<label class="tick ${off ? 'off-choice' : ''}"><input type="checkbox" ${off ? 'disabled' : n[kind].has(x.id) ? 'checked' : ''} onchange="pickPaperSource('${kind}','${esc(x.id)}',this.checked)"><span>${esc(title)}<small>${esc(sub)}</small></span></label>`;
   const none = `<p class="field-hint">${t('record.none')}</p>`;
   box.innerHTML = `<fieldset><legend>${t('paper.checklist')}</legend><p class="field-hint">${missing ? t('paper.checklist.missing', {n: missing}) : t('paper.checklist.complete')}</p><ul class="checklist paper-checklist">${o.checklist.map(line).join('')}</ul></fieldset>
@@ -141,7 +141,7 @@ function drawPaper() {
   const word = (name, fn) => `<button type="button" class="tool" onclick="${fn}">${t(name)}</button>`;
   $('#content').innerHTML = head(edit ? `<input class="paper-title" id="paperName" maxlength="150" aria-label="${t('paper.title')}" value="${esc(p.title)}">` : esc(p.title), `${t('paper.type.' + p.type)} · ${esc(p.caseNo)}${p.documentNo ? ' · ' + esc(p.documentNo) : ''}`, actions) + paperState()
     + `<div class="paper-page"><section class="panel paper-sheet">${edit ? `<div class="paper-tools" role="toolbar" aria-label="${t('paper.tools')}">
-        ${tool('↶', 'paper.undo', 'undoPaper()')}${tool('↷', 'paper.redo', 'redoPaper()')}<i></i>${tool('<b>B</b>', 'paper.bold', "document.execCommand('bold');paperTyped()")}${word('paper.heading', "paperBlockType('heading')")}${word('paper.text', "paperBlockType('paragraph')")}${word('paper.list', "paperBlockType('list')")}${word('paper.table', 'paperTable()')}
+        ${tool(icon('undo'), 'paper.undo', 'undoPaper()')}${tool(icon('redo'), 'paper.redo', 'redoPaper()')}<i></i>${tool('<b>B</b>', 'paper.bold', "document.execCommand('bold');paperTyped()")}${word('paper.heading', "paperBlockType('heading')")}${word('paper.text', "paperBlockType('paragraph')")}${word('paper.list', "paperBlockType('list')")}${word('paper.table', 'paperTable()')}
         <span id="tableTools" hidden>${word('paper.row.add', "changePaperTable('row',1)")}${word('paper.row.remove', "changePaperTable('row',-1)")}${word('paper.column.add', "changePaperTable('column',1)")}${word('paper.column.remove', "changePaperTable('column',-1)")}</span>
         <i></i>${word('paper.rewrite', "changePaperText('rewrite')")}${word('paper.shorten', "changePaperText('shorten')")}${word('paper.expand', "changePaperText('expand')")}</div>` : ''}
       <div id="paper" class="paper-text" ${edit ? `contenteditable="true" role="textbox" aria-multiline="true" spellcheck="true" aria-label="${t('paper.one')}"` : ''}></div>${paperSign()}</section>

@@ -46,7 +46,7 @@ the same documents: `docs/ai-search-unseen-questions.md`.
 - **Rule cards:** the sample cards on Investigation workflow are hidden, because nothing ran from them. The rows are still in
   `ai.workflow_rules`. Bring the cards back when rules run and an administrator can change them. Reminders and escalation do run, but from
   code: see "Reminders and escalation" in `docs/decisions.md`.
-- **AI agents & workflows** still shows a sample table, "AI-assisted workflow configuration", with two rules marked "Active". Nothing runs from it either.
+- **AI agents & workflows** is no longer in the menu. It showed a sample table with two rules marked "Active", and nothing ran from it.
 
 ## Documents written in the app (4.1.9, item 1)
 
@@ -56,5 +56,19 @@ Not built. Each needs a decision of the ACB first.
 - **Digital signatures:** an approved document has a number and a fingerprint, no signature.
 - **Voice typing**
 - **Sending by email**
-- **Templates:** Part 2 of this work.
+- **Templates:** Part 2 of this work. The administrator's menu will get "Default templates" with it.
 - **Official formats** for each document type.
+
+## Hidden from the menu until they are built
+
+| Hidden page | RFP module | What is missing |
+|---|---|---|
+| Reports | 7 Unique and periodical reporting (also 3 and 9) | A query for each report, and a file to download. There is no screen |
+| AI agents & rules | 4.1.9, AI workflow setup | Rules that really run, and a page where an administrator changes them |
+| Data migration | 8 Data migration | Upload, mapping, checks and import of real old data. The page showed a sample |
+| Training & handover | 13 Training and support (also 14 Deliverables) | The training plan, manuals and handover papers |
+
+The old sample pages are still in `static/app.js`, without a way to open them.
+
+Also left out: the language switch (module 11), because there are no translations, and "Default templates" for the administrator (4.1.9), which do
+not exist yet.
