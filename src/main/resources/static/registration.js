@@ -458,8 +458,7 @@ async function showCase(id) {
     + part(t('field.complaint'), c.complaints.map(x => item(x.complaintNo, x.receiptNo, t('complaint.open'), `openComplaint('${esc(x.id)}','${esc(c.caseId)}')`)).join('') || `<p class="field-hint">${t('record.none')}</p>`)
     + (r.recorded ? part(t('record.details'), lines(extra) + `<p class="field-hint">${t('field.legalSections')}: ${t('hint.legal')}</p>`) + part(t('step.details'), lines(details) + (r.type === 'DA' && r.details ? calculation(r.details) : ''))
       : part(t('record.details'), `<p class="field-hint">${t('record.old')}</p>`))
-    + (c.linkedCases.length ? part(t('record.links'), c.linkedCases.map(l => item(l.caseNo, t(l.cameFromThis ? 'record.ledTo' : 'record.cameFrom') + ' · ' + l.category, t('action.open'), `showCase('${esc(l.caseId)}')`)).join('')) : '')
-    + (c.canEdit ? part(t('case.stage.change'), `<div class="search-row"><select class="input" id="nextStage" aria-label="${t('case.stage')}">${meta.stages.map(x => `<option ${x === c.stage ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>${button(t('case.stage.save'), `advanceCase('${esc(c.caseId)}')`)}</div>`) : '');
+    + (c.linkedCases.length ? part(t('record.links'), c.linkedCases.map(l => item(l.caseNo, t(l.cameFromThis ? 'record.ledTo' : 'record.cameFrom') + ' · ' + l.category, t('action.open'), `showCase('${esc(l.caseId)}')`)).join('')) : '');
 }
 
 /** Back to the page the case was opened from. The case register keeps its search. */

@@ -106,6 +106,11 @@ public class CaseAccess {
                 """, Map.of("userId", userId, "caseId", caseId), Boolean.class));
     }
 
+    /** DSP, Additional SP or SP. */
+    public boolean isSeniorOfficer(UUID userId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(WITH_VISIBLE_CASES + "select exists (select 1 from reader_roles where code in ('DSP', 'ADDITIONAL_SP', 'SP'))", Map.of("userId", userId), Boolean.class));
+    }
+
     /** A case they cannot see looks like a missing one. */
     public void requireReader(UUID userId, UUID caseId) {
         if (!canReadCase(userId, caseId)) throw new Problem(HttpStatus.NOT_FOUND, "case_not_found", "Case not found");

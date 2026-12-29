@@ -29,3 +29,17 @@ db/backup/
 *.7z
 *.tar
 *.gz
+
+# Evidence files and evidence backups
+/evidence/
+/evidence-files/
+*.evidence
+
+# Tender documents: the RFP and anything like it stays out of Git
+*.pdf
+*.docx
+*.doc
+*.xlsx
+*.xls
+*[Rr][Ff][Pp]*
+*[Tt]ender*

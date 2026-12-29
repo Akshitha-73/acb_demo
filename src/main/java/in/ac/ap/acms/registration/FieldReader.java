@@ -6,22 +6,22 @@ import java.time.*;
 import java.time.format.DateTimeParseException;
 import java.util.*;
 
-/** The rules for single fields, shared by case forms and complaint corrections. Each wrong field gets a problem code. The wording is in labels.js. */
-class FieldReader {
-    static final ZoneId INDIA = ZoneId.of("Asia/Kolkata");
+/** The rules for single fields, shared by every form. Each wrong field gets a problem code. The wording is in labels.js. */
+public class FieldReader {
+    public static final ZoneId INDIA = ZoneId.of("Asia/Kolkata");
     private static final LocalDate EARLIEST = LocalDate.of(1950, 1, 1);
     private static final BigDecimal MOST = new BigDecimal("9999999999999.99");
 
-    static final int LONG_TEXT = 4000;
+    public static final int LONG_TEXT = 4000;
 
-    final Map<String, String> errors = new LinkedHashMap<>();
+    public final Map<String, String> errors = new LinkedHashMap<>();
     final LocalDateTime now;
 
-    FieldReader(Clock clock) {
+    public FieldReader(Clock clock) {
         now = LocalDateTime.now(clock.withZone(INDIA));
     }
 
-    final String text(String at, Object value, boolean required, int max) {
+    public final String text(String at, Object value, boolean required, int max) {
         String text = value == null || value instanceof Map || value instanceof Collection ? "" : value.toString().replace("\u0000", "").strip();
         if (text.isEmpty()) {
             if (required) errors.put(at, "required");
@@ -31,14 +31,14 @@ class FieldReader {
         return text;
     }
 
-    final String priority(String at, Object value, boolean required) {
+    public final String priority(String at, Object value, boolean required) {
         String wanted = text(at, value, required, 20);
         String priority = wanted == null ? "normal" : wanted;
         if (!Set.of("low", "normal", "high", "urgent").contains(priority)) errors.put(at, "unknown_choice");
         return priority;
     }
 
-    final UUID id(String at, Object value, boolean required) {
+    public final UUID id(String at, Object value, boolean required) {
         String text = text(at, value, required, 100);
         if (text == null) return null;
         try {
@@ -49,7 +49,7 @@ class FieldReader {
         }
     }
 
-    final BigDecimal money(String at, Object value, boolean required) {
+    public final BigDecimal money(String at, Object value, boolean required) {
         String text = text(at, value, required, 100);
         if (text == null) return null;
         if (!text.matches("-?\\d{1,40}(\\.\\d{1,40})?")) {
@@ -64,7 +64,7 @@ class FieldReader {
         return null;
     }
 
-    final LocalDate date(String at, Object value, boolean required, boolean past) {
+    public final LocalDate date(String at, Object value, boolean required, boolean past) {
         String text = text(at, value, required, 100);
         if (text == null) return null;
         try {
@@ -76,7 +76,7 @@ class FieldReader {
         }
     }
 
-    final LocalDateTime dateTime(String at, Object value, boolean required, boolean past) {
+    public final LocalDateTime dateTime(String at, Object value, boolean required, boolean past) {
         String text = text(at, value, required, 100);
         if (text == null) return null;
         try {

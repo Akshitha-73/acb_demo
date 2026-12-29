@@ -67,10 +67,16 @@ class CaseUrlTest extends ApiTest {
     @Test
     void changesStageOfCaseWithSlashesInItsNumber() throws Exception {
         String id = jdbc.queryForObject("select c.case_id::text from casework.cases c join ref.lifecycle_stages s on s.stage_id=c.current_stage_id "
-                + "where c.case_no like 'ACB/2026/%' and s.name='Investigation' order by c.case_no limit 1", String.class);
-        HttpResponse<String> r = sendAsOfficer(id, "POST", "/api/cases/" + id + "/stage", "{\"stage\":\"Chargesheet Filing\"}");
-        assertThat(r.statusCode()).isEqualTo(200);
-        assertThat((String) JsonPath.read(r.body(), "$.stage")).isEqualTo("Chargesheet Filing");
+                + "where c.case_no like 'ACB/2026/%' and s.name='Court Filing' order by c.case_no limit 1", String.class);
+        String today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")).toString();
+        jdbc.update("delete from workflow.stages_not_used where stage_code='JUDGEMENT'");
+        try {
+            HttpResponse<String> r = sendAsOfficer(id, "POST", "/api/cases/" + id + "/stage", "{\"move\":\"forward\",\"from\":\"COURT_FILING\",\"date\":\"" + today + "\",\"note\":\"x\"}");
+            assertThat(r.statusCode()).as(r.body()).isEqualTo(200);
+            assertThat((String) JsonPath.read(r.body(), "$.stage")).isEqualTo("Judgement");
+        } finally {
+            jdbc.update("insert into workflow.stages_not_used values ('SURPRISE_CHECK','JUDGEMENT'),('DISCREET_ENQUIRY','JUDGEMENT'),('REGULAR_ENQUIRY','JUDGEMENT')");
+        }
     }
 
     @Test

@@ -131,12 +131,13 @@ public class AcmsController {
         return access.canReadCase(currentUser.requireId(), caseId) ? findCaseById(caseId) : row("caseId", id, "canOpen", false);
     }
 
+    /** One stage forward or back. */
     @PostMapping("/cases/{caseId}/stage")
     @Needs("case:update")
     @Transactional
     public Map<String, Object> advanceStage(@PathVariable("caseId") String id, @RequestBody Map<String, Object> body) {
         UUID caseId = caseId(id);
-        workflow.moveToStage(currentUser.requireId(), caseId, str(body.get("stage")));
+        workflow.move(currentUser.requireId(), caseId, body);
         return findCaseById(caseId);
     }
 

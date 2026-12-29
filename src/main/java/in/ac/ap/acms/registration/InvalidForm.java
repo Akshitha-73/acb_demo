@@ -13,7 +13,7 @@ public class InvalidForm extends RuntimeException {
         this.body = body;
     }
 
-    static InvalidForm wrong(Map<String, String> errors) {
+    public static InvalidForm wrong(Map<String, String> errors) {
         return new InvalidForm(422, Map.of("code", "details_need_attention", "message", "Some details need attention", "errors", errors));
     }
 }

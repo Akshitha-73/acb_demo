@@ -69,6 +69,11 @@ abstract class RegistrationForms extends ApiTest {
         return JsonPath.read(response.body(), "$.errors");
     }
 
+    /** What has to be in place before a case can move. */
+    String readyToMove(String caseId) {
+        return caseId;
+    }
+
     int count(String sql, Object... args) {
         return Objects.requireNonNull(jdbc.queryForObject(sql, Integer.class, args));
     }
