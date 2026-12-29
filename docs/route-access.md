@@ -16,6 +16,8 @@ The two demo-user routes work only when the passwordless picker is on. Otherwise
 
 A Discreet Enquiry counts as a case the user can open only for DG, ADG, the assigned officer and that officer's supervisor.
 
+An evidence item follows its case. Its holder, or DSP to SP, can send it, and only the receiver can confirm it.
+
 A complaint linked to a case follows that case. An unlinked one is open to DG, ADG, the person who entered it, and the receiving unit or area. The person who entered it and registering officers of the receiving unit can correct it.
 
 ## Before sign-in
@@ -51,6 +53,10 @@ A complaint linked to a case follows that case. An unlinked one is open to DG, A
 | `POST /api/reports/run` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `GET /api/documents` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `GET /api/documents/{id}` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `GET /api/evidence/{id}` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `GET /api/evidence/{id}/file` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `GET /api/evidence/{id}/preview` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/evidence/{id}/verify` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `GET /api/ai/search/filters` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/ai/search` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/ai/search/answer` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
@@ -63,6 +69,12 @@ A complaint linked to a case follows that case. An unlinked one is open to DG, A
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | `PATCH /api/cases/{caseId}` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
 | `POST /api/cases/{caseId}/stage` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
+| `POST /api/cases/{caseId}/assignment` | cases | cases | no | no | cases | cases | cases | no | no | no | no |
+| `POST /api/cases/{caseId}/evidence` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
+| `POST /api/evidence/{id}/transfers` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/evidence/{id}/transfers/{transferId}/confirm` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/evidence/{id}/transfers/{transferId}/cancel` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/evidence/{id}/withdraw` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
 | `PUT /api/cases/{caseId}/registration` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
 | `PUT /api/complaints/{id}` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
 

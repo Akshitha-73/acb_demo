@@ -129,6 +129,28 @@ final class Facts {
         return people.stream().filter(source.people::contains).count() + dates.stream().filter(source::hasDate).count() + numbers.stream().filter(source.numbers::contains).count();
     }
 
+    /**
+     * Whether each date in this sentence is the date of the event it describes. That event is the sentence of the document that shares the most
+     * words with it, and its date is its own or the last one before it, such as a "Date:" line.
+     */
+    boolean datesBelongTo(List<Facts> document) {
+        if (dates.isEmpty()) return true;
+        long best = document.stream().mapToLong(this::sharedWordsAndPeople).max().orElse(0);
+        List<Facts> allowed = new ArrayList<>();
+        Facts lastDated = null;
+        for (Facts sentence : document) {
+            if (!sentence.dates.isEmpty()) lastDated = sentence;
+            long shared = sharedWordsAndPeople(sentence);
+            if (shared == best && lastDated != null) allowed.add(lastDated);
+            if (shared * 2 >= best && shared > 0 && !sentence.dates.isEmpty()) allowed.add(sentence);
+        }
+        return dates.stream().allMatch(date -> allowed.stream().anyMatch(sentence -> sentence.hasDate(date)));
+    }
+
+    private long sharedWordsAndPeople(Facts source) {
+        return sharedWords(source) + people.stream().filter(source.people::contains).count();
+    }
+
     private boolean hasDate(Date date) {
         return dates.stream().anyMatch(d -> d.day() == date.day() && d.month() == date.month()
                 && (date.year() == null || date.year().equals(d.year()) || (d.year() == null && allNumbers.contains(date.year().toString()))));

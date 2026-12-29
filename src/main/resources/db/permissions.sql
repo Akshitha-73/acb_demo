@@ -17,10 +17,17 @@ GRANT INSERT, UPDATE, DELETE ON iam.login_attempts TO acms_app;
 -- Cases and complaints
 GRANT INSERT, UPDATE ON casework.cases, casework.case_registrations, casework.case_assignments, casework.complaints, casework.number_counters, casework.registration_drafts,
     casework.trap_details, casework.da_details, casework.misconduct_details, casework.surprise_check_details, casework.discreet_enquiry_details, casework.regular_enquiry_details TO acms_app;
-GRANT INSERT ON casework.case_links, casework.receipts, casework.case_complaints, casework.case_receipts TO acms_app;
+GRANT INSERT ON casework.case_handovers, casework.case_links, casework.receipts, casework.case_complaints, casework.case_receipts TO acms_app;
 GRANT INSERT, DELETE ON casework.case_parties, casework.case_legal_sections TO acms_app;
 GRANT INSERT, UPDATE ON workflow.case_stages TO acms_app;
 GRANT INSERT ON workflow.events TO acms_app;
+
+-- Evidence. Nothing here can be deleted, and a stored file's name, size and fingerprint cannot be changed.
+GRANT INSERT ON docs.documents, docs.document_versions, docs.text_chunks, docs.evidence_items, docs.evidence_transfers TO acms_app;
+GRANT INSERT (evidence_id, from_custodian_id, to_custodian_id, event_type, recorded_by, notes) ON docs.evidence_custody_events TO acms_app;
+GRANT UPDATE (current_version_id, status) ON docs.documents TO acms_app;
+GRANT UPDATE (custody_status, current_custodian_id, storage_location, withdrawn_at, withdrawn_by, withdrawal_reason) ON docs.evidence_items TO acms_app;
+GRANT UPDATE (status, ended_at) ON docs.evidence_transfers TO acms_app;
 
 -- Search index, lists, agents and reports
 GRANT INSERT, UPDATE, DELETE ON docs.search_passages, docs.search_index_state TO acms_app;

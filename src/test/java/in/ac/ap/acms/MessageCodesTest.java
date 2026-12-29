@@ -48,8 +48,22 @@ class MessageCodesTest {
     @Test
     void everyLabelTheScreensUseExists() throws IOException {
         Set<String> labels = found(Files.readString(STATIC.resolve("labels.js")), "'([^'\\n]+)': '");
-        for (String file : List.of("app", "registration", "complaint", "admin", "session", "chat"))
+        for (String file : List.of("app", "registration", "workflow", "evidence", "complaint", "admin", "session", "chat"))
             assertThat(found(Files.readString(STATIC.resolve(file + ".js")), "\\bt\\('([^']+)'[,)]")).as(file).allSatisfy(key -> assertThat(labels).contains(key));
+    }
+
+    /** Inside a form the browser finds a control before a function of the same name, so saving would fail without a message. */
+    @Test
+    void noControlHidesTheFunctionThatSavesItsForm() throws IOException {
+        int forms = 0;
+        for (String file : List.of("registration", "workflow", "complaint", "chat")) {
+            Matcher form = Pattern.compile("<form.*?</form>", Pattern.DOTALL).matcher(Files.readString(STATIC.resolve(file + ".js")));
+            while (form.find()) {
+                forms++;
+                assertThat(found(form.group(), "\\b(?:id|name)=\"(\\w+)\"")).as(file).doesNotContainAnyElementsOf(found(form.group(), "\\b(\\w+)\\("));
+            }
+        }
+        assertThat(forms).isGreaterThanOrEqualTo(4);
     }
 
     @Test

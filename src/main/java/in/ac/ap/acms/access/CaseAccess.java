@@ -106,6 +106,48 @@ public class CaseAccess {
                 """, Map.of("userId", userId, "caseId", caseId), Boolean.class));
     }
 
+    public boolean hasRank(UUID userId, String... ranks) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(WITH_VISIBLE_CASES + "select exists (select 1 from reader_roles where code in (:ranks))", Map.of("userId", userId, "ranks", List.of(ranks)), Boolean.class));
+    }
+
+    public boolean isSeniorOfficer(UUID userId) {
+        return hasRank(userId, "DSP", "ADDITIONAL_SP", "SP");
+    }
+
+    public record Person(UUID userId, String name) {
+    }
+
+    /** DG and ADG, who can open every case. */
+    public List<Person> directors() {
+        return jdbc.query("""
+                select u.user_id, u.display_name from iam.users u where u.is_active and exists (select 1 from iam.user_roles ur join iam.roles r on r.role_id = ur.role_id and r.is_active and r.code in ('DG', 'ADG')
+                    where ur.user_id = u.user_id and ur.valid_from <= now() and (ur.valid_to is null or ur.valid_to > now())) order by u.display_name
+                """, Map.of(), (r, i) -> new Person(r.getObject("user_id", UUID.class), r.getString("display_name")));
+    }
+
+    /** The DSP, Additional SP and SP officers who can open this case by rank, without its investigating officer. The same rules as visible_cases, for all users at once. */
+    public List<Person> seniorOfficers(UUID caseId) {
+        return jdbc.query("""
+                with recursive granted_units(user_id, unit_id, scope_mode) as (
+                    select j.user_id, j.unit_id, j.scope_mode from iam.user_jurisdictions j where j.valid_from <= now() and (j.valid_to is null or j.valid_to > now())
+                    union
+                    select g.user_id, child.unit_id, g.scope_mode from granted_units g join org.units child on child.parent_unit_id = g.unit_id where g.scope_mode = 'descendants'
+                ), officer as (
+                    select a.user_id from casework.case_assignments a where a.case_id = :id and a.status = 'active' and a.effective_from <= now() and (a.effective_to is null or a.effective_to > now())
+                )
+                select u.user_id, u.display_name from casework.cases c join ref.case_types t using (case_type_id) cross join iam.users u
+                where c.case_id = :id and u.is_active and u.user_id not in (select user_id from officer)
+                  and exists (select 1 from iam.user_roles ur join iam.roles r on r.role_id = ur.role_id and r.is_active and r.code in ('DSP', 'ADDITIONAL_SP', 'SP')
+                              join iam.role_permissions rp on rp.role_id = r.role_id join iam.permissions p on p.permission_id = rp.permission_id and p.resource = 'document' and p.action = 'read'
+                              where ur.user_id = u.user_id and ur.valid_from <= now() and (ur.valid_to is null or ur.valid_to > now()))
+                  and case when t.code = 'DISCREET_ENQUIRY'
+                      then exists (select 1 from iam.user_supervisors s where s.supervisor_id = u.user_id and s.user_id in (select user_id from officer)
+                                   and s.valid_from <= now() and (s.valid_to is null or s.valid_to > now()))
+                      else exists (select 1 from granted_units g where g.user_id = u.user_id and g.unit_id = c.primary_unit_id) end
+                order by u.display_name
+                """, Map.of("id", caseId), (r, i) -> new Person(r.getObject("user_id", UUID.class), r.getString("display_name")));
+    }
+
     /** A case they cannot see looks like a missing one. */
     public void requireReader(UUID userId, UUID caseId) {
         if (!canReadCase(userId, caseId)) throw new Problem(HttpStatus.NOT_FOUND, "case_not_found", "Case not found");

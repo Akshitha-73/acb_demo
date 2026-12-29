@@ -17,6 +17,10 @@ final class SourceChecker {
 
     /** At least this share of a sentence's important words must be in the passage. */
     private static final double ENOUGH_WORDS = 0.65;
+    /** A summary has no question to compare with, so more of its words must come from the passage. */
+    private static final double ENOUGH_FOR_SUMMARY = 0.8;
+    /** Points at an earlier sentence, which may have been left out of the summary. */
+    private static final Pattern THAT_DAY = Pattern.compile("(?i)\\b(?:that|the same|same|next|following) (?:day|date)\\b|(?:ఆ|అదే|మరుసటి) రోజ");
     /** At least this share of the question's important words must be in the passage, or it is about something else. */
     private static final double ON_TOPIC = 0.4;
     private static final Pattern YES_NO_QUESTION = Pattern.compile("(?i)^\\s*(?:did|do|does|has|have|had|was|were|is|are)\\b.*");
@@ -31,6 +35,14 @@ final class SourceChecker {
     private final List<Facts> facts;
     /** Each passage cut into clauses, so "no" only counts for the words around it. */
     private final List<List<Facts>> lines;
+    /** Every sentence of the document in order, for a summary. Empty for an ordinary answer. */
+    private List<Facts> document = List.of();
+
+    static SourceChecker forSummary(List<Source> sources, String document) {
+        SourceChecker checker = new SourceChecker(sources);
+        checker.document = sentences(document).stream().map(Facts::new).toList();
+        return checker;
+    }
 
     SourceChecker(List<Source> sources) {
         this("", sources);
@@ -52,6 +64,7 @@ final class SourceChecker {
         if (text.isEmpty() || SAYS_NOTHING.matcher(text).matches()) return Optional.empty();
         Facts claim = new Facts(text);
         if (!claim.hasWords() && !claim.hasHardFacts()) return Optional.empty();
+        if (!document.isEmpty() && (THAT_DAY.matcher(text).find() || !claim.datesBelongTo(document))) return Optional.empty();
 
         double best = 0;
         int bestSource = 0;
@@ -113,7 +126,7 @@ final class SourceChecker {
         double share = claim.wordsIn(source);
         // Across languages only names, borrowed words and figures can be compared, so a figure or date is required.
         if (claim.telugu != source.telugu) return claim.hasHardFacts() && (claim.sharedWords(source) > 0 || !claim.hasWords()) ? Math.max(share, 0.3) : 0;
-        return share >= ENOUGH_WORDS ? share : 0;
+        return share >= (document.isEmpty() ? ENOUGH_WORDS : ENOUGH_FOR_SUMMARY) ? share : 0;
     }
 
     /** Stops true sentences about something else, such as the time of the trap when the question is about a court. */

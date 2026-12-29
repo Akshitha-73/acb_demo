@@ -9,12 +9,17 @@ spring:
   jdbc:
     template:
       query-timeout: 30
+  servlet:
+    multipart:
+      max-file-size: 200MB
+      max-request-size: 201MB
+      resolve-lazily: true   # the rank is checked before a file is read
   sql:
     init:
       mode: never   # tables are changed by SchemaUpdate, with another login
   mvc:
     async:
-      request-timeout: 300s
+      request-timeout: 900s   # a long document is summarised part by part
   http:
     clients:
       connect-timeout: 3s
@@ -37,6 +42,8 @@ spring:
         model: ${OLLAMA_EMBEDDING_MODEL:qwen3-embedding:0.6b}
 server:
   port: ${PORT:8080}
+  tomcat:
+    max-swallow-size: 210MB   # otherwise a file that is a little too large ends the connection instead of showing a message
   servlet:
     session:
       timeout: 30m
@@ -44,6 +51,9 @@ server:
         http-only: true
         same-site: strict
 acms:
+  # Uploaded evidence. Never put this inside a folder that the web server serves.
+  evidence:
+    dir: ${EVIDENCE_DIR:evidence-files}
   # Changing these, or the embedding model, re-indexes every document on the next run.
   search:
     passage-size: 600

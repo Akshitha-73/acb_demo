@@ -31,14 +31,15 @@ public class RegistrationService {
     private final Numbers numbers;
     private final AuditLog audit;
     private final ObjectMapper json;
-    private final Clock clock = Clock.systemUTC();
+    private final Clock clock;
 
-    public RegistrationService(NamedParameterJdbcTemplate jdbc, CaseAccess access, Numbers numbers, AuditLog audit, ObjectMapper json) {
+    public RegistrationService(NamedParameterJdbcTemplate jdbc, CaseAccess access, Numbers numbers, AuditLog audit, ObjectMapper json, Clock clock) {
         this.jdbc = jdbc;
         this.access = access;
         this.numbers = numbers;
         this.audit = audit;
         this.json = json;
+        this.clock = clock;
     }
 
     /** What the form needs: the field definitions and the lists to choose from. */
@@ -56,7 +57,7 @@ public class RegistrationService {
         for (String type : List.of("complaint_source", "district", "confidentiality", "legal_section"))
             result.put(type, jdbc.queryForList("select code, label from ref.lookup_values where lookup_type = :type and locale = 'en' and is_active order by sort_order, label", Map.of("type", type)));
         result.put("departments", jdbc.queryForList("select department_id::text code, name label from org.departments where is_active order by name", Map.of()));
-        // Registration offers officers of the user's own unit. Editing can move a case to another unit's officer.
+        // Registration offers officers of the user's own unit.
         result.put("officers", jdbc.queryForList("select o.user_id::text code, o.display_name || ' · ' || n.unit_name label, o.home_unit_id = cast(:unit as uuid) \"sameUnit\" from " + OFFICERS
                 + " o join org.units n on n.unit_id = o.home_unit_id order by o.display_name", new MapSqlParameterSource().addValue("unit", unit.map(UUID::toString).orElse(null), Types.VARCHAR)));
         return result;
@@ -186,7 +187,7 @@ public class RegistrationService {
     private void officer(UUID userId, FormReader form, String at, UUID officer, UUID caseId, Object current) {
         if (officer == null || officer.toString().equals(current)) return;
         String sql = "select 1 from " + OFFICERS + " o where o.user_id = :id";
-        boolean allowed = caseId != null ? exists(sql, Map.of("id", officer))
+        boolean allowed = caseId != null ? exists(sql + " and o.home_unit_id = (select primary_unit_id from casework.cases where case_id = :case)", Map.of("id", officer, "case", caseId))
                 : exists(sql + " and o.home_unit_id = :unit", Map.of("id", officer, "unit", requireRegistrar(userId)));
         if (!allowed) form.errors.put(at, "officer_not_allowed");
     }
@@ -270,7 +271,7 @@ public class RegistrationService {
                 .addValue("department", form.accused.isEmpty() ? null : form.accused.getFirst().departmentId().toString(), Types.VARCHAR)
                 .addValue("title", title(form.summary)).addValue("summary", form.summary).addValue("user", userId), UUID.class);
         saveDetails(userId, caseId, form);
-        assign(userId, caseId, unit, form.officerId, "Assigned during case registration");
+        assign(userId, caseId, unit, form.officerId, "Suggested during case registration");
         linkComplaint(userId, caseId, unit, form, year);
         if (origin != null) {
             jdbc.update("insert into casework.case_links(from_case_id, to_case_id, linked_by) values (:from, :to, :user)", Map.of("from", origin, "to", caseId, "user", userId));
@@ -278,10 +279,11 @@ public class RegistrationService {
         }
         Map<String, Object> ids = Map.of("case", caseId, "type", typeId, "stage", stageId, "officer", form.officerId, "unit", unit, "user", userId, "no", caseNo);
         jdbc.update("""
-                insert into workflow.case_stages(case_id, step_id, stage_id, status, started_at, owner_user_id, owner_unit_id)
-                select :case, (select s.step_id from workflow.definition_steps s join workflow.definitions w on w.workflow_id = s.workflow_id
+                insert into workflow.case_stages(case_id, step_id, stage_id, status, started_at, due_at, owner_user_id, owner_unit_id)
+                select :case, d.step_id, :stage, 'in_progress', now(), now() + d.default_sla, :officer, :unit from (select 1) one
+                left join lateral (select s.step_id, s.default_sla from workflow.definition_steps s join workflow.definitions w on w.workflow_id = s.workflow_id
                                where s.stage_id = :stage and (w.applies_to_case_type_id = :type or w.applies_to_case_type_id is null) and w.is_active
-                               order by (w.applies_to_case_type_id is null), w.version desc, w.code limit 1), :stage, 'in_progress', now(), :officer, :unit
+                               order by (w.applies_to_case_type_id is null), w.version desc, w.code limit 1) d on true
                 """, ids);
         jdbc.update("""
                 insert into workflow.events(case_id, event_type, to_status, actor_id, reason, details)
@@ -304,12 +306,14 @@ public class RegistrationService {
             throw new Problem(HttpStatus.CONFLICT, "case_changed", "Someone else changed this case. Open it again to see the latest details.");
         FormReader form = new FormReader(formOfCase(caseId), data, false, false, clock);
         checkChoices(userId, form, caseId);
+        boolean newOfficer = form.officerId != null && !form.officerId.toString().equals(before.get("officerId"));
+        if (newOfficer && !isSuggestion(caseId)) form.errors.put("officerId", "use_assignment");
         stopIfNotReady(userId, form, caseId, acknowledged);
 
         jdbc.update("update casework.cases set summary = :summary, priority = :priority, updated_at = clock_timestamp(), updated_by = :user where case_id = :id",
                 Map.of("summary", form.summary, "priority", form.priority, "user", userId, "id", caseId));
         saveDetails(userId, caseId, form);
-        if (!form.officerId.toString().equals(before.get("officerId"))) reassign(userId, caseId, form.officerId);
+        if (newOfficer) suggest(userId, caseId, form.officerId);
         Map<String, Object> after = snapshot(caseId);
         before.remove("version");
         after.remove("version");
@@ -338,27 +342,33 @@ public class RegistrationService {
             String name = form.text("officer", data.get("officer"), true, 200);
             if (name != null && !name.equals(before.get("officerName"))) {
                 // Two officers can have the same name. Then only the form, which uses their IDs, can choose between them.
-                List<String> found = jdbc.queryForList("select o.user_id::text from " + OFFICERS + " o where o.display_name = :name", Map.of("name", name), String.class);
-                if (found.size() == 1) officerId = found.getFirst();
-                else form.errors.put("officer", "officer_not_allowed");
+                List<String> found = jdbc.queryForList("select o.user_id::text from " + OFFICERS + " o where o.display_name = :name and o.home_unit_id = (select primary_unit_id from casework.cases where case_id = :id)", Map.of("name", name, "id", caseId), String.class);
+                if (found.size() != 1) form.errors.put("officer", "officer_not_allowed");
+                else if (!isSuggestion(caseId)) form.errors.put("officer", "use_assignment");
+                else officerId = found.getFirst();
             }
         }
         if (!form.errors.isEmpty()) throw InvalidForm.wrong(form.errors);
 
         jdbc.update("update casework.cases set summary = :summary, priority = :priority, updated_at = clock_timestamp(), updated_by = :user where case_id = :id",
                 new MapSqlParameterSource("summary", summary).addValue("priority", priority).addValue("user", userId).addValue("id", caseId));
-        if (!Objects.equals(officerId, before.get("officerId"))) reassign(userId, caseId, UUID.fromString(officerId));
+        if (!Objects.equals(officerId, before.get("officerId"))) suggest(userId, caseId, UUID.fromString(officerId));
         Map<String, Object> after = snapshot(caseId);
         before.remove("version");
         after.remove("version");
         audit.record(userId, "update", "case", caseId, caseId, before, after, "Case details updated");
     }
 
-    /** Ends the current assignment and starts a new one. Access moves with it immediately. */
-    private void reassign(UUID userId, UUID caseId, UUID officerId) {
+    /** Only a suggestion can be changed here. Once a senior officer has confirmed it, AssignmentService does it. */
+    private boolean isSuggestion(UUID caseId) {
+        return !exists("select 1 from casework.case_assignments where case_id = :id and effective_to is null and status = 'active' and not is_suggestion", Map.of("id", caseId));
+    }
+
+    /** Replaces the suggested officer. Access moves with it immediately. */
+    private void suggest(UUID userId, UUID caseId, UUID officerId) {
         UUID unit = jdbc.queryForList("select primary_unit_id from casework.cases where case_id = :id", Map.of("id", caseId), UUID.class).getFirst();
-        jdbc.update("update casework.case_assignments set effective_to = now(), status = 'reassigned' where case_id = :id and effective_to is null and status = 'active'", Map.of("id", caseId));
-        assign(userId, caseId, unit, officerId, "Reassigned");
+        jdbc.update("update casework.case_assignments set effective_to = now(), status = 'replaced' where case_id = :id and effective_to is null and status = 'active'", Map.of("id", caseId));
+        assign(userId, caseId, unit, officerId, "Suggested before confirmation");
     }
 
     private void stopIfNotReady(UUID userId, FormReader form, UUID caseId, boolean acknowledged) {
@@ -376,8 +386,8 @@ public class RegistrationService {
 
     private void assign(UUID userId, UUID caseId, UUID unit, UUID officerId, String reason) {
         jdbc.update("""
-                insert into casework.case_assignments(case_id, user_id, assignment_role, assigned_unit_id, assigned_by, reason)
-                values (:case, :officer, 'investigating_officer', cast(:unit as uuid), :user, :reason)
+                insert into casework.case_assignments(case_id, user_id, assignment_role, assigned_unit_id, assigned_by, reason, is_suggestion)
+                values (:case, :officer, 'investigating_officer', cast(:unit as uuid), :user, :reason, true)
                 """, new MapSqlParameterSource("case", caseId).addValue("officer", officerId).addValue("unit", unit == null ? null : unit.toString(), Types.VARCHAR)
                 .addValue("user", userId).addValue("reason", reason));
     }
@@ -461,6 +471,7 @@ public class RegistrationService {
         CaseForm form = CaseForm.of(typeCode(caseId)).orElse(null);
         result.put("registration", snapshot(caseId));
         result.put("fields", form == null ? List.of() : form.fields);
+        result.put("canChangeOfficer", isSuggestion(caseId));
         result.put("canEdit", form != null && access.canEditCase(userId, caseId));
         result.put("canRegisterLinked", form != null && form.canLeadToCase() && access.registrationUnit(userId).isPresent());
         Map<String, Object> params = Map.of("userId", userId, "id", caseId);

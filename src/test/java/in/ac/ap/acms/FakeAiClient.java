@@ -21,6 +21,7 @@ class FakeAiClient implements AiClient {
     volatile String lastRules;
     volatile String lastPrompt;
     final List<String> embedded = new ArrayList<>();
+    final List<String> prompts = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     FakeAiClient() {
         reset();
@@ -35,6 +36,7 @@ class FakeAiClient implements AiClient {
         lastPrompt = null;
         embeddingModel = "fake-embedding";
         embedded.clear();
+        prompts.clear();
     }
 
     @Override
@@ -68,6 +70,7 @@ class FakeAiClient implements AiClient {
         if (down || chatDown) throw new IllegalStateException("AI is down");
         lastRules = rules;
         lastPrompt = prompt;
+        prompts.add(prompt);
         return answer.stream().peek(part -> {
             if (pauseMillis > 0) LockSupport.parkNanos(pauseMillis * 1_000_000);
         });

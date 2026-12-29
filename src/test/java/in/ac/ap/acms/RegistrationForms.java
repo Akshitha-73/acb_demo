@@ -69,6 +69,21 @@ abstract class RegistrationForms extends ApiTest {
         return JsonPath.read(response.body(), "$.errors");
     }
 
+    /** Assigns an officer, with a due date in 30 days. more adds or replaces fields. */
+    HttpResponse<String> assign(String login, String caseId, String officer, Map<String, Object> more) throws Exception {
+        List<String> from = jdbc.queryForList("select assignment_id::text from casework.case_assignments where case_id=?::uuid and status='active' and effective_to is null", String.class, caseId);
+        Map<String, Object> body = map("from", from.isEmpty() ? "" : from.getFirst(), "officerId", userId(officer).toString(),
+                "dueOn", java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")).plusDays(30).toString(), "instructions", "Fictional instructions");
+        body.putAll(more);
+        return signedInAs(login).post("/api/cases/" + caseId + "/assignment", mapper.writeValueAsString(body));
+    }
+
+    /** Confirms demo.io1 for a case of Demo Range A. */
+    String readyToMove(String caseId) throws Exception {
+        assertThat(assign("demo.range.a", caseId, "demo.io1", Map.of()).statusCode()).isEqualTo(200);
+        return caseId;
+    }
+
     int count(String sql, Object... args) {
         return Objects.requireNonNull(jdbc.queryForObject(sql, Integer.class, args));
     }
