@@ -15,6 +15,27 @@ function documentsPart(c) {
 
 const PAPER_PILL = {draft: '', in_review: 'warn', returned: 'red', approved: 'blue'};
 
+/* ---------- The menu page ---------- */
+
+async function creation() {
+  const d = await api('/drafts'), waiting = d.items.filter(i => i.canDecide), rest = d.items.filter(i => !i.canDecide);
+  const row = i => `<li><div class="work-main"><b>${esc(i.title)}</b> <span class="pill ${PAPER_PILL[i.status]}">${t('paper.status.' + i.status)}</span><br><small>${[i.caseNo, t('paper.type.' + i.type), i.documentNo, i.author, i.updatedAt].filter(Boolean).map(esc).join(' · ')}</small></div>
+    <div class="work-actions">${button(t('action.open'), `openPaper('${esc(i.id)}')`)}</div></li>`;
+  const list = (title, items) => `<div class="panel page-part work"><h2>${t(title)} (${items.length})</h2>${items.length ? `<ul class="work-list">${items.map(row).join('')}</ul>` : `<p class="field-hint">${t('creation.none')}</p>`}</div>`;
+  $('#content').innerHTML = head(t('creation.title'), t('creation.sub')) + `<div class="panel work"><h2 class="record-title">${t('creation.new')}</h2>${d.cases.length ? `<label class="field-hint" for="creationCase">${t('creation.case')}</label>
+    <form class="search-row" onsubmit="event.preventDefault();startPaper($('#creationCase').value)"><select class="input" id="creationCase" required><option value="">${t('hint.choose')}</option>${d.cases.map(c => `<option value="${esc(c.id)}">${esc([c.caseNo, c.type, c.summary].filter(Boolean).join(' · '))}</option>`).join('')}</select><button class="btn primary">${t('paper.create')}</button></form>` : `<p class="field-hint">${t('creation.noCases')}</p>`}</div>`
+    + (waiting.length ? list('creation.waiting', waiting) : '') + list('creation.documents', rest);
+}
+
+/** The same steps as "Create document" on the case page. */
+async function startPaper(id) {
+  let c;
+  try { c = await api('/cases/' + id); } catch (e) { return toast(e.message); }
+  if (!c.documents.types.length) return toast(t('message.cannot_write_documents'));
+  casePage = {id, returnTo: {view: 'creation'}, data: c};
+  newPaper();
+}
+
 /* ---------- Starting a document ---------- */
 
 /** What the user has typed stays in cache.newPaper, so it is still there after they added a missing detail to the case. */
@@ -95,10 +116,10 @@ async function openPaper(id) {
   if ($('#modal').open) closeDialog();
   setPage('paper', 'drafts/' + id);
   $('#crumbName').textContent = t('paper.one');
-  $('#content').innerHTML = head(t('paper.one'), '', button(t('action.close'), "setView('cases')"));
+  $('#content').innerHTML = head(t('paper.one'), '', button(t('action.close'), "setView('creation')"));
   const mine = paper = {id, page: null, content: [], revision: 0, aiText: {}, undo: [], redo: [], dirty: false, saving: null, ai: null, tab: null, found: null};
   try { await loadPaper(); } catch (e) {
-    if (paper === mine) $('#content').innerHTML = head(t('paper.one'), '', button(t('action.close'), "setView('cases')")) + `<div class="panel">${esc(e.message)}</div>`;
+    if (paper === mine) $('#content').innerHTML = head(t('paper.one'), '', button(t('action.close'), "setView('creation')")) + `<div class="panel">${esc(e.message)}</div>`;
   }
 }
 

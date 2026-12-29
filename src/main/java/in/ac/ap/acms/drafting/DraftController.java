@@ -49,6 +49,12 @@ public class DraftController {
         return Map.of("id", drafts.create(currentUser.requireId(), caseId, body).toString());
     }
 
+    @GetMapping("/drafts")
+    @Needs("document:read")
+    public Map<String, Object> overview() {
+        return drafts.overview(currentUser.requireId());
+    }
+
     @GetMapping("/drafts/{id}")
     @Needs("document:read")
     public Map<String, Object> open(@PathVariable UUID id) {

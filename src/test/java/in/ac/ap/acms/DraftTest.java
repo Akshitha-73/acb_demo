@@ -336,6 +336,18 @@ class DraftTest extends RegistrationForms {
         assertThat(decide("demo.io2", draft, "approve", "").body()).contains("own_document");
     }
 
+    @Test
+    void theMenuPageListsOnlyWhatTheUserMayOpen() throws Exception {
+        String id = investigating("TRAP"), draft = create(IO, id, "enquiry_report"), mine = "$.items[?(@.id=='" + draft + "')]", theCase = "$.cases[?(@.id=='" + id + "')]";
+        assertThat((List<?>) json(send(IO, "GET", "/drafts"), mine)).hasSize(1);
+        assertThat((List<?>) json(send(IO, "GET", "/drafts"), theCase)).hasSize(1);
+        for (String login : List.of("demo.io3", SP, DG)) assertThat((List<?>) json(send(login, "GET", "/drafts"), mine)).as(login).isEmpty();
+        assertThat((List<?>) json(send("demo.io3", "GET", "/drafts"), theCase)).isEmpty();
+        assertThat((List<?>) json(send("acb.kiran.002", "GET", "/drafts"), "$.cases")).as("an ADG does not write").isEmpty();
+        sendForReview(IO, draft);
+        assertThat((List<Boolean>) json(send(DG, "GET", "/drafts"), mine + ".canDecide")).containsExactly(true);
+    }
+
     // ---------- Review ----------
 
     @Test

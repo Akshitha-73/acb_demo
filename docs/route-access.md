@@ -79,6 +79,7 @@ Who can change the case can write a document for it. The DG can too, and an ADG 
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | `GET /api/cases/{caseId}/draft-options` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/cases/{caseId}/drafts` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `GET /api/drafts` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `GET /api/drafts/{id}` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `PUT /api/drafts/{id}` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `GET /api/drafts/{id}/versions` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |

@@ -143,8 +143,26 @@ public class DraftService {
 
     /** The documents part of the case page. The caller has checked that the user can open the case. */
     public Map<String, Object> view(UUID userId, UUID caseId) {
+        List<Map<String, Object>> items = rows(userId, jdbc.queryForList("select draft_id from docs.drafts where case_id = :id and set_aside_at is null order by created_at desc", Map.of("id", caseId), UUID.class));
+        boolean canCreate = mayWrite(userId, caseId) && jdbc.queryForList("select 1 from workflow.closure_requests where case_id = :id and status = 'pending'", Map.of("id", caseId)).isEmpty();
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("items", items);
+        result.put("types", canCreate ? types(caseId) : List.of());
+        return result;
+    }
+
+    /** The menu page: the newest documents of every case this user can open, and the cases they can write for. */
+    public Map<String, Object> overview(UUID userId) {
+        Map<String, Object> user = Map.of("userId", userId);
+        List<UUID> newest = jdbc.queryForList(CaseAccess.WITH_VISIBLE_CASES + "select d.draft_id from docs.drafts d join visible_cases using (case_id) where d.set_aside_at is null and (d.status <> 'draft' or d.author_id = :userId or exists (select 1 from casework.case_assignments a where a.case_id = d.case_id and a.user_id = :userId and a.status = 'active')) order by d.updated_at desc limit 200", user, UUID.class);
+        List<UUID> open = jdbc.queryForList(CaseAccess.WITH_VISIBLE_CASES + "select c.case_id from casework.cases c join visible_cases using (case_id) where not exists (select 1 from workflow.closure_requests q where q.case_id = c.case_id and q.status = 'pending') order by c.case_no", user, UUID.class);
+        List<Map<String, Object>> cases = open.stream().filter(id -> mayWrite(userId, id)).map(id -> jdbc.queryForMap("select c.case_id::text id, c.case_no \"caseNo\", t.name type, left(c.summary, 90) summary from casework.cases c join ref.case_types t using (case_type_id) where c.case_id = :id", Map.of("id", id))).toList();
+        return Map.of("items", rows(userId, newest), "cases", cases);
+    }
+
+    private List<Map<String, Object>> rows(UUID userId, List<UUID> drafts) {
         List<Map<String, Object>> items = new ArrayList<>();
-        for (UUID id : jdbc.queryForList("select draft_id from docs.drafts where case_id = :id and set_aside_at is null order by created_at desc", Map.of("id", caseId), UUID.class)) {
+        for (UUID id : drafts) {
             try {
                 Draft d = open(userId, id);
                 Map<String, Object> row = summary(d);
@@ -155,11 +173,7 @@ public class DraftService {
                 // Somebody else's draft: it is not listed.
             }
         }
-        boolean canCreate = mayWrite(userId, caseId) && jdbc.queryForList("select 1 from workflow.closure_requests where case_id = :id and status = 'pending'", Map.of("id", caseId)).isEmpty();
-        Map<String, Object> result = new LinkedHashMap<>();
-        result.put("items", items);
-        result.put("types", canCreate ? types(caseId) : List.of());
-        return result;
+        return items;
     }
 
     private Map<String, Object> summary(Draft d) {
