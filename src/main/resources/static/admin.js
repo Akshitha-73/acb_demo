@@ -86,8 +86,9 @@ async function copyTemporaryPassword() {
     await navigator.clipboard.writeText($('#temporaryPassword').textContent);
     toast(t('temporary.copied'));
   } catch {
-    getSelection().selectAllChildren($('#temporaryPassword')); // the browser does not allow it: the user can press Ctrl+C
-    toast(t('temporary.copyByHand'));
+    // Some browsers refuse that without HTTPS. The older way still works there, and the text stays marked for Ctrl+C if not.
+    getSelection().selectAllChildren($('#temporaryPassword'));
+    toast(t(document.execCommand('copy') ? 'temporary.copied' : 'temporary.copyByHand'));
   }
 }
 
@@ -163,5 +164,5 @@ function indexPanel() {
 function auditPanel(entries) {
   return `<div class="panel"><div class="panel-head"><div><h2>${t('audit.title')}</h2><p>${t(can('case:read') ? 'audit.sub.cases' : 'audit.sub.system')}</p></div><select aria-label="${t('audit.kind')}" onchange="auditKind=this.value;render()">${['', ...(can('case:read') ? ['cases', 'views'] : []), 'settings', 'sign-in'].map(k => `<option value="${k}" ${k === auditKind ? 'selected' : ''}>${t('audit.kind.' + (k || 'all'))}</option>`).join('')}</select></div><div class="table-wrap"><table><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Detail</th><th>Result</th><th></th></tr></thead><tbody>${entries.slice(0, 50).map((x, i) => `<tr>
     <td>${esc(x.time?.replace('T', ' ').slice(0, 19))}</td><td>${esc(x.actor)}</td><td>${esc(x.action)}</td><td>${esc(x.detail)}${x.demo ? ` <span class="pill">${t('audit.demo')}</span>` : ''}</td><td>${pill(x.integrity)}</td>
-    <td>${x.before || x.after ? `<button class="text-link" onclick="showChanges(${i})">${t('audit.changes')}</button>` : ''}</td></tr>`).join('') || `<tr><td colspan="6">${t('record.none')}</td></tr>`}</tbody></table></div></div>`;
+    <td>${x.before || x.after || x.reason && x.action !== 'view' ? `<button class="text-link" onclick="showChanges(${i})">${t('audit.changes')}</button>` : ''}</td></tr>`).join('') || `<tr><td colspan="6">${t('record.none')}</td></tr>`}</tbody></table></div></div>`;
 }

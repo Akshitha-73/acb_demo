@@ -194,6 +194,8 @@ class DemoSetupTest extends RegistrationForms {
         assertThat(jdbc.queryForList("select reason from audit.events where actor_user_id=?", String.class, userId("system.demo-setup"))).hasSizeGreaterThan(26).allMatch(r -> r.contains("Approved by: project owner"));
         assertThat(jdbc.queryForList("select reason from workflow.events where actor_id=?", String.class, userId("system.demo-setup"))).hasSizeGreaterThan(22).allMatch(r -> r.contains("Approved by: project owner"));
         assertThat(count("select count(*) from audit.events where case_id=?::uuid and actor_user_id=? and action in ('officer_reassigned','officer_confirmed')", caseId("ACB/2026/00105"), userId("system.demo-setup"))).as("the Discreet Enquiry").isEqualTo(1);
+        for (String entry : (List<String>) json(as(DG).get("/api/audit?action=officer_reassigned"), "$[*].reason")) assertThat(entry).as("shown on the audit page").contains("Approved by: project owner");
+        assertThat((List<String>) json(as(DG).get("/api/audit?action=officer_reassigned"), "$[*].actor")).hasSizeGreaterThan(1).containsOnly("System (demo setup)");
         assertThat(jdbc.queryForObject(evidence, String.class, caseId("DEMO-014"))).isEqualTo(kept);
         assertThat(jdbc.queryForList("select c.case_no from workflow.tasks t join casework.cases c using(case_id) where t.created_by=? order by 1", String.class, userId("system.demo-setup"))).containsExactly("ACB/2026/00108", "DEMO-013", "DEMO-014");
         assertThat(count("select count(*) from docs.evidence_transfers t join docs.evidence_items e using(evidence_id) where e.case_id=?::uuid and t.status='sent' and t.to_user_id=?", caseId("ACB/2026/00108"), userId(OFFICER))).isEqualTo(1);

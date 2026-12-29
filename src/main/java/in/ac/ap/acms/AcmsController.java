@@ -294,7 +294,7 @@ public class AcmsController {
         return named.queryForList(CaseAccess.WITH_VISIBLE_CASES + """
                 select entries.*, exists (select 1 from audit.demo_entries x where x.entry_id::text = entries.id) demo from (
                 select ae.audit_event_id::text id, ae.occurred_at, case when ae.resource_type in ('user', 'agent', 'legal_section', 'time_limit', 'search_index') then 'settings' when ae.action = 'view' then 'views' else 'cases' end kind, to_char(ae.occurred_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD\"T\"HH24:MI:SS') "time", coalesce(u.display_name, 'System') actor, ae.action, ae.resource_type || coalesce(' · ' || coalesce(c.case_no, m.complaint_no, changed.display_name), '') || coalesce(' · ' || i.evidence_no, '') detail,
-                       ae.result integrity, case when shown then ae.before_data::text end "before", case when shown then ae.after_data::text end "after"
+                       ae.result integrity, case when shown then ae.before_data::text end "before", case when shown then ae.after_data::text end "after", case when shown then ae.reason end reason
                 from audit.events ae
                 left join iam.users u on u.user_id = ae.actor_user_id
                 left join iam.users changed on ae.resource_type = 'user' and changed.user_id = ae.resource_id
@@ -309,11 +309,11 @@ public class AcmsController {
                   and (coalesce(t.code, d.case_type, '') <> 'DISCREET_ENQUIRY' or shown)
                 union all
                 select e.auth_event_id::text, e.occurred_at, 'sign-in', to_char(e.occurred_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD\"T\"HH24:MI:SS'), coalesce(u.display_name, 'Unknown user'), e.event_type,
-                       'sign-in' || coalesce(' · ' || replace(e.failure_code, '_', ' '), ''), case when e.success then 'success' else 'failed' end, null, null
+                       'sign-in' || coalesce(' · ' || replace(e.failure_code, '_', ' '), ''), case when e.success then 'success' else 'failed' end, null, null, null
                 from iam.auth_events e left join iam.users u on u.user_id = e.user_id
                 union all
                 select a.access_event_id::text, a.occurred_at, 'views', to_char(a.occurred_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD\"T\"HH24:MI:SS'), coalesce(u.display_name, 'Unknown user'), a.action,
-                       'document · ' || c.case_no || ' · ' || o.title, 'success', null, null
+                       'document · ' || c.case_no || ' · ' || o.title, 'success', null, null, null
                 from docs.document_access_events a join docs.documents o using (document_id) join casework.cases c using (case_id) join visible_cases v using (case_id)
                 left join iam.users u on u.user_id = a.user_id) entries
                 where (cast(:action as text) is null or action = :action) and (cast(:kind as text) is null or kind = :kind)

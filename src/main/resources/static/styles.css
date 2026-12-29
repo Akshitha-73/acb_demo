@@ -15,7 +15,7 @@
 .page-tabs{display:none}
 .page-tabs,.chat-modes{background:var(--chip);border-radius:7px;padding:3px;gap:3px}
 .page-tabs button,.chat-modes button{flex:1;border:0;background:none;border-radius:5px;padding:8px 10px;font-size:12px;font-weight:600;color:var(--muted)}
-.page-tabs button[aria-pressed=true],.chat-modes button[aria-pressed=true]{background:var(--paper);color:var(--teal);box-shadow:0 1px 3px #172b3a1f}
+.page-tabs button[aria-pressed=true],.chat-modes button[aria-pressed=true]{background:var(--paper);color:var(--teal-text);box-shadow:0 1px 3px #172b3a1f}
 .index-status{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--muted);margin-bottom:12px}
 .index-status:empty{display:none}.index-status progress{width:160px;accent-color:var(--teal)}
 
@@ -263,3 +263,4 @@ html[data-text=larger]{zoom:1.3;--zoom:1.3}
 .setting input:disabled+span{color:var(--muted)}
 .officer-gone{display:block;margin-top:4px;white-space:normal!important}
 td .officer-gone{display:inline-flex;margin:0 0 0 6px}
+.stat-icon{position:relative;z-index:1}

@@ -507,5 +507,5 @@ function renameSection(i) {
 
 function showChanges(i) {
   const a = cache.audit[i], pretty = x => x ? esc(JSON.stringify(JSON.parse(x), null, 1).replace(/^{\n|\n}$/g, '')) : `<i>${t('record.none')}</i>`;
-  dialog(`${esc(a.action)} · ${esc(a.detail)}`, `<p class="field-hint">${esc(a.actor)} · ${esc(String(a.time).replace('T', ' ').slice(0, 19))}</p><div class="changes"><div><h3 class="record-title">${t('audit.before')}</h3><pre>${pretty(a.before)}</pre></div><div><h3 class="record-title">${t('audit.after')}</h3><pre>${pretty(a.after)}</pre></div></div>`, button(t('action.close'), 'closeDialog()'));
+  dialog(`${esc(a.action)} · ${esc(a.detail)}`, `<p class="field-hint">${esc(a.actor)} · ${esc(String(a.time).replace('T', ' ').slice(0, 19))}</p>${a.reason ? `<p class="reg-note plain"><b>${t('move.reason')}:</b> ${esc(a.reason)}</p>` : ''}<div class="changes"><div><h3 class="record-title">${t('audit.before')}</h3><pre>${pretty(a.before)}</pre></div><div><h3 class="record-title">${t('audit.after')}</h3><pre>${pretty(a.after)}</pre></div></div>`, button(t('action.close'), 'closeDialog()'));
 }
