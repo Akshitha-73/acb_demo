@@ -160,7 +160,7 @@ function commonStep() {
     <fieldset><legend>${t('section.legal')}${type.sectionsRequired ? ' <b aria-hidden="true">*</b>' : ` <small>(${t('hint.optional')})</small>`}</legend><p class="reg-note">${t('hint.legal')}</p>
       <div class="checks">${reg.options.legal_section.map(s => `<label><input type="checkbox" name="legal" value="${esc(s.code)}" ${reg.data.legalSections.includes(s.code) ? 'checked' : ''}><span>${esc(s.label)}</span></label>`).join('')}</div>${wrong('legalSections')}</fieldset>
     <fieldset><legend>${t('section.officer')}</legend><div class="reg-grid">
-      ${reg.edit && !reg.edit.canChangeOfficer ? `<div class="field"><label>${t('field.officerId')}</label><p class="fixed-value">${esc(nameIn(o.officers, d.officerId))}</p><p class="field-hint">${t('error.use_assignment')}</p></div>` : field('officerId', select('officerId', true, officers()), {required: true, hint: 'assign.suggestHint'})}
+      ${reg.edit && !reg.edit.canChangeOfficer ? `<div class="field"><label>${t('field.officerId')}</label><p class="fixed-value">${esc(nameIn(reg.options.officers, reg.data.officerId))}</p><p class="field-hint">${t('error.use_assignment')}</p></div>` : field('officerId', select('officerId', true, officers()), {required: true, hint: 'assign.suggestHint'})}
       ${field('priority', select('priority', false, ['low', 'normal', 'high', 'urgent'].map(code => ({code, label: t('priority.' + code)}))), {required: true})}</div></fieldset>`;
 }
 
