@@ -28,6 +28,7 @@ import java.util.*;
 @Service
 public class ClosureService {
     private static final String CHARGESHEET = "CHARGESHEET_FILING";
+    private static final String OUTSIDE_WARNING = "Chargesheet recommended while evidence is with an outside office";
     private static final String[] REOPENING_RANKS = {"DIG", "IG", "ADG", "DG"};
 
     /** What still stands in the way. An item that is outside is accounted for, but it must be back before a case is closed for good. */
@@ -82,7 +83,8 @@ public class ClosureService {
         result.put("mustRegister", workflow.mustRegister(caseId, live));
         result.put("requests", jdbc.queryForList("""
                 select q.outcome, q.summary, q.report_document_id::text "reportId", r.display_name "requestedBy", to_char(q.requested_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI') "requestedAt", q.status, d.display_name "decidedBy",
-                       to_char(q.decided_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI') "decidedAt", q.comments, o.display_name "reopenedBy", to_char(q.reopened_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI') "reopenedAt", q.reopen_reason "reopenReason"
+                       to_char(q.decided_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI') "decidedAt", q.comments, o.display_name "reopenedBy", to_char(q.reopened_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI') "reopenedAt", q.reopen_reason "reopenReason",
+                       array_to_string(q.outside_items, chr(10)) "outsideItems", q.outside_reason "outsideReason"
                 from workflow.closure_requests q join iam.users r on r.user_id = q.requested_by left join iam.users d on d.user_id = q.decided_by left join iam.users o on o.user_id = q.reopened_by
                 where q.case_id = :id order by q.requested_at desc
                 """, Map.of("id", caseId)));
@@ -123,27 +125,44 @@ public class ClosureService {
 
     // ---------- Asking ----------
 
-    /** data: outcome and summary. The final report is a file. */
+    /** data: outcome, summary, and outsideReason if a chargesheet is recommended while evidence is still outside. The final report is a file. */
     public void request(UUID userId, UUID caseId, Map<String, String> data, MultipartFile report) throws IOException {
         requireAsker(userId, caseId);
         FieldReader form = new FieldReader(clock);
         String outcome = form.text("outcome", data.get("outcome"), true, 50), summary = form.text("summary", data.get("summary"), true, FieldReader.LONG_TEXT);
         if (outcome != null && !outcomes(caseId).contains(outcome)) form.errors.put("outcome", "unknown_choice");
-        if (form.errors.isEmpty() && !checklist(caseId).ready(outcome)) throw notReady();
+        String outsideReason = form.text("outsideReason", data.get("outsideReason"), false, 1000);
+        if (form.errors.isEmpty()) outsideOrStop(caseId, outcome, outsideReason);
         String caseNo = jdbc.queryForObject("select case_no from casework.cases where case_id = :id", Map.of("id", caseId), String.class);
+        List<String> outside = new ArrayList<>();
         // Reading a large file takes time, so everything is checked again with the case locked.
         files.receiveFinalReport(userId, caseId, form, "file", report, caseNo + " · Final report", () -> {
             lock(caseId);
             requireAsker(userId, caseId);
-            if (!checklist(caseId).ready(outcome)) throw notReady();
+            outside.addAll(outsideOrStop(caseId, outcome, outsideReason));
         }, document -> {
-            UUID id = jdbc.queryForObject("insert into workflow.closure_requests(case_id, outcome, summary, report_document_id, requested_by) values (:case, :outcome, :summary, :document, :user) returning request_id",
-                    Map.of("case", caseId, "outcome", outcome, "summary", summary, "document", document, "user", userId), UUID.class);
+            UUID id = jdbc.queryForObject("insert into workflow.closure_requests(case_id, outcome, summary, report_document_id, requested_by, outside_items, outside_reason) values (:case, :outcome, :summary, :document, :user, cast(:outside as text[]), :reason) returning request_id",
+                    new MapSqlParameterSource("case", caseId).addValue("outcome", outcome).addValue("summary", summary).addValue("document", document).addValue("user", userId)
+                            .addValue("outside", outside.toArray(String[]::new), Types.ARRAY).addValue("reason", outside.isEmpty() ? null : outsideReason, Types.VARCHAR), UUID.class);
             event(caseId, "closure_requested", null, outcome, summary, userId);
-            audit.record(userId, "request_closure", "case", caseId, caseId, null, Map.of("request", id.toString(), "outcome", outcome, "summary", summary, "openTasks", 0, "evidence", "accounted for", "finalReport", document.toString()), "Closure requested");
+            Map<String, Object> after = new LinkedHashMap<>(Map.of("request", id.toString(), "outcome", outcome, "summary", summary, "openTasks", 0, "evidence", "accounted for", "finalReport", document.toString()));
+            if (!outside.isEmpty()) {
+                after.put("warning", OUTSIDE_WARNING);
+                after.put("evidenceOutside", List.copyOf(outside));
+                after.put("outsideReason", outsideReason);
+            }
+            audit.record(userId, "request_closure", "case", caseId, caseId, null, after, "Closure requested");
             deadlines.settle(caseId);
             access.closureApprovers(caseId).forEach(p -> notifications.tell(userId, p.userId(), caseId, null, Code.CLOSURE_REQUESTED));
         });
+    }
+
+    /** The evidence still outside. Only a chargesheet can be recommended then, and only with a reason. */
+    private List<String> outsideOrStop(UUID caseId, String outcome, String reason) {
+        Checklist open = checklist(caseId);
+        if (!open.ready(outcome)) throw notReady();
+        if (!open.outside().isEmpty() && reason == null) throw InvalidForm.wrong(Map.of("outsideReason", "required"));
+        return open.outside();
     }
 
     private void requireAsker(UUID userId, UUID caseId) {
@@ -179,7 +198,13 @@ public class ClosureService {
         jdbc.update("update workflow.closure_requests set status = :status, decided_by = :user, decided_at = now(), comments = :comments where request_id = :id",
                 new MapSqlParameterSource("status", approve ? "approved" : "returned").addValue("user", userId).addValue("comments", comments, Types.VARCHAR).addValue("id", closure.id()));
         event(caseId, approve ? "closure_approved" : "closure_returned", null, closure.outcome(), comments, userId);
-        audit.record(userId, approve ? "approve_closure" : "return_closure", "case", caseId, caseId, Map.of("closure", "pending"), Map.of("closure", approve ? "approved" : "returned", "outcome", closure.outcome()), comments == null ? "Closure approved" : comments);
+        Map<String, Object> after = new LinkedHashMap<>(Map.of("closure", approve ? "approved" : "returned", "outcome", closure.outcome()));
+        jdbc.query("select outside_items, outside_reason from workflow.closure_requests where request_id = :id and cardinality(outside_items) > 0", Map.of("id", closure.id()), r -> {
+            after.put("warning", OUTSIDE_WARNING);
+            after.put("evidenceOutside", List.of((String[]) r.getArray("outside_items").getArray()));
+            after.put("outsideReason", r.getString("outside_reason"));
+        });
+        audit.record(userId, approve ? "approve_closure" : "return_closure", "case", caseId, caseId, Map.of("closure", "pending"), after, comments == null ? "Closure approved" : comments);
         if (approve) finish(userId, caseId, closure.outcome(), comments);
         deadlines.settle(caseId);
         Set<UUID> tell = new LinkedHashSet<>(List.of(closure.requestedBy()));

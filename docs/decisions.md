@@ -4,6 +4,8 @@
 
 ## Investigation workflow
 
+Every rule below is a demo assumption, to be confirmed by ACB.
+
 ### Stages
 
 - The case's current stage is the only source of truth. The status follows it.
@@ -73,16 +75,20 @@ progress, except dates that a supervisor has set.
 - The officer's own due date, and the evidence and enquiry limits, stop when closure is asked for.
 - A notification about a Discreet Enquiry says only "You have a case update". Someone who can no longer open a case no longer sees its
   notifications.
+- After the Investigation stage the officer's due date is still shown, but it sends no reminders and no escalation.
 - "Run overdue check now" is off by default. It is only for showing the check.
 
 ### Closure
 
 - Only the investigating officer asks for closure, with an outcome, a summary and the final report.
-- It is blocked while a task is open, or an item is on its way or has no holder. An item with an outside office must be back first, unless a
-  chargesheet is recommended, because a court may keep it.
+- It is blocked while a task is open, or an item is on its way or has no holder. An item with an outside office must be back first.
+- **Exception:** a chargesheet can be recommended while an item is still outside, because a court may keep it. The app then shows a warning and
+  the officer must give a reason. The person who approves sees both, and both go into the audit log.
+- The evidence limit of 30 days ends when the officer clicks "Evidence is collected".
 - While it is being decided, tasks, evidence, the officer and the case details cannot be changed. Progress notes can still be added.
 - An SP or above who can already open the case approves it, or returns it with comments. Never the investigating officer or the person who asked.
 - **Chargesheet recommended:** the case moves to Chargesheet Filing and its evidence can no longer be added to or withdrawn.
+  Only the investigation is closed: the case itself stays active.
 - **No further action:** the case is closed.
 - **Register a case** (Surprise Checks and Enquiries): the record is closed first. Then the officer registers the new case. The form is
   filled in from the enquiry, both records are linked, and the officer is reminded every 3 days until it is done.

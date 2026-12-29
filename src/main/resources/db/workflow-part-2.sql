@@ -96,4 +96,7 @@ CREATE TABLE IF NOT EXISTS workflow.closure_requests (
     CHECK (status <> 'returned' OR comments IS NOT NULL),
     CHECK (reopened_at IS NULL OR (status = 'approved' AND reopened_by IS NOT NULL AND reopen_reason IS NOT NULL))
 );
+-- A chargesheet may be recommended while evidence is still with an outside office. The list and the reason are kept as they were on that day.
+ALTER TABLE workflow.closure_requests ADD COLUMN IF NOT EXISTS outside_items text[] NOT NULL DEFAULT '{}';
+ALTER TABLE workflow.closure_requests ADD COLUMN IF NOT EXISTS outside_reason text;
 CREATE UNIQUE INDEX IF NOT EXISTS ux_closure_requests_one_live ON workflow.closure_requests (case_id) WHERE status IN ('pending', 'approved') AND reopened_at IS NULL;

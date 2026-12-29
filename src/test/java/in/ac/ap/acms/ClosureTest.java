@@ -110,7 +110,35 @@ class ClosureTest extends RegistrationForms {
         assertThat(signedInAs("demo.io1").upload("/api/evidence/" + item + "/outside", Map.of("kind", "laboratory", "organisation", "Sample Laboratory", "person", "Fictional Clerk", "purpose", "Test", "sentOn", TODAY.toString(), "reference", "L/1"),
                 "receipt.png", HttpRequest.BodyPublishers.ofByteArray(REPORT)).statusCode()).isEqualTo(204);
         assertThat(ask("demo.io1", id, "no_action").body()).contains("closure_not_ready");
-        assertThat(ask("demo.io1", id, "chargesheet").statusCode()).isEqualTo(204);
+        assertThat(ask("demo.io1", id, "chargesheet").body()).as("a reason is needed").contains("\"outsideReason\":\"required\"");
+        assertThat(askWithReason(id, "   ").body()).contains("\"outsideReason\":\"required\"");
+        assertThat(count("select count(*) from workflow.closure_requests where case_id=?::uuid", id)).isZero();
+        assertThat(askWithReason(id, "Fictional: the court date is near").statusCode()).isEqualTo(204);
+
+        String page = signedInAs("demo.range.a").get("/api/cases/" + id).body();
+        assertThat((String) JsonPath.read(page, "$.closure.requests[0].outsideItems")).contains("Sample Laboratory");
+        assertThat((String) JsonPath.read(page, "$.closure.requests[0].outsideReason")).isEqualTo("Fictional: the court date is near");
+        assertThat(decide("demo.range.a", id, "approve", "").statusCode()).isEqualTo(204);
+        for (String action : List.of("request_closure", "approve_closure"))
+            assertThat(jdbc.queryForObject("select after_data::text from audit.events where case_id=?::uuid and action=?", String.class, id, action)).as(action)
+                    .contains("Chargesheet recommended while evidence is with an outside office", "Sample Laboratory", "Fictional: the court date is near");
+    }
+
+    @Test
+    void aReasonIsKeptOnlyWhenSomethingIsOutside() throws Exception {
+        String id = investigating("TRAP");
+        assertThat(askWithReason(id, "Fictional: not needed").statusCode()).isEqualTo(204);
+        assertThat(count("select count(*) from workflow.closure_requests where case_id=?::uuid and outside_reason is null and outside_items='{}'", id)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select after_data::text from audit.events where case_id=?::uuid and action='request_closure'", String.class, id)).doesNotContain("outsideReason");
+    }
+
+    private HttpResponse<String> askWithReason(String id, String reason) throws Exception {
+        return signedInAs("demo.io1").upload("/api/cases/" + id + "/closure", Map.of("outcome", "chargesheet", "summary", "Fictional final summary", "outsideReason", reason), "report.png", HttpRequest.BodyPublishers.ofByteArray(REPORT));
+    }
+
+    @Test
+    void theRulesOnTheWorkflowPageAreWords() throws Exception {
+        assertThat((List<String>) json(signedInAs("demo.range.a").get("/api/workflow"), "$.rules[*].action")).isNotEmpty().containsOnly("notify_supervisor");
     }
 
     @Test
