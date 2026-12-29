@@ -264,3 +264,39 @@ html[data-text=larger]{zoom:1.3;--zoom:1.3}
 .officer-gone{display:block;margin-top:4px;white-space:normal!important}
 td .officer-gone{display:inline-flex;margin:0 0 0 6px}
 .stat-icon{position:relative;z-index:1}
+/* Documents written in the app */
+.paper-page{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:13px;align-items:start}
+.paper-sheet{padding:0}
+.paper-tools{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--paper);border-radius:9px 9px 0 0}
+.paper-tools i{width:1px;height:20px;background:var(--line-strong);margin:0 4px}
+.tool{border:1px solid transparent;background:none;color:var(--ink);border-radius:5px;padding:6px 9px;font-size:12px;min-width:30px;cursor:pointer}
+.tool:hover{background:var(--chip)}.tool:focus-visible{outline:2px solid var(--teal)}.tool:disabled{opacity:.45;cursor:default}
+.paper-title{font:inherit;color:inherit;width:100%;border:0;border-bottom:1px dashed var(--line-strong);background:none;padding:2px 0}
+.paper-title:focus{outline:0;border-bottom-color:var(--teal)}
+.paper-state{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}#paperSaved{white-space:nowrap;color:var(--muted)}
+.paper-text{padding:26px 34px 60px;min-height:480px;font-size:14px;line-height:1.7;color:var(--ink);outline:0;overflow-wrap:anywhere}
+.paper-text:focus-visible{box-shadow:inset 0 0 0 2px var(--glow)}
+.paper-text h2{font:700 19px Manrope;text-align:center;margin:0 0 16px}.paper-text h3{font:700 14px Manrope;margin:20px 0 6px}
+.paper-text p{margin:0 0 10px;white-space:pre-wrap}.paper-text ul{margin:0 0 10px;padding-left:22px}.paper-text li{white-space:pre-wrap}
+.paper-text table{width:100%;border-collapse:collapse;margin:0 0 12px;table-layout:fixed}.paper-text td{border:1px solid var(--line-strong);padding:6px 9px;font-size:13px;vertical-align:top;white-space:pre-wrap;color:var(--ink)}
+.paper-text mark{background:var(--warn-l);color:var(--warn-text);border-radius:3px;padding:1px 2px}
+.ai-text{border-bottom:2px dotted var(--teal);cursor:pointer}
+.paper-text .commented{border-left:3px solid var(--warn-text);padding-left:10px;margin-left:-13px}
+.paper-text .here,.paper-source.here{background:var(--teal-l);transition:background .3s}
+.paper-side{position:sticky;top:10px;max-height:calc(100vh/var(--zoom) - 30px);overflow:auto;font-size:12px}
+.paper-tabs{display:flex;flex-wrap:wrap;margin-bottom:12px}.paper-tabs button{padding:7px 6px;font-size:11px;white-space:nowrap}
+.paper-side .btn{font-size:12px;padding:8px 11px}.paper-side .text-link{font-size:12px;text-align:left;line-height:1.5;padding:2px 0;overflow-wrap:anywhere}
+.paper-side .detail-grid{grid-template-columns:1fr}.paper-side .detail b{font-size:12px;overflow-wrap:anywhere;white-space:pre-line}
+.paper-sections,.paper-findings,.paper-source ul{list-style:none;margin:0;padding:0}
+.paper-sections li{border-top:1px solid var(--line);padding:10px 0}.paper-sections .part-head{margin:0}
+.paper-sections .answer-note{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0 0}.answer-note[hidden]{display:none}
+.paper-findings li{border-left:3px solid var(--warn-line);padding:3px 0 3px 9px;margin-bottom:7px;line-height:1.5}.paper-findings.bad li{border-left-color:var(--red)}
+.paper-source{border-top:1px solid var(--line);padding:10px 4px}.paper-source li{margin-top:7px;padding-left:9px;border-left:2px solid var(--teal-line)}
+.paper-source q,.offer{display:block;white-space:pre-line;color:var(--text);line-height:1.55;margin:3px 0;overflow-wrap:anywhere}
+.offer{background:var(--soft);border-radius:5px;padding:10px;font-size:13px}
+.paper-checklist li{align-items:flex-start}.paper-checklist .text-link{margin-left:auto}
+.reg-form .tick span small{display:block}.off-choice{opacity:.6}
+.paper-diff{font-size:12px;line-height:1.55}.paper-diff p{margin:0;padding:3px 8px;white-space:pre-line;overflow-wrap:anywhere}
+.paper-diff .del{background:var(--bad-l);color:var(--bad-text)}.paper-diff .ins{background:var(--teal-l);color:var(--teal-text)}
+@media(max-width:980px){.paper-page{grid-template-columns:minmax(0,1fr)}.paper-side{position:static;max-height:none}}
+@media(max-width:650px){.paper-text{padding:16px 14px 40px;min-height:300px}.paper-text table{table-layout:auto}.paper-text td{padding:5px 6px;font-size:12px}.paper-tools{padding:6px}}

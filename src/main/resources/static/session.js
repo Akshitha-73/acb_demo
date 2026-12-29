@@ -11,7 +11,7 @@ const idleSeconds = () => (Date.now() - Number(localStorage.getItem(CALL))) / 10
 function goToLogin(reason) {
   if (leaving) return;
   leaving = true;
-  reg = null; // no "leave without saving?" question: the session has already ended
+  reg = paper = null; // no "leave without saving?" question: the session has already ended
   location.replace('/login?reason=' + reason + location.hash);
 }
 
