@@ -89,7 +89,7 @@ class EvidenceTest extends RegistrationForms {
     }
 
     private Map<String, String> fields(String description) {
-        return new LinkedHashMap<>(Map.of("type", "documentary", "description", description, "collectedOn", "2026-12-01", "collectedPlace", "Sample office", "collectedBy", userId("demo.io1").toString(), "location", "Safe 1"));
+        return new LinkedHashMap<>(Map.of("type", "OPT_01", "description", description, "collectedOn", "2026-12-01", "collectedPlace", "Sample office", "collectedBy", userId("demo.io1").toString(), "location", "Safe 1"));
     }
 
     private HttpResponse<String> add(String login, String fileName, byte[] file) throws Exception {
@@ -191,6 +191,13 @@ class EvidenceTest extends RegistrationForms {
         caseId = json(register(signedInAs("demo.io1"), form("SURPRISE_CHECK", "demo.io1")), "$.caseId");
         assertThat(add("demo.io1", null, null).body()).contains("assignment_pending");
         assertThat((Boolean) json(signedInAs("demo.io1").get("/api/cases/" + caseId), "$.evidence.canAdd")).isFalse();
+    }
+
+    @Test
+    void theTypeListHasNoDuplicatesAndOlderTypesKeepTheirNames() throws Exception {
+        List<String> types = json(signedInAs("demo.io1").get("/api/cases/" + caseId), "$.evidence.types[*].label");
+        assertThat(types).hasSize(10).doesNotHaveDuplicates().contains("Photograph", "Seized item");
+        assertThat((List<String>) json(signedInAs("demo.dg").get("/api/cases/" + caseId("ACB/2026/00007")), "$.evidence.items[*].type")).isNotEmpty().allMatch(t -> t.matches("[A-Z][a-z ]+"));
     }
 
     // ---------- Access ----------

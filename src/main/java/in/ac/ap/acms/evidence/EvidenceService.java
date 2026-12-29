@@ -197,7 +197,7 @@ public class EvidenceService {
                 // Reading a large file takes time. The user may have lost the case since.
                 requireOpenCase(userId, caseId);
                 number[0] = numbers.next(Numbers.Series.EVIDENCE, 0);
-                UUID document = file == null ? null : saveDocument(userId, caseId, number[0], type, description, fileName, file, fileType, pages);
+                UUID document = file == null ? null : saveDocument(userId, caseId, number[0], description, fileName, file, fileType, pages);
                 UUID evidence = jdbc.queryForObject("""
                         insert into docs.evidence_items(case_id, document_id, evidence_no, evidence_type, description, collected_at, collected_by, collected_place, custody_status, current_custodian_id, storage_location, created_by)
                         values (:case, cast(:document as uuid), :no, :type, :description, :collected, :by, :place, 'held', :user, :location, :user) returning evidence_id
@@ -218,10 +218,10 @@ public class EvidenceService {
         }
     }
 
-    private UUID saveDocument(UUID userId, UUID caseId, String number, String type, String description, String fileName, EvidenceFiles.Stored file, FileType kind, TextReader.Text content) {
+    private UUID saveDocument(UUID userId, UUID caseId, String number, String description, String fileName, EvidenceFiles.Stored file, FileType kind, TextReader.Text content) {
         String line = description.replaceAll("\\s+", " ");
-        UUID document = jdbc.queryForObject("insert into docs.documents(case_id, document_type, title, uploaded_by) values (:case, :type, :title, :user) returning document_id",
-                Map.of("case", caseId, "type", type, "title", number + " · " + (line.length() > 100 ? line.substring(0, 99) + "…" : line), "user", userId), UUID.class);
+        UUID document = jdbc.queryForObject("insert into docs.documents(case_id, document_type, title, uploaded_by) values (:case, 'evidence', :title, :user) returning document_id",
+                Map.of("case", caseId, "title", number + " · " + (line.length() > 100 ? line.substring(0, 99) + "…" : line), "user", userId), UUID.class);
         UUID version = jdbc.queryForObject("""
                 insert into docs.document_versions(document_id, version_no, storage_key, original_filename, mime_type, size_bytes, sha256, uploaded_by, ocr_status)
                 values (:document, 1, :key, :name, :mime, :size, :sha, :user, :text) returning document_version_id

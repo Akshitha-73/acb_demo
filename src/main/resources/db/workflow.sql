@@ -71,8 +71,11 @@ CREATE TABLE IF NOT EXISTS docs.evidence_transfers (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS ux_evidence_transfers_one_open ON docs.evidence_transfers (evidence_id) WHERE status = 'sent';
 
-INSERT INTO ref.lookup_values (lookup_type, code, label, sort_order) VALUES
-    ('evidence_type', 'documentary', 'Document', 1), ('evidence_type', 'physical_record', 'Physical record', 2), ('evidence_type', 'electronic_record', 'Electronic record', 3),
-    ('evidence_type', 'statement', 'Statement', 4), ('evidence_type', 'photograph', 'Photograph', 5), ('evidence_type', 'audio', 'Audio recording', 6), ('evidence_type', 'video', 'Video recording', 7),
-    ('evidence_type', 'cash', 'Cash', 8), ('evidence_type', 'other', 'Other', 9)
+-- Labels for the types on older items. New items use the evidence types that were already in the list, so these are not offered.
+INSERT INTO ref.lookup_values (lookup_type, code, label, sort_order, is_active) VALUES
+    ('evidence_type', 'documentary', 'Document', 1, false), ('evidence_type', 'physical_record', 'Physical record', 2, false),
+    ('evidence_type', 'electronic_record', 'Electronic record', 3, false), ('evidence_type', 'statement', 'Statement', 4, false)
 ON CONFLICT DO NOTHING;
+-- The first version of this script offered its own types as well.
+UPDATE ref.lookup_values SET is_active = false WHERE lookup_type = 'evidence_type' AND is_active
+    AND code IN ('documentary', 'physical_record', 'electronic_record', 'statement', 'photograph', 'audio', 'video', 'cash', 'other');
