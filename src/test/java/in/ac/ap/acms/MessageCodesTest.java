@@ -48,7 +48,7 @@ class MessageCodesTest {
     @Test
     void everyLabelTheScreensUseExists() throws IOException {
         Set<String> labels = found(Files.readString(STATIC.resolve("labels.js")), "'([^'\\n]+)': '");
-        for (String file : List.of("app", "registration", "workflow", "work", "bell", "evidence", "complaint", "admin", "session", "chat"))
+        for (String file : List.of("app", "registration", "workflow", "work", "closure", "bell", "evidence", "complaint", "admin", "session", "chat"))
             assertThat(found(Files.readString(STATIC.resolve(file + ".js")), "\\bt\\('([^']+)'[,)]")).as(file).allSatisfy(key -> assertThat(labels).contains(key));
     }
 

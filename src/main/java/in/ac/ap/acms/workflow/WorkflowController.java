@@ -8,7 +8,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -20,17 +22,19 @@ public class WorkflowController {
     private final TaskService tasks;
     private final WorkflowService workflow;
     private final DeadlineService deadlines;
+    private final ClosureService closure;
     private final NotificationService notifications;
     private final boolean checkButton;
     private final CurrentUser currentUser;
     private final CaseAccess access;
 
-    public WorkflowController(AssignmentService assignment, TaskService tasks, WorkflowService workflow, DeadlineService deadlines, NotificationService notifications, CurrentUser currentUser, CaseAccess access,
+    public WorkflowController(AssignmentService assignment, TaskService tasks, WorkflowService workflow, DeadlineService deadlines, ClosureService closure, NotificationService notifications, CurrentUser currentUser, CaseAccess access,
                               @Value("${acms.overdue-check.button}") boolean checkButton) {
         this.assignment = assignment;
         this.tasks = tasks;
         this.workflow = workflow;
         this.deadlines = deadlines;
+        this.closure = closure;
         this.notifications = notifications;
         this.checkButton = checkButton;
         this.currentUser = currentUser;
@@ -121,6 +125,29 @@ public class WorkflowController {
     @Needs("configuration:update")
     public List<Map<String, Object>> changeLimit(@PathVariable String step, @RequestBody Map<String, Object> body) {
         return deadlines.changeLimit(currentUser.requireId(), step, body);
+    }
+
+    // ---------- Closure ----------
+
+    @PostMapping("/cases/{caseId}/closure")
+    @Needs("approval:create")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void requestClosure(@PathVariable UUID caseId, @RequestParam Map<String, String> fields, @RequestParam(required = false) MultipartFile file) throws IOException {
+        closure.request(currentUser.requireId(), caseId, fields, file);
+    }
+
+    @PostMapping("/cases/{caseId}/closure/decision")
+    @Needs("approval:approve")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void decide(@PathVariable UUID caseId, @RequestBody Map<String, Object> body) {
+        closure.decide(currentUser.requireId(), caseId, body);
+    }
+
+    @PostMapping("/cases/{caseId}/reopening")
+    @Needs("approval:approve")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void reopen(@PathVariable UUID caseId, @RequestBody Map<String, Object> body) {
+        closure.reopen(currentUser.requireId(), caseId, body);
     }
 
     // ---------- The bell ----------

@@ -3,6 +3,7 @@ package in.ac.ap.acms.registration;
 import in.ac.ap.acms.Problem;
 import in.ac.ap.acms.access.AuditLog;
 import in.ac.ap.acms.access.CaseAccess;
+import in.ac.ap.acms.workflow.WorkflowService;
 import in.ac.ap.acms.registration.CaseForm.Field;
 import in.ac.ap.acms.registration.CaseForm.Kind;
 import in.ac.ap.acms.registration.FormReader.Accused;
@@ -30,14 +31,16 @@ public class RegistrationService {
     private final CaseAccess access;
     private final Numbers numbers;
     private final AuditLog audit;
+    private final WorkflowService workflow;
     private final ObjectMapper json;
     private final Clock clock;
 
-    public RegistrationService(NamedParameterJdbcTemplate jdbc, CaseAccess access, Numbers numbers, AuditLog audit, ObjectMapper json, Clock clock) {
+    public RegistrationService(NamedParameterJdbcTemplate jdbc, CaseAccess access, Numbers numbers, AuditLog audit, WorkflowService workflow, ObjectMapper json, Clock clock) {
         this.jdbc = jdbc;
         this.access = access;
         this.numbers = numbers;
         this.audit = audit;
+        this.workflow = workflow;
         this.json = json;
         this.clock = clock;
     }
@@ -300,6 +303,7 @@ public class RegistrationService {
     @Transactional
     public void update(UUID userId, UUID caseId, String version, Map<String, Object> data, boolean acknowledged) {
         access.requireEditor(userId, caseId);
+        access.requireNotAwaitingClosure(caseId);
         jdbc.queryForList("select 1 from casework.cases where case_id = :id for update", Map.of("id", caseId));
         Map<String, Object> before = snapshot(caseId);
         if (!Objects.equals(version, before.get("version")))
@@ -327,6 +331,7 @@ public class RegistrationService {
     @Transactional
     public void change(UUID userId, UUID caseId, Map<String, Object> data) {
         access.requireEditor(userId, caseId);
+        access.requireNotAwaitingClosure(caseId);
         if (data.containsKey("status") || data.containsKey("stage"))
             throw new Problem(HttpStatus.BAD_REQUEST, "use_workflow", "The stage and status can only be changed through the workflow");
         for (String key : data.keySet())
@@ -473,7 +478,7 @@ public class RegistrationService {
         result.put("fields", form == null ? List.of() : form.fields);
         result.put("canChangeOfficer", isSuggestion(caseId));
         result.put("canEdit", form != null && access.canEditCase(userId, caseId));
-        result.put("canRegisterLinked", form != null && form.canLeadToCase() && access.registrationUnit(userId).isPresent());
+        result.put("canRegisterLinked", form != null && form.canLeadToCase() && endedWithNewCase(caseId) && access.registrationUnit(userId).isPresent());
         Map<String, Object> params = Map.of("userId", userId, "id", caseId);
         result.put("complaints", jdbc.queryForList(ComplaintService.VISIBLE_COMPLAINTS + """
                 select m.complaint_id::text id, m.complaint_no "complaintNo", coalesce(string_agg(r.receipt_no, ', '), '') "receiptNo" from casework.case_complaints l join visible_complaints m using (complaint_id)
@@ -533,6 +538,11 @@ public class RegistrationService {
         access.requireReader(userId, caseId);
         if (!CaseForm.of(typeCode(caseId)).map(CaseForm::canLeadToCase).orElse(false))
             throw new Problem(HttpStatus.BAD_REQUEST, "cannot_lead_to_case", "Only an enquiry or a surprise check can lead to a new case");
+        if (!endedWithNewCase(caseId)) throw new Problem(HttpStatus.CONFLICT, "closure_first", "A new case can be registered from this record after its closure is approved with \"Register a case\"");
+    }
+
+    private boolean endedWithNewCase(UUID caseId) {
+        return workflow.closure(caseId).filter(c -> c.status().equals("approved") && c.outcome().equals("register_case")).isPresent();
     }
 
     private String typeCode(UUID caseId) {

@@ -15,11 +15,27 @@ function emptyForm(type) {
 async function openCreate(origin) {
   if (!leaveForm()) return;
   try {
-    const options = await api('/registration/options');
+    const [options, from] = await Promise.all([api('/registration/options'), origin && api('/cases/' + origin.id)]);
     if (!options.canRegister) return toast('Your rank cannot register cases');
-    reg = {options, data: emptyForm(''), step: 0, reached: 0, errors: {}, origin};
+    reg = {options, data: from ? filledFrom(from, options) : emptyForm(''), step: 0, reached: 0, errors: {}, origin: from ? {...origin, type: from.registration.type} : undefined, dirty: !!from};
     showRegistration();
   } catch (e) { toast(e.message); }
+}
+
+/** The new form with everything the enquiry already says. The officer checks it, chooses the case type and adds the rest. */
+function filledFrom(c, options) {
+  const r = c.registration, data = emptyForm(''), offered = (list, code) => list.some(x => x.code === code) ? code : '';
+  data.source = offered(options.complaint_source, r.source);
+  data.district = offered(options.district, r.district);
+  for (const key of ['sourceDetails', 'incidentDate', 'incidentPlace']) data[key] = r[key] || '';
+  data.summary = r.summary || c.description || '';
+  data.priority = r.priority || 'normal';
+  data.officerId = options.officers.some(o => o.sameUnit && o.code === r.officerId) ? r.officerId : '';
+  data.legalSections = r.legalSections.map(x => x.code).filter(code => offered(options.legal_section, code));
+  data.accused = r.accused.map(a => ({name: a.name, designation: a.designation, departmentId: a.departmentId}));
+  const complaint = c.complaints[0];
+  if (complaint) data.complaint = {mode: 'link', id: complaint.id, complaintNo: complaint.complaintNo, receiptNo: complaint.receiptNo, summary: ''};
+  return data;
 }
 
 async function openDraft(id) {
@@ -111,7 +127,7 @@ const area = (path, required, more = '') => `<textarea ${attrs(path, required)} 
 const select = (path, required, choices) => `<select ${attrs(path, required)}><option value="">${t('hint.choose')}</option>${choices.map(c => `<option value="${esc(c.code)}" ${String(read(path) ?? '') === c.code ? 'selected' : ''}>${esc(c.label)}</option>`).join('')}</select>`;
 
 function typeStep() {
-  return `<div class="type-grid" role="radiogroup" aria-label="${t('step.type')}">${reg.options.types.map(x => `<label class="type-card"><input type="radio" name="type" value="${x.code}" ${reg.data.type === x.code ? 'checked' : ''}><b>${esc(x.name)}</b><small>${t('type.' + x.code)}</small></label>`).join('')}</div>
+  return `${reg.origin ? `<p class="reg-note plain">${t('linked.filled', {no: esc(reg.origin.no)})}</p>${reg.origin.type === 'DISCREET_ENQUIRY' ? `<p class="reg-note">${t('linked.discreet')}</p>` : ''}` : ''}<div class="type-grid" role="radiogroup" aria-label="${t('step.type')}">${reg.options.types.map(x => `<label class="type-card"><input type="radio" name="type" value="${x.code}" ${reg.data.type === x.code ? 'checked' : ''}><b>${esc(x.name)}</b><small>${t('type.' + x.code)}</small></label>`).join('')}</div>
     ${reg.data.type === 'DISCREET_ENQUIRY' ? `<p class="reg-note">${t('hint.discreet')}</p>` : ''}`;
 }
 
@@ -457,7 +473,7 @@ async function showCase(id) {
     [t('field.accused'), r.accused.map(a => [a.name, a.designation, a.department].filter(Boolean).join(' · ')).join('\n'), true], [t('field.legalSections'), r.legalSections.map(s => s.label).join('\n'), true]];
   const details = c.fields.map(f => [t('field.' + f.name), f.kind === 'OFFICER' ? r.details?.enquiryOfficerName : f.kind === 'CONFIDENTIALITY' ? r.details?.confidentialityName : shown(f.kind, r.details?.[f.name]), f.kind === 'LONG_TEXT']);
   const actions = back + (c.canRegisterLinked ? button(t('action.linked'), `openCreate({id:'${esc(c.caseId)}',no:'${esc(c.caseNo)}'})`) : '') + (c.canEdit ? button(t('action.edit'), `openEdit('${esc(c.caseId)}')`, 'btn primary') : '');
-  $('#content').innerHTML = head(t('case.title') + ' ' + esc(c.caseNo), t('case.sub'), actions) + `<div class="panel">${lines(rows)}</div>` + workflowPart(c) + workPart(c) + evidencePart(c)
+  $('#content').innerHTML = head(t('case.title') + ' ' + esc(c.caseNo), t('case.sub'), actions) + `<div class="panel">${lines(rows)}</div>` + workflowPart(c) + closurePart(c) + workPart(c) + evidencePart(c)
     + part(t('field.complaint'), c.complaints.map(x => item(x.complaintNo, x.receiptNo, t('complaint.open'), `openComplaint('${esc(x.id)}','${esc(c.caseId)}')`)).join('') || `<p class="field-hint">${t('record.none')}</p>`)
     + (r.recorded ? part(t('record.details'), lines(extra) + `<p class="field-hint">${t('field.legalSections')}: ${t('hint.legal')}</p>`) + part(t('step.details'), lines(details) + (r.type === 'DA' && r.details ? calculation(r.details) : ''))
       : part(t('record.details'), `<p class="field-hint">${t('record.old')}</p>`))

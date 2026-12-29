@@ -84,6 +84,7 @@ public class TaskService {
     @Transactional
     public void create(UUID userId, UUID caseId, Map<String, Object> data) {
         requireWorkable(userId, caseId);
+        access.requireNotAwaitingClosure(caseId);
         FieldReader form = new FieldReader(clock);
         String title = form.text("title", data.get("title"), true, 200), description = form.text("description", data.get("description"), false, 2000);
         UUID owner = form.id("ownerId", data.get("ownerId"), true);
@@ -114,6 +115,7 @@ public class TaskService {
         Map<String, Object> task = found.getFirst();
         UUID caseId = (UUID) task.get("case_id"), owner = (UUID) task.get("assigned_user_id");
         requireWorkable(userId, caseId);
+        access.requireNotAwaitingClosure(caseId);
         FieldReader form = new FieldReader(clock);
         Map<String, Object> before = values((String) task.get("title"), (String) task.get("status"), (String) task.get("priority"), (String) task.get("owner"), (String) task.get("due"));
         if (data.containsKey("status")) {

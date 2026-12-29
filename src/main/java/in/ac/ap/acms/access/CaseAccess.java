@@ -175,6 +175,12 @@ public class CaseAccess {
         if (isClosed(caseId)) throw new Problem(HttpStatus.CONFLICT, "case_closed", "This case is closed");
     }
 
+    /** Nothing that was checked for closure may change while a senior officer decides. */
+    public void requireNotAwaitingClosure(UUID caseId) {
+        if (!jdbc.queryForList("select 1 from workflow.closure_requests where case_id = :id and status = 'pending'", Map.of("id", caseId)).isEmpty())
+            throw new Problem(HttpStatus.CONFLICT, "closure_pending", "Closure is waiting for a decision. Until then this cannot be changed.");
+    }
+
     /** SP or above. Who decides about the closure of a case is also never its officer or the person who asked: see ClosureService. */
     public static final String[] CLOSURE_RANKS = {"SP", "DIG", "IG", "ADG", "DG"};
 

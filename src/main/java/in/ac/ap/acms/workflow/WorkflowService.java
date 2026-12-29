@@ -164,7 +164,7 @@ public class WorkflowService {
     public record Step(String code, String state, LocalDate startedOn, LocalDate completedOn, LocalDate dueOn, int remindDays) {
     }
 
-    /** The newest closure request that was not undone by reopening. */
+    /** The newest closure request, unless reopening has undone it. */
     public record Closure(UUID id, String outcome, String status, UUID requestedBy, LocalDate requestedOn, LocalDate decidedOn, String comments) {
         boolean is(String status) {
             return this.status.equals(status);
@@ -172,9 +172,19 @@ public class WorkflowService {
     }
 
     public Optional<Closure> closure(UUID caseId) {
-        return jdbc.query("select request_id, outcome, status, requested_by, requested_at, decided_at, comments from workflow.closure_requests where case_id = :id and reopened_at is null order by requested_at desc limit 1",
+        return jdbc.query("select * from (select * from workflow.closure_requests where case_id = :id order by requested_at desc limit 1) q where reopened_at is null",
                 Map.of("id", caseId), (r, i) -> new Closure(r.getObject("request_id", UUID.class), r.getString("outcome"), r.getString("status"), r.getObject("requested_by", UUID.class),
                         day(r.getObject("requested_at", OffsetDateTime.class)), day(r.getObject("decided_at", OffsetDateTime.class)), r.getString("comments"))).stream().findFirst();
+    }
+
+    /** Evidence is fixed while closure is being decided, and after it was approved, until the case is reopened. */
+    public boolean isEvidenceLocked(UUID caseId) {
+        return closure(caseId).filter(c -> !c.is("returned")).isPresent();
+    }
+
+    public void requireEvidenceOpen(UUID caseId) {
+        access.requireNotAwaitingClosure(caseId);
+        if (isEvidenceLocked(caseId)) throw new Problem(HttpStatus.CONFLICT, "investigation_locked", "The investigation is closed, so its evidence cannot be changed");
     }
 
     /** The enquiry was closed with "Register a case", and that case is not registered yet. */

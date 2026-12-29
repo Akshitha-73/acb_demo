@@ -7,6 +7,7 @@ import in.ac.ap.acms.registration.FieldReader;
 import in.ac.ap.acms.registration.InvalidForm;
 import in.ac.ap.acms.registration.Numbers;
 import in.ac.ap.acms.workflow.AssignmentService;
+import in.ac.ap.acms.workflow.WorkflowService;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -38,17 +39,19 @@ public class EvidenceService {
     private final NamedParameterJdbcTemplate jdbc;
     private final CaseAccess access;
     private final AssignmentService assignment;
+    private final WorkflowService workflow;
     private final EvidenceFiles files;
     private final CaseFiles caseFiles;
     private final Numbers numbers;
     private final AuditLog audit;
     private final Clock clock;
 
-    EvidenceService(NamedParameterJdbcTemplate jdbc, CaseAccess access, AssignmentService assignment, EvidenceFiles files, CaseFiles caseFiles,
+    EvidenceService(NamedParameterJdbcTemplate jdbc, CaseAccess access, AssignmentService assignment, WorkflowService workflow, EvidenceFiles files, CaseFiles caseFiles,
                     Numbers numbers, AuditLog audit, Clock clock) {
         this.jdbc = jdbc;
         this.access = access;
         this.assignment = assignment;
+        this.workflow = workflow;
         this.files = files;
         this.caseFiles = caseFiles;
         this.numbers = numbers;
@@ -75,7 +78,7 @@ public class EvidenceService {
                 left join docs.outside_transfers x on x.evidence_id = e.evidence_id and x.returned_on is null
                 where e.case_id = :id order by e.created_at desc, e.evidence_no desc
                 """, Map.of("id", caseId));
-        boolean active = !access.isClosed(caseId);
+        boolean active = !access.isClosed(caseId), locked = workflow.isEvidenceLocked(caseId);
         for (Map<String, Object> item : items) {
             Object holder = item.remove("holder_id"), receiver = item.remove("receiver_id"), sender = item.remove("sender_id");
             boolean open = !"withdrawn".equals(item.get("status")), onTheWay = item.get("transferId") != null;
@@ -84,12 +87,12 @@ public class EvidenceService {
             item.put("canConfirm", active && onTheWay && userId.equals(receiver));
             item.put("canCancel", active && onTheWay && (userId.equals(sender) || senior));
             item.put("canReturn", handler && outside);
-            item.put("canWithdraw", open && !onTheWay && !outside && editor);
+            item.put("canWithdraw", open && !onTheWay && !outside && editor && !locked);
         }
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("items", items);
         boolean started = assignment.hasStarted(caseId);
-        result.put("canAdd", editor && active && started);
+        result.put("canAdd", editor && active && started && !locked);
         result.put("notStarted", active && !started);
         if (editor) {
             result.put("types", jdbc.queryForList("select code, label from ref.lookup_values where lookup_type = 'evidence_type' and locale = 'en' and is_active order by sort_order", Map.of()));
@@ -233,6 +236,7 @@ public class EvidenceService {
     void withdraw(UUID userId, UUID evidenceId, Map<String, Object> data) {
         Item item = item(userId, evidenceId, true);
         access.requireEditor(userId, item.caseId());
+        workflow.requireEvidenceOpen(item.caseId());
         requireNotWithdrawn(item);
         requireNotOnTheWay(evidenceId);
         String reason = reason(data);
@@ -261,6 +265,7 @@ public class EvidenceService {
 
     Item requireSendable(UUID userId, UUID evidenceId) {
         Item item = requireHandler(userId, evidenceId);
+        access.requireNotAwaitingClosure(item.caseId());
         requireNotOnTheWay(evidenceId);
         return item;
     }
@@ -268,6 +273,7 @@ public class EvidenceService {
     private void requireOpenCase(UUID userId, UUID caseId) {
         access.requireEditor(userId, caseId);
         assignment.requireStarted(caseId);
+        workflow.requireEvidenceOpen(caseId);
     }
 
     private Item item(UUID userId, UUID evidenceId, boolean lock) {

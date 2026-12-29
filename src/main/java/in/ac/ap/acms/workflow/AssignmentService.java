@@ -129,6 +129,7 @@ public class AssignmentService {
         String status = jdbc.queryForList("select status from casework.cases where case_id = :id for update", Map.of("id", caseId), String.class).getFirst();
         if (!canAssign(userId, caseId)) throw cannotAssign();
         if (Set.of("closed", "disposed").contains(status)) throw new Problem(HttpStatus.CONFLICT, "case_closed", "This case is closed");
+        access.requireNotAwaitingClosure(caseId);
         Officer old = current(caseId).orElse(null);
         if (!Objects.toString(data.get("from"), "").equals(old == null ? "" : old.assignmentId().toString()))
             throw new Problem(HttpStatus.CONFLICT, "assignment_changed", "The officer has changed since you opened this page. Open the case again.");

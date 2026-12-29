@@ -6,6 +6,7 @@ import in.ac.ap.acms.access.CurrentUser;
 import in.ac.ap.acms.access.Needs;
 import in.ac.ap.acms.evidence.EvidenceService;
 import in.ac.ap.acms.registration.RegistrationService;
+import in.ac.ap.acms.workflow.ClosureService;
 import in.ac.ap.acms.workflow.DeadlineService;
 import in.ac.ap.acms.workflow.TaskService;
 import in.ac.ap.acms.workflow.WorkflowService;
@@ -37,11 +38,13 @@ public class AcmsController {
     private final EvidenceService evidence;
     private final TaskService tasks;
     private final DeadlineService deadlines;
+    private final ClosureService closure;
     @Value("${acms.overdue-check.button}")
     private boolean checkButton;
 
     public AcmsController(JdbcTemplate jdbc, ChatClient.Builder chatBuilder, CurrentUser currentUser, CaseAccess access,
-                          NamedParameterJdbcTemplate named, RegistrationService registration, AuditLog auditLog, WorkflowService workflow, EvidenceService evidence, TaskService tasks, DeadlineService deadlines) {
+                          NamedParameterJdbcTemplate named, RegistrationService registration, AuditLog auditLog, WorkflowService workflow, EvidenceService evidence, TaskService tasks, DeadlineService deadlines, ClosureService closure) {
+        this.closure = closure;
         this.tasks = tasks;
         this.deadlines = deadlines;
         this.jdbc = jdbc;
@@ -129,6 +132,7 @@ public class AcmsController {
         Map<String, Object> result = new LinkedHashMap<>(findCaseById(caseId));
         result.putAll(registration.view(currentUser.requireId(), caseId));
         result.put("workflow", workflow.view(currentUser.requireId(), caseId));
+        result.put("closure", closure.view(currentUser.requireId(), caseId));
         result.put("deadlines", deadlines.view(currentUser.requireId(), caseId));
         result.put("work", tasks.view(currentUser.requireId(), caseId));
         result.put("evidence", evidence.view(currentUser.requireId(), caseId));

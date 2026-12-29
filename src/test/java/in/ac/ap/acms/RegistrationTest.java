@@ -256,6 +256,8 @@ class RegistrationTest extends RegistrationForms {
         String from = json(check, "$.caseId");
         Map<String, Object> next = form("CRIMINAL_MISCONDUCT", "demo.io1");
         next.put("complaint", map("mode", "none"));
+        assertThat(draft(officer, next, from).body()).as("the check must be closed first").contains("closure_first");
+        closedWithNewCase(from);
         String to = json(submit(officer, draftId(draft(officer, next, from)), 1, false), "$.caseId");
         assertThat((List<String>) json(officer.get("/api/cases/" + from), "$.linkedCases[*].caseId")).containsExactly(to);
         assertThat((List<String>) json(officer.get("/api/cases/" + to), "$.linkedCases[*].caseId")).containsExactly(from);

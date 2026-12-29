@@ -16,6 +16,8 @@ The two demo-user routes work only when the passwordless picker is on. Otherwise
 
 A Discreet Enquiry counts as a case the user can open only for DG, ADG, the assigned officer and that officer's supervisor.
 
+Closure is asked for by the investigating officer, and decided by an SP or above who is not that officer. A closed case is read-only for everybody.
+
 An evidence item follows its case. Its holder, or DSP to SP, can send it, and only the receiver can confirm it.
 
 A complaint linked to a case follows that case. An unlinked one is open to DG, ADG, the person who entered it, and the receiving unit or area. The person who entered it and registering officers of the receiving unit can correct it.
@@ -85,6 +87,9 @@ A complaint linked to a case follows that case. An unlinked one is open to DG, A
 | `POST /api/evidence/{id}/outside` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/evidence/{id}/outside/{transferId}/return` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/evidence/{id}/withdraw` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
+| `POST /api/cases/{caseId}/closure` | assigned | assigned | assigned | assigned | assigned | assigned | assigned | assigned | assigned | no | no |
+| `POST /api/cases/{caseId}/closure/decision` | cases | cases | cases | cases | cases | no | no | no | no | no | no |
+| `POST /api/cases/{caseId}/reopening` | cases | cases | cases | cases | no | no | no | no | no | no | no |
 | `PUT /api/cases/{caseId}/registration` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
 | `PUT /api/complaints/{id}` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
 

@@ -84,6 +84,13 @@ abstract class RegistrationForms extends ApiTest {
         return caseId;
     }
 
+    /** As if the closure had been approved with "Register a case". ClosureTest does it through the real steps. */
+    void closedWithNewCase(String caseId) {
+        String document = jdbc.queryForObject("insert into docs.documents(case_id,document_type,title) values (?::uuid,'final_report','Fictional report') returning document_id::text", String.class, caseId);
+        jdbc.update("insert into workflow.closure_requests(case_id,outcome,summary,report_document_id,requested_by,status,decided_by,decided_at) values (?::uuid,'register_case','Fictional',?::uuid,?,'approved',?,now())", caseId, document, userId("demo.io1"), userId("demo.range.a"));
+        jdbc.update("update casework.cases set status='closed', closed_at=now() where case_id=?::uuid", caseId);
+    }
+
     int count(String sql, Object... args) {
         return Objects.requireNonNull(jdbc.queryForObject(sql, Integer.class, args));
     }
