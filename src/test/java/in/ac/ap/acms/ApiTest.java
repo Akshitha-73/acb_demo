@@ -29,6 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         "spring.datasource.url=${TEST_DB_URL}",
         "spring.datasource.username=acms_app",
         "spring.datasource.password=${TEST_DB_APP_PASSWORD}",
+        "acms.evidence.dir=target/evidence-test",
         "acms.demo-login.enabled=true"})
 @Import({FakeAiClient.class, TestClock.class})
 abstract class ApiTest {
@@ -76,6 +77,19 @@ abstract class ApiTest {
 
         HttpResponse<String> post(String path, String json) throws Exception {
             return send("POST", path, json);
+        }
+
+        /** A form with an optional file, as the evidence form sends it. */
+        HttpResponse<String> upload(String path, java.util.Map<String, String> fields, String fileName, HttpRequest.BodyPublisher file) throws Exception {
+            String line = "--test-boundary", text = "";
+            for (var f : fields.entrySet()) text += line + "\r\nContent-Disposition: form-data; name=\"" + f.getKey() + "\"\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n" + f.getValue() + "\r\n";
+            if (file != null) text += line + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"" + fileName + "\"\r\nContent-Type: text/html\r\n\r\n";
+            HttpRequest.BodyPublisher body = HttpRequest.BodyPublishers.concat(HttpRequest.BodyPublishers.ofString(text), file == null ? HttpRequest.BodyPublishers.noBody() : file, HttpRequest.BodyPublishers.ofString("\r\n" + line + "--\r\n"));
+            return http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).header("Content-Type", "multipart/form-data; boundary=test-boundary").header("X-XSRF-TOKEN", csrfToken()).POST(body).build(), HttpResponse.BodyHandlers.ofString());
+        }
+
+        HttpResponse<byte[]> bytes(String path) throws Exception {
+            return http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).build(), HttpResponse.BodyHandlers.ofByteArray());
         }
 
         /** The login page's own request. */

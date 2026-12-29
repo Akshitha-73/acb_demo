@@ -44,3 +44,35 @@ CREATE TABLE IF NOT EXISTS casework.case_handovers (
     recorded_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS ix_case_handovers_case ON casework.case_handovers (case_id);
+
+-- Evidence. An item is never deleted. It can be withdrawn, and stays in the history.
+ALTER TABLE docs.evidence_items ADD COLUMN IF NOT EXISTS collected_place text;
+ALTER TABLE docs.evidence_items ADD COLUMN IF NOT EXISTS created_by uuid REFERENCES iam.users (user_id);
+ALTER TABLE docs.evidence_items ADD COLUMN IF NOT EXISTS withdrawn_at timestamptz;
+ALTER TABLE docs.evidence_items ADD COLUMN IF NOT EXISTS withdrawn_by uuid REFERENCES iam.users (user_id);
+ALTER TABLE docs.evidence_items ADD COLUMN IF NOT EXISTS withdrawal_reason text;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_evidence_items_no ON docs.evidence_items (evidence_no);
+CREATE INDEX IF NOT EXISTS ix_evidence_items_case ON docs.evidence_items (case_id);
+CREATE INDEX IF NOT EXISTS ix_evidence_custody_events_item ON docs.evidence_custody_events (evidence_id);
+
+-- The holder changes only when the receiver confirms. An item is on its way to one person at a time.
+CREATE TABLE IF NOT EXISTS docs.evidence_transfers (
+    transfer_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    evidence_id uuid NOT NULL REFERENCES docs.evidence_items (evidence_id),
+    from_user_id uuid REFERENCES iam.users (user_id),
+    to_user_id uuid NOT NULL REFERENCES iam.users (user_id),
+    purpose text,
+    is_handover boolean NOT NULL DEFAULT false,
+    status text NOT NULL DEFAULT 'sent' CHECK (status IN ('sent', 'confirmed', 'cancelled')),
+    sent_by uuid NOT NULL REFERENCES iam.users (user_id),
+    sent_at timestamptz NOT NULL DEFAULT now(),
+    ended_at timestamptz,
+    CHECK (is_handover OR purpose IS NOT NULL)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_evidence_transfers_one_open ON docs.evidence_transfers (evidence_id) WHERE status = 'sent';
+
+INSERT INTO ref.lookup_values (lookup_type, code, label, sort_order) VALUES
+    ('evidence_type', 'documentary', 'Document', 1), ('evidence_type', 'physical_record', 'Physical record', 2), ('evidence_type', 'electronic_record', 'Electronic record', 3),
+    ('evidence_type', 'statement', 'Statement', 4), ('evidence_type', 'photograph', 'Photograph', 5), ('evidence_type', 'audio', 'Audio recording', 6), ('evidence_type', 'video', 'Video recording', 7),
+    ('evidence_type', 'cash', 'Cash', 8), ('evidence_type', 'other', 'Other', 9)
+ON CONFLICT DO NOTHING;

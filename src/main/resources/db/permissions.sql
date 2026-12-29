@@ -22,6 +22,13 @@ GRANT INSERT, DELETE ON casework.case_parties, casework.case_legal_sections TO a
 GRANT INSERT, UPDATE ON workflow.case_stages TO acms_app;
 GRANT INSERT ON workflow.events TO acms_app;
 
+-- Evidence. Nothing here can be deleted, and a stored file's name, size and fingerprint cannot be changed.
+GRANT INSERT ON docs.documents, docs.document_versions, docs.text_chunks, docs.evidence_items, docs.evidence_transfers TO acms_app;
+GRANT INSERT (evidence_id, from_custodian_id, to_custodian_id, event_type, recorded_by, notes) ON docs.evidence_custody_events TO acms_app;
+GRANT UPDATE (current_version_id, status) ON docs.documents TO acms_app;
+GRANT UPDATE (custody_status, current_custodian_id, storage_location, withdrawn_at, withdrawn_by, withdrawal_reason) ON docs.evidence_items TO acms_app;
+GRANT UPDATE (status, ended_at) ON docs.evidence_transfers TO acms_app;
+
 -- Search index, lists, agents and reports
 GRANT INSERT, UPDATE, DELETE ON docs.search_passages, docs.search_index_state TO acms_app;
 GRANT INSERT, UPDATE ON ref.lookup_values TO acms_app;

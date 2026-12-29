@@ -117,6 +117,14 @@ public class CaseAccess {
     public record Person(UUID userId, String name) {
     }
 
+    /** DG and ADG, who can open every case. */
+    public List<Person> directors() {
+        return jdbc.query("""
+                select u.user_id, u.display_name from iam.users u where u.is_active and exists (select 1 from iam.user_roles ur join iam.roles r on r.role_id = ur.role_id and r.is_active and r.code in ('DG', 'ADG')
+                    where ur.user_id = u.user_id and ur.valid_from <= now() and (ur.valid_to is null or ur.valid_to > now())) order by u.display_name
+                """, Map.of(), (r, i) -> new Person(r.getObject("user_id", UUID.class), r.getString("display_name")));
+    }
+
     /** The DSP, Additional SP and SP officers who can open this case by rank, without its investigating officer. The same rules as visible_cases, for all users at once. */
     public List<Person> seniorOfficers(UUID caseId) {
         return jdbc.query("""

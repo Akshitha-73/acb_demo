@@ -174,3 +174,20 @@ dialog{max-height:calc(100dvh - 28px);overflow:auto}
 #modal .modal-actions .btn{font-size:12px;padding:10px 14px}
 @media(max-width:980px){.flow-stages{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:650px){.flow-stages{grid-template-columns:1fr}.flow-steps,.flow-tiles{grid-template-columns:1fr 1fr}.flow-actions .btn{flex:1 1 100%;justify-content:center}.ask-form .input{font-size:16px}}
+
+/* Evidence on the case page */
+.part-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.part-head h2{margin:0}
+.evidence .btn{font-size:12px;padding:8px 12px}
+.evidence-list{list-style:none;margin:0;padding:0}
+.evidence-list li{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.evidence-main{min-width:0;font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+.evidence-main b{font-size:13px}
+.evidence-main p{margin:3px 0;white-space:pre-line}
+.evidence-main small{font-size:11px;color:#66767e}
+.evidence .pill{font-size:11px}
+.evidence-list .withdrawn .evidence-main p{color:#66767e}
+.evidence-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;flex-shrink:0;max-width:330px}
+#evidencePreview img{max-width:100%;margin-top:12px;border:1px solid var(--line);border-radius:6px}
+a.btn{text-decoration:none}
+@media(max-width:650px){.evidence-list li{flex-direction:column;gap:9px}.evidence-actions{justify-content:flex-start;max-width:none}}

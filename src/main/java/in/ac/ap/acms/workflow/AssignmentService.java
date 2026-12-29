@@ -169,6 +169,24 @@ public class AssignmentService {
                 insert into casework.case_handovers(case_id, from_user_id, to_user_id, reason, notes, open_tasks, evidence_held, recorded_by)
                 values (:id, :from, :to, :reason, :notes, cast(:tasks as jsonb), cast(:evidence as jsonb), :user)
                 """, Map.of("id", caseId, "from", from, "to", to, "reason", reason, "notes", notes, "tasks", json.writeValueAsString(tasks), "evidence", json.writeValueAsString(evidence), "user", userId));
+        // The new officer confirms each item. Until then the old one is still shown as the holder. Items on their way to the old officer go to the new one instead.
+        Map<String, Object> values = Map.of("id", caseId, "from", from, "to", to, "user", userId, "notes", reason);
+        List<UUID> redirected = jdbc.queryForList("""
+                update docs.evidence_transfers t set status = 'cancelled', ended_at = now() from docs.evidence_items e
+                where e.evidence_id = t.evidence_id and e.case_id = :id and t.to_user_id = :from and t.status = 'sent' returning t.evidence_id
+                """, values, UUID.class);
+        for (UUID item : redirected)
+            jdbc.update("insert into docs.evidence_custody_events(evidence_id, event_type, from_custodian_id, to_custodian_id, recorded_by, notes) select evidence_id, 'transfer_cancelled', current_custodian_id, :from, :user, :notes from docs.evidence_items where evidence_id = :item",
+                    Map.of("item", item, "from", from, "user", userId, "notes", reason));
+        List<UUID> sent = jdbc.queryForList("""
+                insert into docs.evidence_transfers(evidence_id, from_user_id, to_user_id, is_handover, sent_by)
+                select e.evidence_id, e.current_custodian_id, :to, true, :user from docs.evidence_items e
+                where e.case_id = :id and e.custody_status <> 'withdrawn' and (e.current_custodian_id = :from or e.evidence_id in (:redirected)) and e.current_custodian_id is distinct from :to
+                  and not exists (select 1 from docs.evidence_transfers t where t.evidence_id = e.evidence_id and t.status = 'sent') returning evidence_id
+                """, new MapSqlParameterSource(values).addValue("redirected", redirected.isEmpty() ? List.of(new UUID(0, 0)) : redirected), UUID.class);
+        for (UUID item : sent)
+            jdbc.update("insert into docs.evidence_custody_events(evidence_id, event_type, from_custodian_id, to_custodian_id, recorded_by, notes) select evidence_id, 'handover_sent', current_custodian_id, :to, :user, :notes from docs.evidence_items where evidence_id = :item",
+                    Map.of("item", item, "to", to, "user", userId, "notes", reason));
         return Map.of("notes", notes, "openTasks", tasks, "evidenceHeld", evidence);
     }
 

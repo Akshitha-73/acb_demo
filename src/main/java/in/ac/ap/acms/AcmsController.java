@@ -4,6 +4,7 @@ import in.ac.ap.acms.access.AuditLog;
 import in.ac.ap.acms.access.CaseAccess;
 import in.ac.ap.acms.access.CurrentUser;
 import in.ac.ap.acms.access.Needs;
+import in.ac.ap.acms.evidence.EvidenceService;
 import in.ac.ap.acms.registration.RegistrationService;
 import in.ac.ap.acms.workflow.WorkflowService;
 import org.springframework.ai.chat.client.ChatClient;
@@ -30,9 +31,10 @@ public class AcmsController {
     private final RegistrationService registration;
     private final AuditLog auditLog;
     private final WorkflowService workflow;
+    private final EvidenceService evidence;
 
     public AcmsController(JdbcTemplate jdbc, ChatClient.Builder chatBuilder, CurrentUser currentUser, CaseAccess access,
-                          NamedParameterJdbcTemplate named, RegistrationService registration, AuditLog auditLog, WorkflowService workflow) {
+                          NamedParameterJdbcTemplate named, RegistrationService registration, AuditLog auditLog, WorkflowService workflow, EvidenceService evidence) {
         this.jdbc = jdbc;
         this.chat = chatBuilder.build();
         this.currentUser = currentUser;
@@ -41,6 +43,7 @@ public class AcmsController {
         this.registration = registration;
         this.auditLog = auditLog;
         this.workflow = workflow;
+        this.evidence = evidence;
     }
 
     private static Map<String, Object> row(Object... values) {
@@ -117,6 +120,7 @@ public class AcmsController {
         Map<String, Object> result = new LinkedHashMap<>(findCaseById(caseId));
         result.putAll(registration.view(currentUser.requireId(), caseId));
         result.put("workflow", workflow.view(currentUser.requireId(), caseId));
+        result.put("evidence", evidence.view(currentUser.requireId(), caseId));
         auditLog.record(currentUser.requireId(), "view", "case", caseId, caseId, null, null, "Opened in ACMS");
         return result;
     }
@@ -247,7 +251,7 @@ public class AcmsController {
     public List<Map<String, Object>> audit(@RequestParam(required = false) String action, @RequestParam(required = false) String kind) {
         return named.queryForList(CaseAccess.WITH_VISIBLE_CASES + """
                 select entries.*, exists (select 1 from audit.demo_entries x where x.entry_id::text = entries.id) demo from (
-                select ae.audit_event_id::text id, ae.occurred_at, case when ae.resource_type in ('user', 'agent', 'legal_section', 'search_index') then 'settings' when ae.action = 'view' then 'views' else 'cases' end kind, to_char(ae.occurred_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD\"T\"HH24:MI:SS') "time", coalesce(u.display_name, 'System') actor, ae.action, ae.resource_type || coalesce(' · ' || coalesce(c.case_no, m.complaint_no, changed.display_name), '') detail,
+                select ae.audit_event_id::text id, ae.occurred_at, case when ae.resource_type in ('user', 'agent', 'legal_section', 'search_index') then 'settings' when ae.action = 'view' then 'views' else 'cases' end kind, to_char(ae.occurred_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD\"T\"HH24:MI:SS') "time", coalesce(u.display_name, 'System') actor, ae.action, ae.resource_type || coalesce(' · ' || coalesce(c.case_no, m.complaint_no, changed.display_name), '') || coalesce(' · ' || i.evidence_no, '') detail,
                        ae.result integrity, case when shown then ae.before_data::text end "before", case when shown then ae.after_data::text end "after"
                 from audit.events ae
                 left join iam.users u on u.user_id = ae.actor_user_id
@@ -255,6 +259,7 @@ public class AcmsController {
                 left join casework.cases c on c.case_id = ae.case_id
                 left join ref.case_types t on t.case_type_id = c.case_type_id
                 left join casework.complaints m on ae.resource_type = 'complaint' and m.complaint_id = ae.resource_id
+                left join docs.evidence_items i on ae.resource_type = 'evidence' and i.evidence_id = ae.resource_id
                 left join casework.registration_drafts d on ae.resource_type = 'registration_draft' and d.draft_id = ae.resource_id
                 cross join lateral (select c.case_id in (select case_id from visible_cases) or ae.resource_type in ('user', 'agent', 'legal_section')
                                            or ((d.draft_id is not null or m.complaint_id is not null) and exists (select 1 from reader_roles where code in ('DG', 'ADG'))) shown) s

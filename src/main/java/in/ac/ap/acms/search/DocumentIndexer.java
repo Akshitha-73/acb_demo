@@ -17,6 +17,7 @@ import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 /** Builds the search index in the background, one run at a time. Safe to run again: unchanged documents are skipped. */
@@ -41,6 +42,7 @@ public class DocumentIndexer {
     private final PassageSplitter splitter;
     private final ExecutorService worker = Executors.newSingleThreadExecutor(r -> new Thread(r, "search-index"));
     private final AtomicReference<Progress> progress = new AtomicReference<>(Progress.NEVER_RUN);
+    private final AtomicBoolean again = new AtomicBoolean();
 
     public DocumentIndexer(JdbcTemplate jdbc, TransactionTemplate transaction, AiClient ai,
                            @Value("${acms.search.passage-size}") int passageSize, @Value("${acms.search.passage-overlap}") int passageOverlap) {
@@ -61,8 +63,15 @@ public class DocumentIndexer {
         Progress before = progress.get();
         if (before.running() || !progress.compareAndSet(before, new Progress(true, 0, 0, 0, 0, 0, Instant.now(), null, null)))
             return false;
+        again.set(false);
         worker.submit(this::run);
         return true;
+    }
+
+    /** Indexes new text soon. If a run is already in progress, another one follows it. */
+    public void request() {
+        again.set(true);
+        start();
     }
 
     @PreDestroy
@@ -81,6 +90,7 @@ public class DocumentIndexer {
         }
         String finalError = error;
         progress.updateAndGet(p -> new Progress(false, p.total(), p.indexed(), p.unchanged(), p.failed(), p.removed(), p.startedAt(), Instant.now(), finalError));
+        if (again.get()) start();
     }
 
     /** One small call first, so a stopped Ollama is reported once instead of once per document. */
