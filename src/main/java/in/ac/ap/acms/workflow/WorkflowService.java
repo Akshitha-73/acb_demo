@@ -204,10 +204,11 @@ public class WorkflowService {
         return !isPastInvestigation(caseId) && closure(caseId).filter(c -> c.is("pending")).isEmpty();
     }
 
+    /** An officer from before this workflow has no due date. The time limits of such a case count from the day a senior officer sets one. */
     public List<Step> steps(UUID caseId) {
         Map<String, Object> facts = jdbc.queryForMap("""
                 select coalesce(registered_at, opened_at, created_at)::timestamptz registered,
-                       (select min(assigned_at) from casework.case_assignments a where a.case_id = c.case_id and not a.is_suggestion) confirmed,
+                       (select coalesce(min(assigned_at) filter (where due_on is not null), min(assigned_at)) from casework.case_assignments a where a.case_id = c.case_id and not a.is_suggestion) confirmed,
                        (select max(started_at) from workflow.case_stages v join ref.lifecycle_stages s using (stage_id) where v.case_id = c.case_id and s.code = 'INVESTIGATION') investigation,
                        (select min(occurred_at) from workflow.events e where e.case_id = c.case_id and e.event_type = 'evidence_finished'
                           and e.occurred_at > coalesce((select max(reopened_at) from workflow.closure_requests q where q.case_id = c.case_id), '-infinity')) evidence
@@ -222,16 +223,21 @@ public class WorkflowService {
         if (evidenceOn == null) evidenceOn = askedOn;
         return List.of(step(caseId, "assignment", confirmed ? "done" : ended ? "ended" : "current", registeredOn, confirmedOn),
                 step(caseId, "evidence", evidenceOn != null ? "done" : ended ? "ended" : confirmed ? "current" : "pending", confirmedOn, evidenceOn),
-                step(caseId, "enquiry", asked ? "done" : ended ? "ended" : confirmed && enquiryOn != null ? "current" : "pending", enquiryOn, askedOn),
+                step(caseId, "enquiry", asked ? "done" : ended ? "ended" : confirmed && enquiryOn != null ? "current" : "pending", enquiryOn, askedOn, confirmedOn),
                 step(caseId, "closure", decided ? "done" : asked ? "current" : ended ? "ended" : "pending", askedOn, decided ? closure.decidedOn() : null));
     }
 
     /** The due date is the limit counted from the start, or the date a supervisor set after that. */
     private Step step(UUID caseId, String code, String state, LocalDate started, LocalDate completed) {
+        return step(caseId, code, state, started, completed, started);
+    }
+
+    /** notBefore: the limit never counts from an earlier day than this. */
+    private Step step(UUID caseId, String code, String state, LocalDate started, LocalDate completed, LocalDate notBefore) {
         if (state.equals("ended")) return new Step(code, state, null, null, null, 0);
         Map<String, Object> limit = jdbc.queryForMap("select days, remind_days from workflow.time_limits where step_code = :code", Map.of("code", code));
         LocalDate due = started == null ? null : jdbc.queryForList("select due_on from workflow.deadline_extensions where case_id = :id and step_code = :code and (set_at at time zone 'Asia/Kolkata')::date >= :started order by set_at desc limit 1",
-                Map.of("id", caseId, "code", code, "started", started), LocalDate.class).stream().findFirst().orElse(started.plusDays((Integer) limit.get("days")));
+                Map.of("id", caseId, "code", code, "started", started), LocalDate.class).stream().findFirst().orElse((notBefore != null && notBefore.isAfter(started) ? notBefore : started).plusDays((Integer) limit.get("days")));
         return new Step(code, state, started, completed, due, (Integer) limit.get("remind_days"));
     }
 

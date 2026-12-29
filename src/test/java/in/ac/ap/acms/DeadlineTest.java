@@ -108,10 +108,26 @@ class DeadlineTest extends RegistrationForms {
         int before = count("select count(*) from iam.notifications where source_key is not null");
         jdbc.update("update casework.case_assignments set due_on=null where case_id=?::uuid", id);
         checkAfter(3000);
-        assertThat(count("select count(*) from iam.notifications n join casework.cases c using(case_id) where n.source_key is not null and c.case_attributes->>'source' is distinct from 'ACMS UI'")).isZero();
-        assertThat(count("select count(*) from workflow.escalations e join casework.cases c using(case_id) where e.source_key is not null and c.case_attributes->>'source' is distinct from 'ACMS UI'")).isZero();
+        assertThat(count("select count(*) from iam.notifications n join casework.cases c using(case_id) where n.source_key is not null and c.case_attributes->>'source' is distinct from 'ACMS UI' and c.case_no<>'DEMO-014'")).isZero();
+        assertThat(count("select count(*) from workflow.escalations e join casework.cases c using(case_id) where e.source_key is not null and c.case_attributes->>'source' is distinct from 'ACMS UI' and c.case_no<>'DEMO-014'")).isZero();
         assertThat(count("select count(*) from iam.notifications where case_id=?::uuid and template_code<>'ASSIGNED'", id)).as("no due date, no reminder").isZero();
         assertThat(before).isGreaterThan(0);
+    }
+
+    @Test
+    void theLimitsOfAnOldCaseCountFromTheDayItGetsADueDate() throws Exception {
+        String old = caseId("DEMO-014");
+        jdbc.update("update casework.case_assignments set assigned_at=now()-interval '200 days', effective_from=now()-interval '200 days' where case_id=?::uuid and status='active'", old);
+        assertThat(assign("demo.range.a", old, "demo.io1", map("dueOn", today().plusDays(20).toString())).statusCode()).isEqualTo(200);
+        try {
+            deadlines.checkAll();
+            assertThat(count("select count(*) from workflow.escalations where case_id=?::uuid and source_key is not null", old)).as("not overdue at once").isZero();
+            assertThat((String) json(signedInAs("demo.io1").get("/api/cases/" + old), "$.workflow.steps[2].dueOn")).isEqualTo(today().plusDays(60).toString());
+            checkAfter(21);
+            assertThat(escalations(old, "officer")).isEqualTo(1);
+        } finally {
+            jdbc.update("update casework.case_assignments set due_on=null where case_id=?::uuid", old);
+        }
     }
 
     @Test
