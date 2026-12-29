@@ -6,10 +6,10 @@ const fileSize = bytes => bytes < 1024 ? bytes + ' B' : bytes < 1048576 ? (bytes
 
 function evidencePart(c) {
   const e = c.evidence, mine = e.items.filter(i => i.canConfirm);
-  const row = i => `<li class="${i.status === 'withdrawn' ? 'withdrawn' : ''}"><div class="evidence-main"><b>${esc(i.number)} <span class="pill ${i.status === 'withdrawn' ? 'red' : ''}">${t('evidence.status.' + i.status)}</span>${i.transferId ? ` <span class="pill warn">${esc(t('evidence.onTheWay', {name: i.transferTo}))}</span>` : ''}</b>
+  const row = i => `<li class="${i.status === 'withdrawn' ? 'withdrawn' : ''}"><div class="evidence-main"><b>${esc(i.number)} <span class="pill ${i.status === 'withdrawn' ? 'red' : ''}">${t('evidence.status.' + i.status)}</span>${i.transferId ? ` <span class="pill warn">${esc(t('evidence.onTheWay', {name: i.transferTo}))}</span>` : ''}${i.outsideId ? ` <span class="pill warn">${esc(t('outside.at', {name: i.outsideName}))}</span>` : ''}</b>
       <p>${esc(i.type)}${i.description ? ' · ' + esc(i.description) : ''}</p>
-      <small>${t('evidence.holder')}: ${esc(i.holder) || t('record.none')} · ${t('evidence.location')}: ${esc(i.location) || t('record.none')}<br>${i.fileName ? `${t('evidence.file')}: ${esc(i.fileName)} (${fileSize(i.fileSize)})` : t('evidence.noFile')}</small></div>
-    <div class="evidence-actions">${i.canConfirm ? button(t('evidence.confirm'), `confirmTransfer('${i.id}')`, 'btn primary') : ''}${button(t('action.open'), `openEvidence('${i.id}')`)}${i.canTransfer ? button(t('evidence.send'), `sendEvidence('${i.id}')`) : ''}
+      <small>${t('evidence.holder')}: ${esc(i.holder) || t('record.none')} · ${t('evidence.location')}: ${esc(i.location) || t('record.none')}<br>${i.fileName ? `${t('evidence.file')}: ${esc(i.fileName)} (${fileSize(i.fileSize)})` : t('evidence.noFile')}${i.outsideId ? `<br><b class="outside-label">${t('outside.recorded')}</b> · ${esc(t('outside.short', {person: i.outsidePerson, date: i.outsideOn, reference: i.outsideReference}))}` : ''}</small></div>
+    <div class="evidence-actions">${i.canConfirm ? button(t('evidence.confirm'), `confirmTransfer('${i.id}')`, 'btn primary') : ''}${button(t('action.open'), `openEvidence('${i.id}')`)}${i.canTransfer ? button(t('evidence.send'), `sendEvidence('${i.id}')`) + button(t('outside.send'), `sendOutside('${i.id}')`) : ''}${i.canReturn ? button(t('outside.return'), `returnFromOutside('${i.id}')`, 'btn primary') : ''}
       ${i.canCancel ? button(t('evidence.cancel'), `cancelTransfer('${i.id}')`) : ''}${i.canWithdraw ? button(t('evidence.withdraw'), `withdrawEvidence('${i.id}')`) : ''}</div></li>`;
   return `<div class="panel page-part evidence"><div class="part-head"><h2>${t('step.evidence.name')} (${e.items.length})</h2>${e.canAdd ? button(t('evidence.add'), 'addEvidence()', 'btn primary') : ''}</div>
     ${mine.length ? `<p class="reg-note">${t(mine.length === 1 ? 'evidence.waiting.one' : 'evidence.waiting', {n: mine.length})}</p>` : ''}${e.notStarted ? `<p class="field-hint">${t('evidence.notStarted')}</p>` : ''}
@@ -32,7 +32,17 @@ async function openEvidence(id) {
       ${words ? `<p class="field-hint">${t(words)}</p>` : ''}<p class="field-hint">${t('evidence.notScanned')}</p>
       <div class="flow-actions">${button(t('evidence.verify'), `verifyEvidence('${e.id}')`)}${e.canPreview ? button(t('evidence.preview'), `previewEvidence('${e.id}')`) : ''}<a class="btn" href="/api/evidence/${e.id}/file" download>${t('evidence.download')}</a></div>
       <p id="verifyResult" class="reg-note" role="status" hidden></p><div id="evidencePreview"></div>` : `<p class="field-hint">${t('evidence.noFile')}</p>`}
+    ${e.outside.length ? `<h3>${t('outside.title')}</h3>${e.outside.map(x => outsideTransfer(e, x)).join('')}` : ''}
     <h3>${t('evidence.history')}</h3>${history || `<p class="field-hint">${t('evidence.noHistory')}</p>`}</div>`, `<button class="btn primary" onclick="closeDialog()">${t('action.close')}</button>`);
+}
+
+const caseFile = (caseId, id, label) => `<a class="btn" href="/api/cases/${caseId}/files/${id}" download>${label}</a>`;
+
+function outsideTransfer(e, x) {
+  return `<section class="review-part outside-transfer"><p><span class="pill">${t('outside.recorded')}</span> <small>${esc(x.recordedBy)} · ${esc(x.recordedAt)}</small></p>
+    ${lines([[t('outside.organisation'), `${x.organisation} (${t('outside.kind.' + x.kind)})`], [t('outside.person'), x.person], [t('outside.sentOn'), x.sentOn], [t('outside.reference'), x.reference], [t('evidence.purpose'), x.purpose, true],
+      [t('outside.returnedOn'), x.returnedOn || t('outside.notReturned')], ...(x.returnNote ? [[t('outside.note'), x.returnNote, true]] : [])])}
+    <div class="flow-actions">${caseFile(e.caseId, x.receiptId, t('outside.receipt.open'))}${x.reportId ? caseFile(e.caseId, x.reportId, t('outside.report.open')) : ''}</div></section>`;
 }
 
 async function verifyEvidence(id) {
@@ -56,6 +66,36 @@ function previewEvidence(id) {
 
 /* ---------- Forms ---------- */
 
+/** Sends a form that has a file, and says so on the button while it is uploading. */
+async function sendFile(path, values) {
+  if (values.file?.size > MAX_FILE) throw Object.assign(Error(t('message.details_need_attention')), {errors: {file: 'file_too_large'}});
+  const body = new FormData(), saveButton = $('#sendForm'), label = saveButton.textContent;
+  for (const [name, value] of Object.entries(values)) if (value !== undefined) body.append(name, value);
+  if (values.file) saveButton.textContent = t('evidence.uploading');
+  try { return await api(path, {method: 'POST', body}); } finally { saveButton.textContent = label; }
+}
+
+function sendOutside(id) {
+  const latest = casePage.data.workflow.moves.today;
+  askForm({
+    title: t('outside.send') + ' ' + esc(evidenceItem(id).number), save: t('outside.save'), done: t('outside.saved'), note: `<p class="reg-note plain">${t('outside.send.note')}</p>`,
+    fields: [{name: 'kind', label: 'outside.kind', type: 'select', options: ['laboratory', 'court', 'other'].map(k => [k, t('outside.kind.' + k)])}, {name: 'organisation', label: 'outside.organisation'}, {name: 'person', label: 'outside.person', hint: 'outside.person.hint'},
+      {name: 'purpose', label: 'evidence.purpose', type: 'textarea', max: 500}, {name: 'sentOn', label: 'outside.sentOn', type: 'date', value: latest, latest}, {name: 'reference', label: 'outside.reference', max: 100},
+      {name: 'file', label: 'outside.receipt', type: 'file', accept: FILE_KINDS, hint: 'outside.receipt.hint'}],
+    send: values => sendFile(`/evidence/${id}/outside`, values),
+  });
+}
+
+function returnFromOutside(id) {
+  const item = evidenceItem(id), latest = casePage.data.workflow.moves.today;
+  askForm({
+    title: t('outside.return') + ' ' + esc(item.number), save: t('outside.return'), done: t('outside.returned'), note: `<p class="field-hint">${esc(t('outside.return.note', {name: item.outsideName, date: item.outsideOn}))}</p>`,
+    fields: [{name: 'returnedOn', label: 'outside.returnedOn', type: 'date', value: latest, min: item.outsideOn, latest}, {name: 'location', label: 'evidence.location', max: 300, hint: 'evidence.location.hint'},
+      {name: 'note', label: 'outside.note', type: 'textarea', optional: true}, {name: 'file', label: 'outside.report', type: 'file', accept: FILE_KINDS, optional: true}],
+    send: values => sendFile(`/evidence/${id}/outside/${item.outsideId}/return`, values),
+  });
+}
+
 function addEvidence() {
   const e = casePage.data.evidence, id = casePage.id;
   askForm({
@@ -65,16 +105,9 @@ function addEvidence() {
       {name: 'collectedBy', label: 'evidence.collectedBy', type: 'select', value: e.me, options: e.collectors.map(x => [x.id, x.name])}, {name: 'location', label: 'evidence.location', max: 300, hint: 'evidence.location.hint'},
       {name: 'file', label: 'evidence.file', type: 'file', accept: FILE_KINDS, optional: true, hint: 'evidence.file.hint'}],
     send: async values => {
-      if (values.file?.size > MAX_FILE) throw Object.assign(Error(t('message.details_need_attention')), {errors: {file: 'file_too_large'}});
-      const body = new FormData();
-      for (const [name, value] of Object.entries(values)) if (value !== undefined) body.append(name, value);
-      const saveButton = $('#sendForm'), label = saveButton.textContent;
-      if (values.file) saveButton.textContent = t('evidence.uploading');
-      try {
-        const saved = await api(`/cases/${id}/evidence`, {method: 'POST', body});
-        if (saved.text === 'no_text' || saved.text === 'failed') openForm.done = t('evidence.added') + '. ' + t('evidence.text.' + saved.text);
-        return saved;
-      } finally { saveButton.textContent = label; }
+      const saved = await sendFile(`/cases/${id}/evidence`, values);
+      if (saved.text === 'no_text' || saved.text === 'failed') openForm.done = t('evidence.added') + '. ' + t('evidence.text.' + saved.text);
+      return saved;
     },
   });
 }

@@ -18,10 +18,14 @@ import java.util.UUID;
 @RequestMapping("/api")
 public class EvidenceController {
     private final EvidenceService evidence;
+    private final OutsideTransferService outside;
+    private final CaseFiles files;
     private final CurrentUser currentUser;
 
-    EvidenceController(EvidenceService evidence, CurrentUser currentUser) {
+    EvidenceController(EvidenceService evidence, OutsideTransferService outside, CaseFiles files, CurrentUser currentUser) {
         this.evidence = evidence;
+        this.outside = outside;
+        this.files = files;
         this.currentUser = currentUser;
     }
 
@@ -83,8 +87,30 @@ public class EvidenceController {
         evidence.withdraw(currentUser.requireId(), id, body);
     }
 
+    /** To a laboratory, court or other office without an account. The officer records it with the signed receipt. */
+    @PostMapping("/evidence/{id}/outside")
+    @Needs("evidence:update")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void sendOutside(@PathVariable UUID id, @RequestParam Map<String, String> fields, @RequestParam(required = false) MultipartFile file) throws IOException {
+        outside.send(currentUser.requireId(), id, fields, file);
+    }
+
+    @PostMapping("/evidence/{id}/outside/{transferId}/return")
+    @Needs("evidence:update")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void takeBack(@PathVariable UUID id, @PathVariable UUID transferId, @RequestParam Map<String, String> fields, @RequestParam(required = false) MultipartFile file) throws IOException {
+        outside.takeBack(currentUser.requireId(), id, transferId, fields, file);
+    }
+
+    /** A receipt, an outside report or a final report. */
+    @GetMapping("/cases/{caseId}/files/{documentId}")
+    @Needs("evidence:read")
+    public ResponseEntity<Resource> caseFile(@PathVariable UUID caseId, @PathVariable UUID documentId) {
+        return send(files.download(currentUser.requireId(), caseId, documentId), false);
+    }
+
     /** A file never runs in the browser. It is always a download, except a plain image, and even that opens without scripts. */
-    private static ResponseEntity<Resource> send(EvidenceService.Download file, boolean preview) {
+    private static ResponseEntity<Resource> send(CaseFiles.Download file, boolean preview) {
         ContentDisposition how = (preview ? ContentDisposition.inline() : ContentDisposition.attachment()).filename(file.name(), StandardCharsets.UTF_8).build();
         return ResponseEntity.ok().contentType(preview ? MediaType.parseMediaType(file.mime()) : MediaType.APPLICATION_OCTET_STREAM)
                 .header(HttpHeaders.CONTENT_DISPOSITION, how.toString()).header("Content-Security-Policy", "default-src 'none'; sandbox").header("Cross-Origin-Resource-Policy", "same-origin")

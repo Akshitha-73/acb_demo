@@ -54,6 +54,7 @@ A complaint linked to a case follows that case. An unlinked one is open to DG, A
 | `GET /api/documents` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `GET /api/documents/{id}` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `GET /api/evidence/{id}` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `GET /api/cases/{caseId}/files/{documentId}` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `GET /api/evidence/{id}/file` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `GET /api/evidence/{id}/preview` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/evidence/{id}/verify` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
@@ -81,6 +82,8 @@ A complaint linked to a case follows that case. An unlinked one is open to DG, A
 | `POST /api/evidence/{id}/transfers` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/evidence/{id}/transfers/{transferId}/confirm` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/evidence/{id}/transfers/{transferId}/cancel` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/evidence/{id}/outside` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/evidence/{id}/outside/{transferId}/return` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/evidence/{id}/withdraw` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
 | `PUT /api/cases/{caseId}/registration` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
 | `PUT /api/complaints/{id}` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
