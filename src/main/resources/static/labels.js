@@ -292,7 +292,7 @@ const LABELS = {
     'message.section_not_in_document': 'This document has no such section', 'message.choose_text': 'Select the text to change first', 'message.choose_less_text': 'Select at most 3,000 characters',
     'message.text_unfinished': 'Fill in [To be completed] first. The AI must not guess what is missing.', 'message.pdf_unavailable': 'The PDF could not be made. Try again, or download the Word file.',
     'creation.title': 'AI document creation', 'creation.sub': 'Write case documents with the help of AI. An officer checks and approves every document.', 'creation.new': 'New document', 'creation.case': 'Which case is it for?',
-    'creation.noCases': 'There is no open case you can write a document for', 'creation.waiting': 'Waiting for your review', 'creation.documents': 'Documents', 'creation.none': 'There are no documents yet',
+    'creation.noCases': 'There is no open case you can write a document for', 'creation.waiting': 'Waiting for you', 'creation.documents': 'Documents', 'creation.none': 'There are no documents yet',
   },
   te: {},
 };
