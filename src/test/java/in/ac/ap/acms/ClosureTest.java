@@ -137,11 +137,6 @@ class ClosureTest extends RegistrationForms {
     }
 
     @Test
-    void theRulesOnTheWorkflowPageAreWords() throws Exception {
-        assertThat((List<String>) json(signedInAs("demo.range.a").get("/api/workflow"), "$.rules[*].action")).isNotEmpty().containsOnly("notify_supervisor");
-    }
-
-    @Test
     void nothingChangesWhileASeniorOfficerDecides() throws Exception {
         String id = investigating("TRAP"), item = evidence(id);
         ask("demo.io1", id, "chargesheet");

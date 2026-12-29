@@ -38,6 +38,12 @@ A complaint linked to a case follows that case. An unlinked one is open to DG, A
 | Route | DG | ADG | IG | DIG | SP | ADDITIONAL_SP | DSP | INSPECTOR | SUB_INSPECTOR | ADMINISTRATOR | Signed out |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | `POST /api/auth/password` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | no |
+| `GET /api/profile` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | no |
+| `PUT /api/profile/contact` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | no |
+| `PUT /api/profile/settings` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | no |
+| `GET /api/profile/photo` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | no |
+| `POST /api/profile/photo` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | no |
+| `DELETE /api/profile/photo` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | no |
 | `GET /api/meta` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | no |
 | `GET /api/training` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | no |
 | `GET /api/agents` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | no |
@@ -136,6 +142,8 @@ A complaint linked to a case follows that case. An unlinked one is open to DG, A
 | Route | DG | ADG | IG | DIG | SP | ADDITIONAL_SP | DSP | INSPECTOR | SUB_INSPECTOR | ADMINISTRATOR | Signed out |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | `GET /api/admin/users` | no | no | no | no | no | no | no | no | no | yes | no |
+| `GET /api/admin/new-user-options` | no | no | no | no | no | no | no | no | no | yes | no |
+| `POST /api/admin/users` | no | no | no | no | no | no | no | no | no | yes | no |
 | `PUT /api/admin/users/{id}/supervisor` | no | no | no | no | no | no | no | no | no | yes | no |
 | `PUT /api/admin/users/{id}/active` | no | no | no | no | no | no | no | no | no | yes | no |
 | `POST /api/admin/users/{id}/temporary-password` | no | no | no | no | no | no | no | no | no | yes | no |

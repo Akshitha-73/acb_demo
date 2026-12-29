@@ -51,6 +51,9 @@ server:
         http-only: true
         same-site: strict
 acms:
+  # 12 is the least for real use. The demo sets 6 in .env.
+  password:
+    min-length: ${PASSWORD_MIN_LENGTH:12}
   # Uploaded evidence. Never put this inside a folder that the web server serves.
   evidence:
     dir: ${EVIDENCE_DIR:evidence-files}

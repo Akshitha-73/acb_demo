@@ -49,7 +49,7 @@ public class TaskService {
                 select t.task_id::text id, t.title, t.description, t.status, t.priority, t.assigned_user_id::text "ownerId", o.display_name owner, b.display_name "createdBy",
                        (t.due_at at time zone 'Asia/Kolkata')::date::text "dueOn", (t.completed_at at time zone 'Asia/Kolkata')::date::text "completedOn"
                 from workflow.tasks t left join iam.users o on o.user_id = t.assigned_user_id left join iam.users b on b.user_id = t.created_by
-                where t.case_id = :id order by (t.status = 'completed'), t.due_at nulls last, t.created_at, t.title
+                where t.case_id = :id and t.set_aside_at is null order by (t.status = 'completed'), t.due_at nulls last, t.created_at, t.title
                 """, Map.of("id", caseId));
         for (Map<String, Object> task : tasks) {
             boolean own = userId.toString().equals(task.get("ownerId"));
@@ -63,7 +63,7 @@ public class TaskService {
                 select n.note_id::text id, n.noted_on::text "on", n.note_text text, u.display_name author, to_char(n.written_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI') "writtenAt",
                        n.corrects_note_id::text corrects, w.noted_on::text "correctsOn", exists (select 1 from workflow.progress_notes c where c.corrects_note_id = n.note_id) corrected
                 from workflow.progress_notes n join iam.users u on u.user_id = n.written_by left join workflow.progress_notes w on w.note_id = n.corrects_note_id
-                where n.case_id = :id order by n.noted_on desc, n.written_at desc
+                where n.case_id = :id and n.set_aside_at is null order by n.noted_on desc, n.written_at desc
                 """, Map.of("id", caseId)));
         result.put("canAdd", editor);
         result.put("owners", editor ? owners(caseId) : List.of());
@@ -83,6 +83,12 @@ public class TaskService {
 
     @Transactional
     public void create(UUID userId, UUID caseId, Map<String, Object> data) {
+        create(Actor.of(userId), caseId, data);
+    }
+
+    @Transactional
+    void create(Actor actor, UUID caseId, Map<String, Object> data) {
+        UUID userId = actor.checked(), recorded = actor.recorded();
         requireWorkable(userId, caseId);
         access.requireNotAwaitingClosure(caseId);
         FieldReader form = new FieldReader(clock);
@@ -96,9 +102,9 @@ public class TaskService {
                 insert into workflow.tasks(case_id, case_stage_id, title, description, status, priority, assigned_user_id, created_by, due_at, created_in_app)
                 values (:case, (select case_stage_id from workflow.case_stages where case_id = :case and status = 'in_progress'), :title, :description, 'open', :priority, :owner, :user, :due, true) returning task_id
                 """, new MapSqlParameterSource("case", caseId).addValue("title", title).addValue("description", description, Types.VARCHAR).addValue("priority", priority).addValue("owner", owner)
-                .addValue("user", userId).addValue("due", startOf(dueOn), Types.TIMESTAMP_WITH_TIMEZONE), UUID.class);
-        audit.record(userId, "create_task", "task", id, caseId, null, values(title, "open", priority, name, dueOn.toString()), "Task created");
-        notifications.tell(userId, owner, caseId, id, NotificationService.Code.TASK_NEW);
+                .addValue("user", recorded).addValue("due", startOf(dueOn), Types.TIMESTAMP_WITH_TIMEZONE), UUID.class);
+        audit.record(recorded, "create_task", "task", id, caseId, null, values(title, "open", priority, name, dueOn.toString()), actor.reason("Task created"));
+        notifications.tell(recorded, owner, caseId, id, NotificationService.Code.TASK_NEW);
     }
 
     /**
@@ -109,7 +115,7 @@ public class TaskService {
     public void change(UUID userId, UUID taskId, Map<String, Object> data) {
         List<Map<String, Object>> found = jdbc.queryForList("""
                 select t.case_id, t.title, t.status, t.priority, t.assigned_user_id, o.display_name owner, (t.due_at at time zone 'Asia/Kolkata')::date::text due
-                from workflow.tasks t left join iam.users o on o.user_id = t.assigned_user_id where t.task_id = :id for update of t
+                from workflow.tasks t left join iam.users o on o.user_id = t.assigned_user_id where t.task_id = :id and t.set_aside_at is null for update of t
                 """, Map.of("id", taskId));
         if (found.isEmpty() || !access.canReadCase(userId, (UUID) found.getFirst().get("case_id"))) throw new Problem(HttpStatus.NOT_FOUND, "task_not_found", "Task not found");
         Map<String, Object> task = found.getFirst();
@@ -155,7 +161,7 @@ public class TaskService {
         Map<String, Object> before = null;
         if (corrects != null) {
             // The case row is locked, so two corrections of one note cannot be saved together.
-            List<Map<String, Object>> wrong = jdbc.queryForList("select noted_on::text \"on\", note_text text, exists (select 1 from workflow.progress_notes c where c.corrects_note_id = n.note_id) corrected from workflow.progress_notes n where note_id = :id and case_id = :case",
+            List<Map<String, Object>> wrong = jdbc.queryForList("select noted_on::text \"on\", note_text text, exists (select 1 from workflow.progress_notes c where c.corrects_note_id = n.note_id) corrected from workflow.progress_notes n where note_id = :id and case_id = :case and set_aside_at is null",
                     Map.of("id", corrects, "case", caseId));
             if (wrong.isEmpty()) throw new Problem(HttpStatus.NOT_FOUND, "note_not_found", "Note not found");
             before = new LinkedHashMap<>(wrong.getFirst());

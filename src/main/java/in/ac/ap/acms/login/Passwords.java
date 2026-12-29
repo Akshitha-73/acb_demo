@@ -1,5 +1,7 @@
 package in.ac.ap.acms.login;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -14,16 +16,30 @@ import java.util.UUID;
 /** Sets passwords. Only the bcrypt hash is stored, so nobody can read a password back. */
 @Component
 public class Passwords {
-    static final int MIN_LENGTH = 12;
+    /** The setting PASSWORD_MIN_LENGTH may lower this for the demo, but never below the least. */
+    private static final int MIN_LENGTH = 12, LEAST = 6;
     /** bcrypt ignores everything after 72 bytes. */
     static final int MAX_BYTES = 72;
     /** No look-alikes such as 0 and O, because somebody has to type it. */
     private static final String LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
     private final JdbcTemplate jdbc;
+    private final int minLength;
     private final PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
 
-    public Passwords(JdbcTemplate jdbc) {
+    @Autowired
+    public Passwords(JdbcTemplate jdbc, @Value("${acms.password.min-length}") int minLength) {
         this.jdbc = jdbc;
+        this.minLength = Math.max(minLength, LEAST);
+    }
+
+    /** For the local commands, which run without the settings file. */
+    public static Passwords forCommand(JdbcTemplate jdbc) {
+        String setting = System.getenv("PASSWORD_MIN_LENGTH");
+        return new Passwords(jdbc, setting == null || setting.isBlank() ? MIN_LENGTH : Integer.parseInt(setting.strip()));
+    }
+
+    public int minLength() {
+        return minLength;
     }
 
     PasswordEncoder encoder() {
@@ -31,8 +47,8 @@ public class Passwords {
     }
 
     /** What is wrong with this password, or empty if it is fine. */
-    public static Optional<String> problem(String password, String login) {
-        if (password == null || password.codePointCount(0, password.length()) < MIN_LENGTH) return Optional.of("Use at least " + MIN_LENGTH + " characters");
+    public Optional<String> problem(String password, String login) {
+        if (password == null || password.codePointCount(0, password.length()) < minLength) return Optional.of("Use at least " + minLength + " characters");
         if (password.getBytes(StandardCharsets.UTF_8).length > MAX_BYTES) return Optional.of("This password is too long");
         if (password.equalsIgnoreCase(login)) return Optional.of("The password cannot be your username");
         return Optional.empty();

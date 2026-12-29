@@ -28,7 +28,7 @@ async function admin() {
 /* ---------- Users ---------- */
 
 function usersPanel() {
-  return `<div class="panel users-panel"><div class="panel-head"><div><h2>${t('users.title')}</h2><p>${t('users.sub')}</p></div></div>
+  return `<div class="panel users-panel"><div class="panel-head"><div><h2>${t('users.title')}</h2><p>${t('users.sub')}</p></div>${can('user:create') ? button(t('users.add'), 'addUser()', 'btn primary') : ''}</div>
     <input class="input" id="userSearch" aria-label="${t('users.search')}" placeholder="${t('users.search')}" oninput="showUsers()">
     <div class="table-wrap users-table"><table><thead><tr>${['name', 'role', 'unit', 'status', 'signIn', 'supervisor'].map(x => `<th>${t('users.' + x)}</th>`).join('')}<th></th></tr></thead><tbody id="userRows"></tbody></table></div></div>`;
 }
@@ -66,11 +66,49 @@ function askTemporaryPassword(id) {
 async function issueTemporaryPassword(id) {
   try {
     const issued = await api(`/admin/users/${id}/temporary-password`, {method: 'POST'});
-    $('#modal .modal-body').innerHTML = `<output class="temporary-password">${esc(issued.password)}</output><p>${t('temporary.once')}</p>`;
-    $('#modal .modal-actions').innerHTML = button(t('action.close'), 'closeDialog()', 'btn primary');
-    $('#modal').addEventListener('close', () => $('#modal').replaceChildren(), {once: true});
+    showTemporaryPassword(cache.users.find(u => u.id === id).name, issued.password);
     await refreshUsers();
   } catch (e) { toast(e.message); }
+}
+
+function showTemporaryPassword(name, password) {
+  closeDialog();
+  dialog(esc(t('temporary.title', {name})), `<output class="temporary-password" id="temporaryPassword">${esc(password)}</output><p>${t('temporary.once')}</p>`, button(t('temporary.copy'), 'copyTemporaryPassword()') + button(t('action.close'), 'closeDialog()', 'btn primary'));
+  $('#modal').addEventListener('close', function gone() {
+    if (this.open) return; // the late news that the dialog before this one has closed
+    $('#temporaryPassword')?.remove();
+    this.removeEventListener('close', gone);
+  });
+}
+
+async function copyTemporaryPassword() {
+  try {
+    await navigator.clipboard.writeText($('#temporaryPassword').textContent);
+    toast(t('temporary.copied'));
+  } catch {
+    // Some browsers refuse that without HTTPS. The older way still works there, and the text stays marked for Ctrl+C if not.
+    getSelection().selectAllChildren($('#temporaryPassword'));
+    toast(t(document.execCommand('copy') ? 'temporary.copied' : 'temporary.copyByHand'));
+  }
+}
+
+async function addUser() {
+  let options;
+  try { options = await api('/admin/new-user-options'); } catch (e) { return toast(e.message); }
+  const RANKS = options.ranks.map(r => r.code), choices = list => list.map(x => [x.code, x.name]);
+  askForm({title: t('users.add'), save: t('users.add.save'), done: t('users.added'), note: `<p class="field-hint">${t('users.add.note')}</p>`, send: values => postJson('/admin/users', values).then(answer => ({...answer, name: values.name})),
+    after: answer => { showTemporaryPassword(answer.name, answer.password); refreshUsers(); },
+    fields: [{name: 'name', label: 'users.fullName', max: 100}, {name: 'username', label: 'session.username', max: 50, hint: 'users.username.hint'}, {name: 'rank', label: 'session.rank', type: 'select', options: choices(options.ranks)},
+      {name: 'unitId', label: 'session.unit', type: 'select', options: choices(options.units)}, {name: 'supervisorId', label: 'users.supervisor', type: 'select', options: [], hint: 'users.supervisor.hint'},
+      {name: 'email', label: 'profile.email', optional: true}, {name: 'phone', label: 'profile.phone', optional: true, max: 20}]});
+  // Only active officers of a higher rank. The DG and administrators have none.
+  const show = () => {
+    const rank = $('#f-rank').value, at = RANKS.indexOf(rank), seniors = cache.users.filter(u => hasRank(u) && u.status === 'Active' && u.rank <= at).sort((a, b) => b.rank - a.rank || a.name.localeCompare(b.name));
+    $('#fw-supervisorId').hidden = rank === 'DG' || rank === 'ADMINISTRATOR';
+    $('#f-supervisorId').innerHTML = `<option value="">${t('hint.choose')}</option>` + seniors.map(s => `<option value="${esc(s.id)}">${esc([s.name, s.role, s.unit].join(' · '))}</option>`).join('');
+  };
+  $('#f-rank').onchange = show;
+  show();
 }
 
 /** Keeps the search box as it is. */
@@ -126,5 +164,5 @@ function indexPanel() {
 function auditPanel(entries) {
   return `<div class="panel"><div class="panel-head"><div><h2>${t('audit.title')}</h2><p>${t(can('case:read') ? 'audit.sub.cases' : 'audit.sub.system')}</p></div><select aria-label="${t('audit.kind')}" onchange="auditKind=this.value;render()">${['', ...(can('case:read') ? ['cases', 'views'] : []), 'settings', 'sign-in'].map(k => `<option value="${k}" ${k === auditKind ? 'selected' : ''}>${t('audit.kind.' + (k || 'all'))}</option>`).join('')}</select></div><div class="table-wrap"><table><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Detail</th><th>Result</th><th></th></tr></thead><tbody>${entries.slice(0, 50).map((x, i) => `<tr>
     <td>${esc(x.time?.replace('T', ' ').slice(0, 19))}</td><td>${esc(x.actor)}</td><td>${esc(x.action)}</td><td>${esc(x.detail)}${x.demo ? ` <span class="pill">${t('audit.demo')}</span>` : ''}</td><td>${pill(x.integrity)}</td>
-    <td>${x.before || x.after ? `<button class="text-link" onclick="showChanges(${i})">${t('audit.changes')}</button>` : ''}</td></tr>`).join('') || `<tr><td colspan="6">${t('record.none')}</td></tr>`}</tbody></table></div></div>`;
+    <td>${x.before || x.after || x.reason && x.action !== 'view' ? `<button class="text-link" onclick="showChanges(${i})">${t('audit.changes')}</button>` : ''}</td></tr>`).join('') || `<tr><td colspan="6">${t('record.none')}</td></tr>`}</tbody></table></div></div>`;
 }

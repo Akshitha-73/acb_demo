@@ -1,5 +1,6 @@
 /* The login page: username and password, a forced change of a temporary password, and the development picker when it is switched on. */
 const $ = selector => document.querySelector(selector);
+let minLength = 12;
 const MESSAGES = {timeout: 'You were signed out after 30 minutes without activity.', signedout: 'You have signed out.', expired: 'Your session has ended. Please sign in again.'};
 
 /** Only a page name of this app, never an address, so a link cannot send anyone elsewhere after signing in. */
@@ -43,6 +44,8 @@ async function busy(button, work) {
 async function start() {
   const me = await send('me');
   if (me.signedIn && !me.mustChangePassword) return openApp();
+  minLength = me.passwordMinLength;
+  $('#rule').textContent = `At least ${minLength} characters. A few unrelated words are easy to remember.`;
   $('#devBanner').hidden = !me.demoLogin;
   if (me.demoLogin) for (const user of await send('demo-users')) {
     const choice = document.createElement('button');
@@ -76,7 +79,7 @@ $('#changeForm').onsubmit = event => {
   event.preventDefault();
   const current = $('#current').value, password = $('#fresh').value;
   if (!current) return problem('#changeError', 'Enter the temporary password.', '#current');
-  if ([...password].length < 12) return problem('#changeError', 'Use at least 12 characters.', '#fresh');
+  if ([...password].length < minLength) return problem('#changeError', `Use at least ${minLength} characters.`, '#fresh');
   if (password !== $('#repeat').value) return problem('#changeError', 'The two new passwords are different.', '#repeat');
   problem('#changeError', '');
   busy('#changeButton', async () => {

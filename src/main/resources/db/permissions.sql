@@ -9,9 +9,12 @@ GRANT INSERT (actor_user_id, action, resource_type, resource_id, case_id, reques
 GRANT INSERT (user_id, event_type, provider, success, source_ip, client_info, failure_code) ON iam.auth_events TO acms_app;
 GRANT INSERT (document_id, document_version_id, user_id, action, purpose, source_ip, request_id) ON docs.document_access_events TO acms_app;
 
--- Users. Ranks, permissions and unit grants can only be read.
-GRANT UPDATE (password_hash, is_active, last_login_at) ON iam.users TO acms_app;
-GRANT INSERT, UPDATE ON iam.login_state, iam.user_supervisors TO acms_app;
+-- Users. An administrator can add one with its rank and unit. After that, ranks and unit grants can only be read. A name or username never changes.
+GRANT INSERT (login_name, display_name, email, phone, home_unit_id, is_active, archived_at) ON iam.users TO acms_app;
+GRANT UPDATE (password_hash, is_active, last_login_at, email, phone, archived_at) ON iam.users TO acms_app;
+GRANT INSERT (user_id, role_id, unit_id, granted_by) ON iam.user_roles TO acms_app;
+GRANT INSERT (user_id, unit_id, scope_mode, granted_by) ON iam.user_jurisdictions TO acms_app;
+GRANT INSERT, UPDATE ON iam.login_state, iam.user_supervisors, iam.user_settings, iam.user_photos TO acms_app;
 GRANT INSERT, UPDATE, DELETE ON iam.login_attempts TO acms_app;
 
 -- Cases and complaints
@@ -26,6 +29,9 @@ GRANT INSERT ON workflow.closure_requests TO acms_app;
 GRANT UPDATE (status, decided_by, decided_at, comments, reopened_by, reopened_at, reopen_reason) ON workflow.closure_requests TO acms_app;
 GRANT UPDATE (days, remind_days) ON workflow.time_limits TO acms_app;
 GRANT INSERT, UPDATE (read_at) ON iam.notifications TO acms_app;
+-- Only for the demo commands: see DemoCases.java.
+GRANT UPDATE (source_key) ON iam.notifications TO acms_app;
+GRANT UPDATE (set_aside_at) ON workflow.progress_notes, workflow.closure_requests, docs.evidence_items TO acms_app;
 
 -- Evidence. Nothing here can be deleted, and a stored file's name, size and fingerprint cannot be changed.
 GRANT INSERT ON docs.documents, docs.document_versions, docs.text_chunks, docs.evidence_items, docs.evidence_transfers TO acms_app;

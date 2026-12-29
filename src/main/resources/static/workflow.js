@@ -7,11 +7,11 @@ const warning = (show, key) => show ? ` <span class="pill red">${t(key)}</span>`
 
 function workflowPart(c) {
   const w = c.workflow, s = w.stage, o = w.officer, who = w.next.who.join(', ');
-  const next = `<p class="reg-note ${w.next.action === 'nothing' ? 'plain' : 'good'}"><b>${t('flow.next')}:</b> ${esc(t('next.' + w.next.action, {officer: w.next.officer, who: who || t('next.director')}))}</p>`;
+  const next = `<p class="reg-note ${{nothing: 'plain', reassign: 'bad'}[w.next.action] || 'good'}"><b>${t('flow.next')}:</b> ${esc(t('next.' + w.next.action, {officer: w.next.officer, who: who || t('next.director')}))}</p>`;
   const tiles = `<div class="detail-grid flow-tiles">
     ${tile(t('case.stage'), s.code && stageName(s.code))}${tile(t('flow.days'), s.closed ? t('flow.closed') : s.days == null ? '' : t(s.days === 1 ? 'flow.day' : 'flow.nDays', {n: s.days}))}
     ${tile(t('flow.stageDue'), s.dueOn, warning(s.overdue, 'flow.overdue'))}
-    ${tile(t('field.officerId'), o?.name, o ? o.suggestion ? ` <span class="pill warn">${t('flow.suggested')}</span>` : '' : '')}${tile(t('flow.officerDue'), o?.dueOn, warning(o?.overdue, 'flow.overdue'))}${tile(t('users.supervisor'), o?.supervisors.join(', '))}</div>`;
+    ${tile(t('field.officerId'), o?.name, o?.inactive ? ` <span class="pill red officer-gone">${t('officer.gone')}</span>` : o ? o.suggestion ? ` <span class="pill warn">${t('flow.suggested')}</span>` : '' : '')}${tile(t('flow.officerDue'), o?.dueOn, warning(o?.overdue, 'flow.overdue'))}${tile(t('users.supervisor'), o?.supervisors.join(', '))}</div>`;
   const stages = `<ol class="flow-stages">${w.stages.map((x, i) => `<li class="${x.state}" ${x.state === 'current' ? 'aria-current="step"' : ''}><i aria-hidden="true">${x.state === 'done' ? '✓' : x.state === 'not_applicable' ? '–' : i + 1}</i>
     <div><b>${esc(stageName(x.code))}</b><small>${t('state.' + x.state)}${x.completedOn ? ' · ' + x.completedOn : x.state === 'current' && x.startedOn ? ' · ' + t('flow.since', {date: x.startedOn}) : ''}</small></div></li>`).join('')}</ol>`;
   const steps = `<ol class="flow-steps">${w.steps.map(x => `<li class="${x.state}"><b>${t('step.' + x.code + '.name')}</b><span>${t('state.' + x.state)}${warning(x.overdue, 'flow.overdue')}</span>
@@ -72,9 +72,9 @@ function finishEvidence() {
 
 let openForm = null;
 
-/** fields: [{name, label, type: text | textarea | date | select | file, options: [[value, text]], value, optional, max, min, hint}]. send gets the values and returns a promise. */
-function askForm({title, note = '', fields, save, send, done}) {
-  const mine = openForm = {fields, send, done};
+/** fields: [{name, label, type: text | textarea | date | select | file, options: [[value, text]], value, optional, max, min, hint}]. send gets the values and returns a promise. after gets its answer. Without after, the case page opens again. */
+function askForm({title, note = '', fields, save, send, done, after}) {
+  const mine = openForm = {fields, send, done, after};
   const control = f => {
     const attrs = `id="f-${f.name}" name="${f.name}" class="input" aria-describedby="fe-${f.name}" ${f.optional ? '' : 'required'}`;
     if (f.type === 'textarea') return `<textarea ${attrs} maxlength="${f.max || 1000}">${esc(f.value)}</textarea>`;
@@ -98,6 +98,7 @@ async function sendForm() {
     if (openForm !== mine || !$('#modal').open) return;
     closeDialog();
     toast(mine.done);
+    if (mine.after) return mine.after(answer);
     if (answer?.canOpen === false) return toast(t('assign.noAccess')), setView('cases');
     showCase(casePage.id);
   } catch (e) {

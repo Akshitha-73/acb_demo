@@ -40,3 +40,10 @@ The model joins a third-person subject with a first-person verb: "సాక్�
 
 The model obeyed commands hidden in a test document. The checks blocked that text, so nobody saw it. A larger model should be tested with
 the same documents: `docs/ai-search-unseen-questions.md`.
+
+## AI workflow setup (4.1.9)
+
+- **Rule cards:** the sample cards on Investigation workflow are hidden, because nothing ran from them. The rows are still in
+  `ai.workflow_rules`. Bring the cards back when rules run and an administrator can change them. Reminders and escalation do run, but from
+  code: see "Reminders and escalation" in `docs/decisions.md`.
+- **AI agents & workflows** still shows a sample table, "AI-assisted workflow configuration", with two rules marked "Active". Nothing runs from it either.
