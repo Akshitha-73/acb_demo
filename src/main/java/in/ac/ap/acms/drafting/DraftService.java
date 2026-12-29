@@ -23,6 +23,8 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.*;
+import java.util.regex.Pattern;
+import java.util.regex.Matcher;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
@@ -34,6 +36,8 @@ import java.util.stream.Collectors;
 @Service
 public class DraftService {
     static final String CASE_RECORD = "Case record";
+    /** Not "Witness 5: no statement recorded". */
+    private static final Pattern WITNESS_LINE = Pattern.compile("(Witness \\d+)\\s*[:–-]\\s*(?!.*\\bstatement).{3,190}");
     private static final Duration AUTOSAVE_VERSION = Duration.ofMinutes(10);
 
     record Draft(UUID id, UUID caseId, DraftType type, String title, String request, String status, List<Map<String, Object>> content, int revision, Map<String, Object> seen,
@@ -201,6 +205,7 @@ public class DraftService {
         page.put("canEdit", mayEdit(userId, d));
         page.put("canDecide", d.status().equals("in_review") && isReviewer(userId, d));
         page.put("sections", DraftText.sections(d.type()).stream().map(s -> Map.of("key", s.key(), "heading", s.heading())).toList());
+        page.put("decisions", DraftText.DECISIONS);
         page.put("documents", jdbc.queryForList(CaseAccess.WITH_VISIBLE_CASES + "select o.document_id::text id, o.title from docs.draft_documents x join docs.documents o using (document_id) join visible_cases v on v.case_id = o.case_id where x.draft_id = :id order by o.title", Map.of("userId", userId, "id", draftId)));
         page.put("sentences", sentences(d));
         page.put("comments", insider ? jdbc.queryForList("""
@@ -428,6 +433,38 @@ public class DraftService {
             String others = Blocks.all(d.content().stream().filter(b -> b.get("key") != null && !key.equals(b.get("key"))).toList());
             return writer.write(topic, d.request(), others, section.sentences(), sources, roles(c), check.allowed(d.type(), c), onSentence);
         });
+    }
+
+    /** What could go into one blank, "[To be completed: what]". First from the case record, and only if it has nothing, from the papers with AI. */
+    Work suggest(UUID userId, UUID draftId, String what) {
+        Draft d = requireEditor(userId, draftId);
+        if (what == null || !Blocks.unfinished(Blocks.all(d.content())).contains(Blocks.toBeCompleted(what))) throw new Problem(HttpStatus.NOT_FOUND, "blank_not_in_document", "This blank is not in the document any more");
+        if (DraftText.DECISIONS.contains(what)) throw new Problem(HttpStatus.BAD_REQUEST, "blank_for_officer", "Only an officer can decide this. The AI makes no suggestion.");
+        Details c = records.read(d.caseId());
+        return new Work(d, userId, "blank", onSentence -> {
+            List<Sentence> known = switch (what) {
+                case DraftText.WITNESS -> witnesses(c, writer.passages(userId, sourceDocuments(draftId), null), Objects.toString(d.request(), ""));
+                case DraftText.PLACE -> c.value("unit").map(u -> new Sentence(u, List.of(new Found(null, CASE_RECORD, null, "Unit: " + u, false)))).stream().toList();
+                default -> List.of();
+            };
+            known.forEach(onSentence);
+            if (!known.isEmpty()) return new Result("written", known.size(), 0);
+            List<Source> sources = new ArrayList<>(List.of(new Source(null, CASE_RECORD, null, c.text(d.type() == DraftType.PRESS_NOTE))));
+            sources.addAll(writer.passages(userId, sourceDocuments(draftId), what + (d.request() == null ? "" : ". " + d.request())));
+            return writer.find(what, d.request(), sources, check.allowed(d.type(), c), onSentence);
+        });
+    }
+
+    /** "Witness 5: owner of a shop" in a paper, and the witnesses in the case record. Those the user asked for come first. */
+    private static List<Sentence> witnesses(Details c, List<Source> papers, String request) {
+        Map<String, Sentence> found = new LinkedHashMap<>();
+        c.witnesses().forEach(w -> found.put(w, new Sentence(w, List.of(new Found(null, CASE_RECORD, null, "Witness: " + w, false)))));
+        for (Source paper : papers)
+            for (String line : paper.text().split("\\n+")) {
+                Matcher witness = WITNESS_LINE.matcher(line.strip());
+                if (witness.matches()) found.putIfAbsent(witness.group(1), new Sentence(line.strip(), List.of(new Found(paper.documentId(), paper.title(), paper.page(), line.strip(), false))));
+            }
+        return found.entrySet().stream().sorted(Comparator.comparing(e -> !Pattern.compile("(?i)\\b" + Pattern.quote(e.getKey()) + "\\b").matcher(request).find())).limit(8).map(Map.Entry::getValue).toList();
     }
 
     /** data: action (rewrite, shorten or expand), text, and sentences: the IDs of AI sentences in that text, which keep their sources. */

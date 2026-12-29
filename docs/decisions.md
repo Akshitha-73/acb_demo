@@ -157,6 +157,9 @@ These are demo assumptions. The formats are not the official formats of the ACB.
 - Every part of an AI sentence must match one line of a source: its date, its people, "no" and "not", and who did it. When in doubt the
   sentence is left out, so a part can stay "[To be completed]" although the papers say something about it.
 - A date in a sentence must be right for every part of the sentence. What one section already says is not repeated in the next.
+- Each blank "[To be completed: ...]" also has a box beside the text. The officer types there, or clicks a suggestion with its source. A suggestion
+  is always copied from the case record or a chosen paper, never made up, but it can be the wrong line. For the date of an appearance, papers to
+  bring, legal provision, opinion, recommendation and request there is no suggestion, because an officer must decide them.
 - When Ollama refuses a request, the app tries up to four times within about ten seconds. On Windows this happens when other programs use up the
   network ports ("Only one usage of each socket address").
 - The AI does not use Telugu papers for a paragraph, because their sentences cannot be compared line by line with English ones.

@@ -31,6 +31,10 @@ final class DraftText {
                     new Section("material", "Material collected", "the statements, papers, recovered items and laboratory results that were collected", "the material collected", 5)),
             DraftType.OTHER_DOCUMENT, List.of(new Section("main", "Text", "the subject that the officer asked for", "the text of the document", 5)));
 
+    static final String WITNESS = "name and address of the witness", PLACE = "place";
+    /** Blanks that no paper can answer. An officer decides, so the AI makes no suggestion. */
+    static final List<String> DECISIONS = List.of("date and time", "papers to bring, or none", "legal provision", "recommendation of the officer", "what the Government is asked to do", "opinion of the investigating officer");
+
     private DraftText() {
     }
 
@@ -67,9 +71,9 @@ final class DraftText {
                 blocks.add(text("paragraph", "The case is under investigation. No court has decided about it."));
             }
             case WITNESS_NOTICE -> {
-                blocks.add(text("paragraph", "To: " + toBeCompleted("name and address of the witness")));
+                blocks.add(text("paragraph", "To: " + toBeCompleted(WITNESS)));
                 blocks.add(text("paragraph", "Subject: Case " + caseNo + " of " + value(c, "unit", "the unit") + ". Request to appear as a witness."));
-                blocks.add(text("paragraph", "You are asked to appear before " + value(c, "officer", "the investigating officer") + " on " + toBeCompleted("date and time") + " at " + toBeCompleted("place") + "."));
+                blocks.add(text("paragraph", "You are asked to appear before " + value(c, "officer", "the investigating officer") + " on " + toBeCompleted("date and time") + " at " + toBeCompleted(PLACE) + "."));
                 sections(blocks, type);
                 blocks.add(text("paragraph", "Please bring: " + toBeCompleted("papers to bring, or none")));
                 blocks.add(text("paragraph", "Legal provision for this notice: " + toBeCompleted("legal provision")));

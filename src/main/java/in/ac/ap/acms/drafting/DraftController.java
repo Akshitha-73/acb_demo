@@ -149,6 +149,12 @@ public class DraftController {
         return stream(drafts.writeSection(currentUser.requireId(), id, key), response);
     }
 
+    @PostMapping(value = "/drafts/{id}/suggest", produces = "application/x-ndjson")
+    @Needs("document:read")
+    public ResponseEntity<StreamingResponseBody> suggest(@PathVariable UUID id, @RequestBody Map<String, Object> body, HttpServletResponse response) {
+        return stream(drafts.suggest(currentUser.requireId(), id, body.get("blank") instanceof String blank ? blank : null), response);
+    }
+
     @PostMapping(value = "/drafts/{id}/change", produces = "application/x-ndjson")
     @Needs("document:read")
     public ResponseEntity<StreamingResponseBody> change(@PathVariable UUID id, @RequestBody Map<String, Object> body, HttpServletResponse response) {

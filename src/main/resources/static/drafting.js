@@ -117,7 +117,7 @@ async function openPaper(id) {
   setPage('paper', 'drafts/' + id);
   $('#crumbName').textContent = t('paper.one');
   $('#content').innerHTML = head(t('paper.one'), '', button(t('action.close'), "setView('creation')"));
-  const mine = paper = {id, page: null, content: [], revision: 0, aiText: {}, undo: [], redo: [], dirty: false, saving: null, ai: null, tab: null, found: null};
+  const mine = paper = {id, page: null, content: [], revision: 0, aiText: {}, undo: [], redo: [], dirty: false, saving: null, ai: null, tab: null, found: null, blanks: []};
   try { await loadPaper(); } catch (e) {
     if (paper === mine) $('#content').innerHTML = head(t('paper.one'), '', button(t('action.close'), "setView('creation')")) + `<div class="panel">${esc(e.message)}</div>`;
   }
@@ -127,7 +127,7 @@ async function openPaper(id) {
 async function loadPaper() {
   const mine = paper, p = await api('/drafts/' + mine.id);
   if (paper !== mine) return;
-  Object.assign(mine, {page: p, content: p.content, revision: p.revision, aiText: {}, undo: [], redo: [], dirty: false, stopped: false, found: null});
+  Object.assign(mine, {page: p, content: p.content, revision: p.revision, aiText: {}, undo: [], redo: [], dirty: false, stopped: false, found: null, blanks: []});
   for (const block of p.content) for (const runs of paperParts(block)) for (const [ai, text] of paperSentences(runs)) mine.aiText[ai] = text;
   mine.tab = p.canEdit ? 'ai' : p.canDecide ? 'comments' : 'info';
   drawPaper();
@@ -140,7 +140,7 @@ function drawPaper() {
   const tool = (label, name, fn) => `<button type="button" class="tool" title="${t(name)}" aria-label="${t(name)}" onclick="${fn}">${label}</button>`;
   const word = (name, fn) => `<button type="button" class="tool" onclick="${fn}">${t(name)}</button>`;
   $('#content').innerHTML = head(edit ? `<input class="paper-title" id="paperName" maxlength="150" aria-label="${t('paper.title')}" value="${esc(p.title)}">` : esc(p.title), `${t('paper.type.' + p.type)} · ${esc(p.caseNo)}${p.documentNo ? ' · ' + esc(p.documentNo) : ''}`, actions) + paperState()
-    + `<div class="paper-page"><section class="panel paper-sheet">${edit ? `<div class="paper-tools" role="toolbar" aria-label="${t('paper.tools')}">
+    + `<div class="paper-page${edit ? ' writing' : ''}"><section class="panel paper-sheet">${edit ? `<div class="paper-tools" role="toolbar" aria-label="${t('paper.tools')}">
         ${tool('↶', 'paper.undo', 'undoPaper()')}${tool('↷', 'paper.redo', 'redoPaper()')}<i></i>${tool('<b>B</b>', 'paper.bold', "document.execCommand('bold');paperTyped()")}${word('paper.heading', "paperBlockType('heading')")}${word('paper.text', "paperBlockType('paragraph')")}${word('paper.list', "paperBlockType('list')")}${word('paper.table', 'paperTable()')}
         <span id="tableTools" hidden>${word('paper.row.add', "changePaperTable('row',1)")}${word('paper.row.remove', "changePaperTable('row',-1)")}${word('paper.column.add', "changePaperTable('column',1)")}${word('paper.column.remove', "changePaperTable('column',-1)")}</span>
         <i></i>${word('paper.rewrite', "changePaperText('rewrite')")}${word('paper.shorten', "changePaperText('shorten')")}${word('paper.expand', "changePaperText('expand')")}</div>` : ''}
@@ -310,10 +310,10 @@ function placeCaret({id, part = 0, from = 0, to = from}) {
   getSelection().setBaseAndExtent(...find(from), ...find(to ?? from));
 }
 
-/** Keeps the text as it was before a change. Typing without a pause is one step. */
+/** Keeps the text as it was before a change. Typing without a pause in one place is one step. typing: true, or the number of the box. */
 function keepForUndo(typing) {
   const now = Date.now(), last = paper.undo.at(-1);
-  if (!typing || !last?.typing || now - last.time > 900) {
+  if (!typing || last?.typing !== typing || now - last.time > 900) {
     paper.undo.push({content: structuredClone(paper.content), caret: paperSelection(), typing, time: now});
     if (paper.undo.length > 200) paper.undo.shift();
   } else last.time = now;
@@ -453,6 +453,8 @@ function paperChanged() {
   paperSaved('paper.unsaved');
   clearTimeout(mine.timer);
   mine.timer = setTimeout(() => savePaper(mine), 1500);
+  // The boxes follow the text, but not while the user types in one of them.
+  if (mine.tab === 'ai' && !document.activeElement?.closest('#paperBlanks')) drawBlanks();
 }
 
 function paperSaved(key) {
@@ -508,6 +510,7 @@ function showPaperSide(tab) {
   paper.tab = tab;
   document.querySelectorAll('.paper-tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.side === tab));
   $('#paperSide').innerHTML = {ai: paperAiSide, sources: paperSourcesSide, check: paperCheckSide, comments: paperCommentsSide, info: paperInfoSide}[tab]();
+  if (tab === 'ai') drawBlanks();
   if (tab === 'check' && !paper.found) checkPaper();
 }
 
@@ -523,9 +526,120 @@ function goToBlock(id) {
 
 function paperAiSide() {
   const p = paper.page;
-  return `<p class="field-hint">${t('paper.ai.note')}</p>${p.request ? `<p class="field-hint"><b>${t('paper.request')}:</b> ${esc(p.request)}</p>` : ''}
+  return `<h3 class="record-title">${t('paper.ai.title')}</h3><p class="field-hint">${t('paper.ai.note')}</p>${p.request ? `<p class="field-hint"><b>${t('paper.request')}:</b> ${esc(p.request)}</p>` : ''}
     <ul class="paper-sections">${p.sections.map(s => `<li id="ps-${s.key}"><div class="part-head"><b>${esc(s.heading)}</b>${button(t(sectionIsOpen(s.key) ? 'paper.ai.write' : 'paper.ai.again'), `writeSection('${s.key}')`)}</div><p class="answer-note" role="status" hidden></p></li>`).join('')}</ul>
-    <div class="flow-actions" id="aiAll">${button(t('paper.ai.all'), 'writeOpenSections()', 'btn primary')}</div><p class="field-hint">${p.documents.length ? t('paper.ai.sources') + ' ' + p.documents.map(d => esc(d.title)).join(', ') : t('paper.ai.recordOnly')}</p>`;
+    <div class="flow-actions" id="aiAll">${button(t('paper.ai.all'), 'writeOpenSections()', 'btn primary')}</div><p class="field-hint">${p.documents.length ? t('paper.ai.sources') + ' ' + p.documents.map(d => esc(d.title)).join(', ') : t('paper.ai.recordOnly')}</p><div id="paperBlanks"></div>`;
+}
+
+/* ---------- Boxes for the blanks ---------- */
+
+const blankText = b => b.value || b.mark;
+const blankRuns = b => { const block = paper.content.find(x => x.id === b.id); return block && paperParts(block)[b.part]; };
+
+/** Finds what the box stands for in the text again, near the place where it was. Returns false if the user has removed it there. */
+function findBlank(b) {
+  const text = blankRuns(b)?.map(r => r.t).join(''), wanted = blankText(b);
+  if (text === undefined) return false;
+  let best = -1;
+  for (let at = text.indexOf(wanted); at >= 0; at = text.indexOf(wanted, at + 1)) if (best < 0 || Math.abs(at - b.from) < Math.abs(best - b.from)) best = at;
+  // One or two letters are found anywhere.
+  if (best < 0 || best !== b.from && wanted.length < 4) return false;
+  b.from = best;
+  return true;
+}
+
+/** One box for each "[To be completed: ...]" that is not a part for the AI, and for those filled in here. In the order of the text. */
+function readBlanks() {
+  const old = paper.blanks, blanks = old.filter(b => b.value && findBlank(b));
+  paper.content.forEach(block => {
+    if (paper.page.sections.some(s => s.key === block.key)) return;
+    paperParts(block).forEach((runs, part) => {
+      for (const m of runs.map(r => r.t).join('').matchAll(/\[\s*To be completed\s*:?\s*([^\]\n]*)]/gi)) {
+        const known = old.find(b => !b.value && b.id === block.id && b.part === part && b.mark === m[0] && !blanks.includes(b));
+        blanks.push(Object.assign(known || {n: ++paperBlankNo, value: ''}, {id: block.id, part, from: m.index, mark: m[0], what: m[1].trim()}));
+      }
+    });
+  });
+  const place = b => paper.content.findIndex(x => x.id === b.id);
+  return paper.blanks = blanks.sort((a, b) => place(a) - place(b) || a.part - b.part || a.from - b.from);
+}
+let paperBlankNo = 0;
+
+const LONG_BLANKS = ['papers to bring, or none', 'recommendation of the officer', 'what the Government is asked to do', 'opinion of the investigating officer', 'list of witnesses'];
+
+function drawBlanks() {
+  const box = $('#paperBlanks');
+  if (!box) return;
+  const blanks = readBlanks(), decision = b => paper.page.decisions.includes(b.what);
+  box.innerHTML = !blanks.length ? '' : `<div class="part-head"><h3 class="record-title">${t('paper.blanks')}</h3>${blanks.some(b => !b.value && !decision(b)) ? button(t('paper.blanks.all'), 'suggestAllBlanks()') : ''}</div><p class="field-hint">${t('paper.blanks.note')}</p>
+    ${blanks.map(b => {
+      const attrs = `class="input" id="blank-${b.n}" onfocus="showBlank(${b.n})"`, name = b.what ? b.what[0].toUpperCase() + b.what.slice(1) : t('paper.blanks.one');
+      return `<div class="paper-blank${b.value ? ' done' : ''}"><div class="part-head"><label for="blank-${b.n}">${esc(name)}</label>${decision(b) || b.value ? '' : `<button class="text-link" onclick="suggestBlank(${b.n})">${t('paper.blanks.ask')}</button>`}</div>
+        ${b.what === 'date and time' ? `<input ${attrs} type="datetime-local" value="${esc(b.raw || '')}" oninput="fillBlankTime(${b.n},this.value)">` : LONG_BLANKS.includes(b.what) ? `<textarea ${attrs} rows="3" maxlength="2000" oninput="fillBlank(${b.n},this.value)">${esc(b.value)}</textarea>` : `<input ${attrs} maxlength="300" value="${esc(b.value)}" oninput="fillBlank(${b.n},this.value)">`}
+        ${decision(b) ? `<small class="field-hint">${t('paper.blanks.yours')}</small>` : ''}<div class="blank-hint" role="status">${blankHint(b)}</div></div>`;
+    }).join('')}`;
+}
+
+/** What the AI found for this box. Nothing is used until the user clicks it. */
+const blankHint = b => b.value || !b.hint ? '' : b.hint.busy ? `<span class="answer-wait"><i></i>${t('paper.ai.reading')}</span> <button class="text-link" onclick="paper.ai?.abort()">${t('paper.ai.stop')}</button>`
+  : b.hint.found.length ? `<small>${t('paper.blanks.choose')}</small>${b.hint.found.map((f, i) => `<button class="btn blank-use" onclick="useBlank(${b.n},${i})">${esc(f.text)}<small>${f.sources[0].documentId ? esc(f.sources[0].title) : t('paper.source.record')}${f.sources[0].page ? ', ' + t('paper.source.page', {n: f.sources[0].page}) : ''}</small></button>`).join('')}`
+  : `<small>${esc(b.hint.note)}</small>`;
+
+function showBlank(n) {
+  const b = paper.blanks.find(x => x.n === n);
+  if (b) goToBlock(b.id);
+}
+
+/** Puts the value into the text in place of the blank, or the blank again if the box is empty. ai: the ID of the AI sentence. */
+function fillBlank(n, value, ai) {
+  const b = paper.blanks.find(x => x.n === n);
+  if (!b || paper.ai) return;
+  paper.content = readPaper();
+  if (!findBlank(b)) { toast(t('paper.blanks.gone')); document.activeElement?.blur(); return drawBlanks(); }
+  keepForUndo(!ai && 'box' + n);
+  const text = value.trim(), runs = blankRuns(b), end = b.from + blankText(b).length, put = {t: text || b.mark};
+  if (cutRuns(runs, b.from, end)[0]?.b) put.b = true;
+  if (ai) put.ai = ai;
+  runs.splice(0, runs.length, ...cutRuns(runs, 0, b.from), put, ...cutRuns(runs, end, Infinity));
+  for (const other of paper.blanks) if (other !== b && other.id === b.id && other.part === b.part && other.from > b.from) other.from += put.t.length - (end - b.from);
+  b.value = text;
+  renderPaper();
+  dropOldMarks();
+  paper.content = readPaper();
+  paperChanged();
+}
+
+/** 5 January 2027, 10:30: as the other dates in the document. */
+function fillBlankTime(n, value) {
+  const b = paper.blanks.find(x => x.n === n), m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d:\d\d)/.exec(value);
+  if (!b || value && !m) return;
+  b.raw = value;
+  fillBlank(n, m ? `${+m[3]} ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m[2] - 1]} ${m[1]}, ${m[4]}` : '');
+}
+
+/** Asks for one box. Returns false if the user pressed Stop or the AI is off. */
+async function suggestBlank(n) {
+  const mine = paper, b = mine.blanks.find(x => x.n === n), found = [];
+  if (!b || mine.ai || !await savePaper()) return false;
+  document.activeElement?.blur();
+  b.hint = {busy: true};
+  paperBusy(true);
+  drawBlanks();
+  const done = await askPaperAi('/suggest', {blank: b.what}, s => found.push(s));
+  if (paper !== mine) return false;
+  paperBusy(false);
+  b.hint = done.outcome === 'stopped' ? null : {found, note: done.outcome === 'error' ? done.message : done.outcome === 'ai_unavailable' ? t('paper.ai.off') : t('paper.blanks.nothing')};
+  drawBlanks();
+  return !['stopped', 'error', 'ai_unavailable'].includes(done.outcome);
+}
+
+async function suggestAllBlanks() {
+  for (const b of paper.blanks.filter(x => !x.value && !paper.page.decisions.includes(x.what))) if (!await suggestBlank(b.n)) return;
+}
+
+function useBlank(n, index) {
+  const f = paper.blanks.find(x => x.n === n)?.hint?.found[index];
+  if (f) fillBlank(n, f.text, f.id);
 }
 
 const sectionBlock = key => paper.content.find(b => b.key === key);
@@ -541,7 +655,7 @@ function sectionNote(key, text, cls = '', working) {
 }
 
 function paperBusy(on) {
-  document.querySelectorAll('#paperSide .part-head .btn,#aiAll .btn,.paper-tools button,.head-actions .btn').forEach(b => { b.disabled = on; });
+  document.querySelectorAll('#paperSide .part-head .btn,#aiAll .btn,#paperBlanks .part-head button,#paperBlanks .input,#paperBlanks .blank-use,.paper-tools button,.head-actions .btn').forEach(b => { b.disabled = on; });
   $('#paper').contentEditable = String(!on);
 }
 
