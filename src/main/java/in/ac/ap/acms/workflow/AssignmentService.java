@@ -62,6 +62,10 @@ public class AssignmentService {
         requireSupervisor(officer.userId(), officer.name());
     }
 
+    public boolean hasStarted(UUID caseId) {
+        return current(caseId).filter(o -> !o.suggestion() && !supervisors(o.userId()).isEmpty()).isPresent();
+    }
+
     private static Problem notConfirmed() {
         return new Problem(HttpStatus.CONFLICT, "assignment_pending", "A senior officer must confirm the investigating officer first");
     }
@@ -165,6 +169,8 @@ public class AssignmentService {
 
     private Map<String, Object> handOver(UUID userId, UUID caseId, UUID from, UUID to, String reason, String notes) {
         List<String> tasks = openTasks(caseId, from), evidence = evidenceHeld(caseId, from);
+        // The old officer can no longer open the case, so the unfinished tasks go to the new one.
+        jdbc.update("update workflow.tasks set assigned_user_id = :to where case_id = :id and assigned_user_id = :from and status <> 'completed'", Map.of("id", caseId, "from", from, "to", to));
         jdbc.update("""
                 insert into casework.case_handovers(case_id, from_user_id, to_user_id, reason, notes, open_tasks, evidence_held, recorded_by)
                 values (:id, :from, :to, :reason, :notes, cast(:tasks as jsonb), cast(:evidence as jsonb), :user)

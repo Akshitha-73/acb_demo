@@ -94,7 +94,7 @@ public class EvidenceService {
         }
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("items", items);
-        boolean active = isActive(caseId), started = started(caseId);
+        boolean active = isActive(caseId), started = assignment.hasStarted(caseId);
         result.put("canAdd", editor && active && started);
         result.put("notStarted", active && !started);
         if (editor) {
@@ -315,15 +315,6 @@ public class EvidenceService {
 
     private boolean isActive(UUID caseId) {
         return jdbc.queryForObject("select status not in ('closed', 'disposed') from casework.cases where case_id = :id", Map.of("id", caseId), Boolean.class);
-    }
-
-    private boolean started(UUID caseId) {
-        try {
-            assignment.requireStarted(caseId);
-            return true;
-        } catch (Problem notYet) {
-            return false;
-        }
     }
 
     private Item item(UUID userId, UUID evidenceId, boolean lock) {

@@ -457,7 +457,7 @@ async function showCase(id) {
     [t('field.accused'), r.accused.map(a => [a.name, a.designation, a.department].filter(Boolean).join(' · ')).join('\n'), true], [t('field.legalSections'), r.legalSections.map(s => s.label).join('\n'), true]];
   const details = c.fields.map(f => [t('field.' + f.name), f.kind === 'OFFICER' ? r.details?.enquiryOfficerName : f.kind === 'CONFIDENTIALITY' ? r.details?.confidentialityName : shown(f.kind, r.details?.[f.name]), f.kind === 'LONG_TEXT']);
   const actions = back + (c.canRegisterLinked ? button(t('action.linked'), `openCreate({id:'${esc(c.caseId)}',no:'${esc(c.caseNo)}'})`) : '') + (c.canEdit ? button(t('action.edit'), `openEdit('${esc(c.caseId)}')`, 'btn primary') : '');
-  $('#content').innerHTML = head(t('case.title') + ' ' + esc(c.caseNo), t('case.sub'), actions) + `<div class="panel">${lines(rows)}</div>` + workflowPart(c) + evidencePart(c)
+  $('#content').innerHTML = head(t('case.title') + ' ' + esc(c.caseNo), t('case.sub'), actions) + `<div class="panel">${lines(rows)}</div>` + workflowPart(c) + workPart(c) + evidencePart(c)
     + part(t('field.complaint'), c.complaints.map(x => item(x.complaintNo, x.receiptNo, t('complaint.open'), `openComplaint('${esc(x.id)}','${esc(c.caseId)}')`)).join('') || `<p class="field-hint">${t('record.none')}</p>`)
     + (r.recorded ? part(t('record.details'), lines(extra) + `<p class="field-hint">${t('field.legalSections')}: ${t('hint.legal')}</p>`) + part(t('step.details'), lines(details) + (r.type === 'DA' && r.details ? calculation(r.details) : ''))
       : part(t('record.details'), `<p class="field-hint">${t('record.old')}</p>`))

@@ -193,3 +193,17 @@ a.btn{text-decoration:none}
 @media(max-width:650px){.evidence-list li{flex-direction:column;gap:9px}.evidence-actions{justify-content:flex-start;max-width:none}}
 #verifyResult{margin-top:10px}
 .nav-tag{margin-left:auto;font-size:10px;color:#f0c48f;border:1px solid #f0c48f66;border-radius:4px;padding:1px 5px}.sidebar.collapsed .nav-tag{display:none}
+
+/* Tasks and notes on the case page */
+.work .btn{font-size:12px;padding:8px 12px}
+.work .pill{font-size:11px;white-space:nowrap}
+.work-list{list-style:none;margin:0;padding:0}
+.work-list li{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.work-main{min-width:0;font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+.work-main b{font-size:13px}
+.work-main p{margin:3px 0;white-space:pre-line}
+.work-main small{font-size:11px;color:#66767e}
+.work-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;flex-shrink:0}
+.work-list .corrected p{text-decoration:line-through;color:#66767e}
+.work-list .finished b{color:#66767e}
+@media(max-width:650px){.work-list li{flex-direction:column;gap:9px}}

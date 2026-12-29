@@ -70,6 +70,9 @@ A complaint linked to a case follows that case. An unlinked one is open to DG, A
 | `PATCH /api/cases/{caseId}` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
 | `POST /api/cases/{caseId}/stage` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
 | `POST /api/cases/{caseId}/assignment` | cases | cases | no | no | cases | cases | cases | no | no | no | no |
+| `POST /api/cases/{caseId}/tasks` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
+| `PATCH /api/tasks/{id}` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
+| `POST /api/cases/{caseId}/notes` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
 | `POST /api/cases/{caseId}/evidence` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
 | `POST /api/evidence/{id}/transfers` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/evidence/{id}/transfers/{transferId}/confirm` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |

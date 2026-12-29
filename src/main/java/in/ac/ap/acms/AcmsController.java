@@ -6,6 +6,7 @@ import in.ac.ap.acms.access.CurrentUser;
 import in.ac.ap.acms.access.Needs;
 import in.ac.ap.acms.evidence.EvidenceService;
 import in.ac.ap.acms.registration.RegistrationService;
+import in.ac.ap.acms.workflow.TaskService;
 import in.ac.ap.acms.workflow.WorkflowService;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.http.HttpStatus;
@@ -32,9 +33,11 @@ public class AcmsController {
     private final AuditLog auditLog;
     private final WorkflowService workflow;
     private final EvidenceService evidence;
+    private final TaskService tasks;
 
     public AcmsController(JdbcTemplate jdbc, ChatClient.Builder chatBuilder, CurrentUser currentUser, CaseAccess access,
-                          NamedParameterJdbcTemplate named, RegistrationService registration, AuditLog auditLog, WorkflowService workflow, EvidenceService evidence) {
+                          NamedParameterJdbcTemplate named, RegistrationService registration, AuditLog auditLog, WorkflowService workflow, EvidenceService evidence, TaskService tasks) {
+        this.tasks = tasks;
         this.jdbc = jdbc;
         this.chat = chatBuilder.build();
         this.currentUser = currentUser;
@@ -120,6 +123,7 @@ public class AcmsController {
         Map<String, Object> result = new LinkedHashMap<>(findCaseById(caseId));
         result.putAll(registration.view(currentUser.requireId(), caseId));
         result.put("workflow", workflow.view(currentUser.requireId(), caseId));
+        result.put("work", tasks.view(currentUser.requireId(), caseId));
         result.put("evidence", evidence.view(currentUser.requireId(), caseId));
         auditLog.record(currentUser.requireId(), "view", "case", caseId, caseId, null, null, "Opened in ACMS");
         return result;
