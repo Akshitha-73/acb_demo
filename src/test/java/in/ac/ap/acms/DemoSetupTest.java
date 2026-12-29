@@ -280,11 +280,18 @@ class DemoSetupTest extends RegistrationForms {
         assertThat(as(OFFICER).upload("/api/cases/" + id + "/evidence", Map.of("type", type, "description", "Fictional file", "collectedOn", TODAY.toString(), "collectedPlace", "Sample office", "collectedBy", userId(OFFICER).toString(), "location", "Safe 1"), "photo.png", HttpRequest.BodyPublishers.ofByteArray(REPORT)).statusCode()).isEqualTo(200);
         assertThat(post(OFFICER, "/cases/" + id + "/evidence/finished", "note", "Collected").statusCode()).isEqualTo(204);
         for (Object task : (List<?>) json(as(OFFICER).get("/api/cases/" + id), "$.work.tasks[*].id")) assertThat(as(OFFICER).send("PATCH", "/api/tasks/" + task, "{\"status\":\"completed\"}").statusCode()).isEqualTo(204);
+        List<String> drafts = new ArrayList<>();
+        for (String title : List.of("Practice report", "Second practice report")) drafts.add(JsonPath.read(post(OFFICER, "/cases/" + id + "/drafts", "type", "enquiry_report", "title", title).body(), "$.id"));
+        assertThat(as(OFFICER).send("PUT", "/api/drafts/" + drafts.getFirst(), "{\"revision\":1,\"content\":[{\"id\":\"p1\",\"type\":\"paragraph\",\"runs\":[{\"t\":\"Finished.\"}]}]}").statusCode()).isEqualTo(200);
+        assertThat(post(OFFICER, "/drafts/" + drafts.getFirst() + "/send", "revision", 2).statusCode()).isEqualTo(204);
+        assertThat(post(DSP, "/drafts/" + drafts.getFirst() + "/decision", "revision", 2, "decision", "approve").statusCode()).isEqualTo(204);
         assertThat(askForClosure().statusCode()).isEqualTo(204);
         int evidence = count("select count(*) from docs.evidence_items");
         assertThat(demo("restart", "DEMO-013")).as(output).isZero();
         assertThat(state()).isEqualTo(start);
         assertThat(count("select count(*) from docs.evidence_items")).as("nothing is deleted").isEqualTo(evidence);
+        for (String draft : drafts) assertThat(as(OFFICER).get("/api/drafts/" + draft).statusCode()).as("practice documents are put away").isEqualTo(404);
+        assertThat(count("select count(*) from docs.drafts where case_id=?::uuid and set_aside_at is not null", id)).isEqualTo(2);
         for (String other : List.of("DEMO-014", "ACB/2026/00101", "", "demo-013")) {
             long before = audits();
             assertThat(demo("restart", other)).as(other).isEqualTo(1);
@@ -298,7 +305,7 @@ class DemoSetupTest extends RegistrationForms {
         HttpResponse<String> page = as(OFFICER).get("/api/cases/" + caseId("DEMO-013"));
         assertThat(page.statusCode()).isEqualTo(200);
         StringBuilder result = new StringBuilder();
-        for (String part : List.of("$.stage", "$.status", "$.workflow.stage", "$.workflow.steps", "$.workflow.officer.name", "$.workflow.officer.dueOn", "$.workflow.next", "$.closure", "$.work.tasks", "$.work.notes", "$.evidence.items", "$.deadlines.escalations[*].dueOn")) result.append(part).append('=').append((Object) JsonPath.read(page.body(), part)).append('\n');
+        for (String part : List.of("$.stage", "$.status", "$.workflow.stage", "$.workflow.steps", "$.workflow.officer.name", "$.workflow.officer.dueOn", "$.workflow.next", "$.closure", "$.work.tasks", "$.work.notes", "$.evidence.items", "$.documents", "$.deadlines.escalations[*].dueOn")) result.append(part).append('=').append((Object) JsonPath.read(page.body(), part)).append('\n');
         return result.toString();
     }
 

@@ -155,7 +155,8 @@ public class DemoCases {
         jdbc.update("update workflow.closure_requests set reopened_by = ?, reopened_at = now(), reopen_reason = ? where case_id = ? and status = 'approved' and reopened_at is null", system, reason, caseId);
         setAsideEvidence(caseId, system, reason);
         jdbc.update("update docs.documents set status = 'withdrawn' where document_id in (select report_document_id from workflow.closure_requests where case_id = ? and set_aside_at is null)", caseId);
-        for (String table : List.of("workflow.closure_requests", "workflow.progress_notes")) jdbc.update("update " + table + " set set_aside_at = now() where case_id = ? and set_aside_at is null", caseId);
+        jdbc.update("update docs.documents set status = 'withdrawn' where document_id in (select document_id from docs.drafts where case_id = ? and document_id is not null)", caseId);
+        for (String table : List.of("workflow.closure_requests", "workflow.progress_notes", "docs.drafts")) jdbc.update("update " + table + " set set_aside_at = now() where case_id = ? and set_aside_at is null", caseId);
         jdbc.update("update workflow.tasks set set_aside_at = now() where case_id = ? and created_by is distinct from ? and set_aside_at is null", caseId, system);
         jdbc.update("update workflow.tasks set status = 'open', completed_at = null, assigned_user_id = ?, priority = 'normal' where case_id = ? and created_by = ?", arjun, caseId, system);
 

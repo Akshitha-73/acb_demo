@@ -10,6 +10,8 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -114,11 +116,71 @@ public class CaseFiles {
                 """, new MapSqlParameterSource("document", document).addValue("key", file.stored.key()).addValue("name", file.name).addValue("mime", file.kind.mime).addValue("size", file.stored.size())
                 .addValue("sha", file.stored.sha256()).addValue("user", userId).addValue("text", file.content.status()), UUID.class);
         jdbc.update("update docs.documents set current_version_id = :version where document_id = :document", Map.of("version", version, "document", document));
+        addText(version, file.content);
+        return document;
+    }
+
+    private void addText(UUID version, TextReader.Text content) {
         int chunk = 0;
-        for (TextReader.Page page : file.content.pages())
+        for (TextReader.Page page : content.pages())
             jdbc.update("insert into docs.text_chunks(document_version_id, chunk_no, page_from, page_to, text_content) values (:version, :no, :page, :page, :text)",
                     new MapSqlParameterSource("version", version).addValue("no", ++chunk).addValue("page", page.number(), Types.INTEGER).addValue("text", page.text()));
-        return document;
+    }
+
+    public record Approved(UUID documentId, String pdfSha256, String wordSha256) {
+    }
+
+    /**
+     * A document that was written and approved in the app. The Word file is version 1. The PDF is version 2, the one that is shown and searched.
+     * The caller has the transaction. If it fails, the files are removed again.
+     */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public Approved recordApproved(UUID userId, UUID caseId, String type, String title, String name, byte[] word, byte[] pdf, String plainText) {
+        EvidenceFiles.Stored wordFile = saveUntilRollback(word), pdfFile = saveUntilRollback(pdf);
+        TextReader.Text read = text.read(pdfFile.path(), FileType.PDF);
+        // The letters of a PDF can come back in another order in Telugu, so then the text of the draft is searched instead.
+        boolean telugu = plainText.codePoints().anyMatch(c -> c >= 0x0C00 && c <= 0x0C7F);
+        TextReader.Text searched = telugu || read.pages().isEmpty() ? new TextReader.Text("complete", java.util.List.of(new TextReader.Page(1, plainText))) : read;
+        UUID document = record(userId, caseId, type, title, new Upload(name + ".docx", wordFile, FileType.DOCX, new TextReader.Text("none", java.util.List.of())));
+        UUID version = jdbc.queryForObject("""
+                insert into docs.document_versions(document_id, version_no, storage_key, original_filename, mime_type, size_bytes, sha256, uploaded_by, ocr_status)
+                values (:document, 2, :key, :name, :mime, :size, :sha, :user, :text) returning document_version_id
+                """, Map.of("document", document, "key", pdfFile.key(), "name", name + ".pdf", "mime", FileType.PDF.mime, "size", pdfFile.size(), "sha", pdfFile.sha256(), "user", userId, "text", searched.status()), UUID.class);
+        jdbc.update("update docs.documents set current_version_id = :version where document_id = :document", Map.of("version", version, "document", document));
+        addText(version, searched);
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                indexer.request();
+            }
+        });
+        return new Approved(document, pdfFile.sha256(), wordFile.sha256());
+    }
+
+    private EvidenceFiles.Stored saveUntilRollback(byte[] content) {
+        try {
+            EvidenceFiles.Stored stored = files.save(new java.io.ByteArrayInputStream(content));
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCompletion(int status) {
+                    if (status != STATUS_COMMITTED) files.discard(stored);
+                }
+            });
+            return stored;
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    /** The caller has checked the access. */
+    public byte[] approvedFile(UUID userId, UUID documentId, String mime) {
+        Map<String, Object> found = jdbc.queryForMap("select document_version_id, storage_key, original_filename from docs.document_versions where document_id = :id and mime_type = :mime", Map.of("id", documentId, "mime", mime));
+        Download file = recorded(userId, documentId, (UUID) found.get("document_version_id"), (String) found.get("storage_key"), (String) found.get("original_filename"), mime, "download", "Approved document");
+        try {
+            return Files.readAllBytes(file.path());
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
     }
 
     /** A receipt or report. Checks access and records the download before any of the file is sent. */
@@ -128,7 +190,7 @@ public class CaseFiles {
         Map<String, Object> found = jdbc.queryForList("""
                 select v.document_version_id, v.storage_key, v.original_filename, v.mime_type from docs.documents d join docs.document_versions v on v.document_version_id = d.current_version_id
                 where d.document_id = :id and d.case_id = :case and d.document_type in (:types) and v.storage_key like 'evidence/%'
-                """, Map.of("id", documentId, "case", caseId, "types", java.util.List.of(FINAL_REPORT, RECEIPT, OUTSIDE_REPORT))).stream().findFirst()
+                """, Map.of("id", documentId, "case", caseId, "types", java.util.List.of(FINAL_REPORT, RECEIPT, OUTSIDE_REPORT, "press_note", "witness_notice", "enquiry_report", "government_letter", "chargesheet_draft", "other_document"))).stream().findFirst()
                 .orElseThrow(() -> new Problem(HttpStatus.NOT_FOUND, "document_not_found", "Document not found"));
         return recorded(userId, documentId, (UUID) found.get("document_version_id"), (String) found.get("storage_key"), (String) found.get("original_filename"), (String) found.get("mime_type"), "download", "Case file");
     }

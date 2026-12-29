@@ -274,7 +274,7 @@ class RegistrationTest extends RegistrationForms {
         for (String path : List.of("meta", "dashboard", "cases", "cases/" + id, "workflow", "reports", "agents", "admin/users", "audit", "training", "documents",
                 "registration/options", "registration/drafts", "registration/complaints", "legal-sections", "ai/search/filters", "admin/search-index"))
             assertThat(visitor.get("/api/" + path).statusCode()).as(path).isEqualTo(401);
-        for (String path : List.of("registration/drafts", "registration/check", "ai/analytics", "ai/draft", "reports/run", "cases/" + id + "/stage", "migration/validate", "agents", "legal-sections"))
+        for (String path : List.of("registration/drafts", "registration/check", "ai/analytics", "cases/" + id + "/drafts", "reports/run", "cases/" + id + "/stage", "migration/validate", "agents", "legal-sections"))
             assertThat(visitor.post("/api/" + path, "{}").statusCode()).as(path).isEqualTo(401);
         assertThat(visitor.send("PATCH", "/api/cases/" + id, "{}").statusCode()).isEqualTo(401);
         assertThat(visitor.send("PUT", "/api/cases/" + id + "/registration", "{}").statusCode()).isEqualTo(401);
@@ -438,7 +438,7 @@ class RegistrationTest extends RegistrationForms {
             assertThat(browser.get("/api/documents/" + documentId).statusCode()).as(login).isEqualTo(blockedStatus(login));
             assertThat(browser.send("PATCH", "/api/cases/" + id, "{\"priority\":\"high\"}").statusCode()).as(login).isEqualTo(blockedStatus(login));
             assertThat(browser.post("/api/cases/" + id + "/stage", "{\"stage\":\"Investigation\"}").statusCode()).as(login).isEqualTo(blockedStatus(login));
-            assertThat(browser.post("/api/ai/draft", "{\"caseId\":\"" + caseNo + "\"}").statusCode()).as(login).isEqualTo(blockedStatus(login));
+            assertThat(browser.post("/api/cases/" + id + "/drafts", "{}").statusCode()).as(login).isEqualTo(blockedStatus(login));
             if (withCases.contains(login)) assertThat((List<?>) json(browser.post("/api/ai/search", "{\"question\":\"Secretword " + caseNo + "\"}"), "$.results")).as(login).isEmpty();
         }
         for (String login : List.of("demo.io1", "demo.range.a", "demo.dg", "acb.kiran.002")) {

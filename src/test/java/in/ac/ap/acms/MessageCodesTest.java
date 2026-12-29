@@ -48,7 +48,7 @@ class MessageCodesTest {
     @Test
     void everyLabelTheScreensUseExists() throws IOException {
         Set<String> labels = found(Files.readString(STATIC.resolve("labels.js")), "'([^'\\n]+)': '");
-        for (String file : List.of("app", "registration", "workflow", "work", "closure", "bell", "evidence", "complaint", "admin", "session", "profile", "chat"))
+        for (String file : List.of("app", "registration", "workflow", "work", "closure", "bell", "evidence", "complaint", "admin", "session", "profile", "chat", "drafting"))
             assertThat(found(Files.readString(STATIC.resolve(file + ".js")), "\\bt\\('([^']+)'[,)]")).as(file).allSatisfy(key -> assertThat(labels).contains(key));
     }
 
@@ -56,7 +56,7 @@ class MessageCodesTest {
     @Test
     void noControlHidesTheFunctionThatSavesItsForm() throws IOException {
         int forms = 0;
-        for (String file : List.of("registration", "workflow", "complaint", "chat")) {
+        for (String file : List.of("registration", "workflow", "complaint", "chat", "drafting")) {
             Matcher form = Pattern.compile("<form.*?</form>", Pattern.DOTALL).matcher(Files.readString(STATIC.resolve(file + ".js")));
             while (form.find()) {
                 forms++;

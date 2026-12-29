@@ -47,3 +47,14 @@ the same documents: `docs/ai-search-unseen-questions.md`.
   `ai.workflow_rules`. Bring the cards back when rules run and an administrator can change them. Reminders and escalation do run, but from
   code: see "Reminders and escalation" in `docs/decisions.md`.
 - **AI agents & workflows** still shows a sample table, "AI-assisted workflow configuration", with two rules marked "Active". Nothing runs from it either.
+
+## Documents written in the app (4.1.9, item 1)
+
+Not built. Each needs a decision of the ACB first.
+
+- **Telugu drafts:** the user can type Telugu, but the AI writes English and the fixed texts are English. See "Telugu grammar" above.
+- **Digital signatures:** an approved document has a number and a fingerprint, no signature.
+- **Voice typing**
+- **Sending by email**
+- **Templates:** Part 2 of this work.
+- **Official formats** for each document type.

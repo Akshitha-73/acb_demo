@@ -19,7 +19,7 @@ class AccessTest extends ApiTest {
         Browser visitor = new Browser();
         assertThat(visitor.get("/api/documents").statusCode()).isEqualTo(401);
         assertThat(visitor.get("/api/documents/" + documentId("DEMO-014")).statusCode()).isEqualTo(401);
-        assertThat(visitor.post("/api/ai/draft", "{\"caseId\":\"DEMO-014\"}").statusCode()).isEqualTo(401);
+        assertThat(visitor.post("/api/cases/" + caseId("DEMO-014") + "/drafts", "{}").statusCode()).isEqualTo(401);
     }
 
     @Test
@@ -78,8 +78,8 @@ class AccessTest extends ApiTest {
 
     @Test
     void draftingForABlockedCaseFails() throws Exception {
-        assertThat(signedInAs("demo.io3").post("/api/ai/draft", "{\"caseId\":\"DEMO-014\"}").statusCode()).isEqualTo(404);
-        assertThat(signedInAs("acb.harika.020").post("/api/ai/draft", "{\"caseId\":\"DEMO-014\"}").statusCode()).isEqualTo(403);
+        assertThat(signedInAs("demo.io3").post("/api/cases/" + caseId("DEMO-014") + "/drafts", "{}").statusCode()).isEqualTo(404);
+        assertThat(signedInAs("acb.harika.020").post("/api/cases/" + caseId("DEMO-014") + "/drafts", "{}").statusCode()).isEqualTo(403);
     }
 
     @Test

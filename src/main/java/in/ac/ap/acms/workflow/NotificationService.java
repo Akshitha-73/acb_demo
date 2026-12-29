@@ -16,10 +16,10 @@ import java.util.*;
 @Service
 public class NotificationService {
     /** The codes with wording under 'notice.' in labels.js. */
-    enum Code { ASSIGNED, TASK_NEW, DUE_SOON, OVERDUE, ESCALATED, DATE_CHANGED, INSTRUCTIONS, CLOSURE_REQUESTED, CLOSURE_APPROVED, CLOSURE_RETURNED, CASE_REOPENED, REGISTER_CASE }
+    public enum Code { ASSIGNED, TASK_NEW, DUE_SOON, OVERDUE, ESCALATED, DATE_CHANGED, INSTRUCTIONS, CLOSURE_REQUESTED, CLOSURE_APPROVED, CLOSURE_RETURNED, CASE_REOPENED, REGISTER_CASE, DOCUMENT_SENT, DOCUMENT_RETURNED, DOCUMENT_APPROVED }
 
     /** What a user may switch off in General settings. Everything else asks somebody to act, so it always arrives. */
-    public static final Map<String, Set<Code>> CHOICES = Map.of("reminders", Set.of(Code.DUE_SOON), "updates", Set.of(Code.DATE_CHANGED, Code.CLOSURE_APPROVED, Code.CASE_REOPENED));
+    public static final Map<String, Set<Code>> CHOICES = Map.of("reminders", Set.of(Code.DUE_SOON), "updates", Set.of(Code.DATE_CHANGED, Code.CLOSURE_APPROVED, Code.CASE_REOPENED, Code.DOCUMENT_APPROVED));
 
     private static final String READABLE = CaseAccess.WITH_VISIBLE_CASES + ", mine as (select n.* from iam.notifications n join visible_cases using (case_id) where n.user_id = :userId and n.source_key is not null) ";
 
@@ -32,7 +32,7 @@ public class NotificationService {
     }
 
     /** News that happens once, such as a new task. Nobody is told about their own action. */
-    void tell(UUID actor, UUID to, UUID caseId, UUID taskId, Code code) {
+    public void tell(UUID actor, UUID to, UUID caseId, UUID taskId, Code code) {
         if (!to.equals(actor)) once(to, caseId, taskId, code, null, null, code + ":" + UUID.randomUUID());
     }
 

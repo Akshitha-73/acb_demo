@@ -125,3 +125,58 @@ progress, except dates that a supervisor has set.
 - Dates of the ten listed cases, in days from the demo day: DEMO-013 −10, DEMO-011 −5, ACB/2026/00103 −2, ACB/2026/00102 +1, DEMO-014 +2,
   ACB/2026/00108 +3, ACB/2026/00105 +10, ACB/2026/00107 +17, ACB/2026/00104 +30, ACB/2026/00106 +45. The other time limits of these cases end
   90 days after the demo day.
+
+## Documents written in the app
+
+These are demo assumptions. The formats are not the official formats of the ACB.
+
+### Who
+
+- Whoever can change a case can write a document for it. The DG can too.
+- A draft is seen by its author, by the reviewer once it was sent, and by the new officer after a reassignment. An approved document is seen by
+  everyone who can open the case.
+- An Inspector's document goes to a DSP who can open the case, or to the DG if there is none. Everybody else's goes to the DG. The DG's goes to an
+  ADG. Without an active ADG the DG can write and download a document, but it stays "DRAFT - NOT APPROVED".
+- Nobody approves a document they wrote or changed.
+
+### Which documents
+
+| Document             | Offered when                                                                                  |
+| -------------------- | --------------------------------------------------------------------------------------------- |
+| Press note           | The case type has a Press Note stage and the case is registered. Never for a Discreet Enquiry |
+| Witness notice       | From Case Registration to Investigation. Never for a Discreet Enquiry                         |
+| Enquiry report       | During Investigation                                                                          |
+| Letter to Government | From Government Action onwards                                                                |
+| Chargesheet draft    | In Investigation or Chargesheet Filing, if the case type has a chargesheet                    |
+| Other                | Any open case                                                                                 |
+
+### Writing
+
+- The app fills in names, dates, amounts, case numbers, legal sections and evidence lists. The AI writes only the paragraphs, from the case
+  record and the documents the user chose. A sentence without a source is left out, and the screen says how many were.
+- Every part of an AI sentence must match one line of a source: its date, its people, "no" and "not", and who did it. When in doubt the
+  sentence is left out, so a part can stay "[To be completed]" although the papers say something about it.
+- A date in a sentence must be right for every part of the sentence. What one section already says is not repeated in the next.
+- Each blank "[To be completed: ...]" also has a box beside the text. The officer types there, or clicks a suggestion with its source. A suggestion
+  is always copied from the case record or a chosen paper, never made up, but it can be the wrong line. For the date of an appearance, papers to
+  bring, legal provision, opinion, recommendation and request there is no suggestion, because an officer must decide them.
+- When Ollama refuses a request, the app tries up to four times within about ten seconds. On Windows this happens when other programs use up the
+  network ports ("Only one usage of each socket address").
+- The AI does not use Telugu papers for a paragraph, because their sentences cannot be compared line by line with English ones.
+- If a document says something else than the case, the case wins and the final check lists the difference.
+- An AI sentence that the user changes becomes the user's own text. The user confirms having compared the AI sentences before sending.
+- Differences are a warning. Two things stop a document: "[To be completed]" stops approval, and private details stop a press note at sending and
+  at approval. Nobody can override that.
+
+### Press notes
+
+- The accused may be named. Complainants, witnesses, their contact details, places where evidence is kept, phone numbers and anything about a
+  Discreet Enquiry may not. For a Discreet Enquiry the warning does not say which one it found.
+- The check knows only the names in the case record. A name that is only inside a case document can be missed, so the reviewer must read the note.
+
+### After approval
+
+- The database refuses any change to an approved document. The Word and PDF files are stored once, with their SHA-256 fingerprints.
+- Numbers look like ACB/DOC/2026/00001 and are counted separately for each year.
+- An approved enquiry report, chargesheet draft or other document can be the final report for closure.
+- "Put DEMO-013 back" also puts the practice documents away. Nothing is deleted.

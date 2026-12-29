@@ -31,8 +31,9 @@ function askClosure() {
   if (x.openTasks.length || x.evidence.length) return toast(t('message.closure_not_ready'));
   askForm({title: t('closure.request'), save: t('closure.send'), done: t('closure.sent'), note: `<p class="field-hint">${t('closure.request.note')}</p>${x.outside.length ? `<p class="reg-note plain">${t('closure.outside.note')}</p><div class="reg-note outside-warning" id="outsideWarning" role="alert" hidden><b>${t('closure.outside.warning')}</b><br>${x.outside.map(esc).join('<br>')}</div>` : ''}`,
     fields: [{name: 'outcome', label: 'closure.outcome', type: 'select', options: x.outcomes.map(o => [o, t('closure.outcome.' + o)])}, {name: 'summary', label: 'field.summary', type: 'textarea', max: 4000},
-      ...(x.outside.length ? [{name: 'outsideReason', label: 'closure.outside.reason', type: 'textarea', hint: 'closure.outside.reason.hint'}] : []), {name: 'file', label: 'closure.report', type: 'file', accept: '.pdf,.docx,.doc'}],
-    send: values => sendFile(`/cases/${id}/closure`, values)});
+      ...(x.outside.length ? [{name: 'outsideReason', label: 'closure.outside.reason', type: 'textarea', hint: 'closure.outside.reason.hint'}] : []), ...(x.approvedReports.length ? [{name: 'approvedReport', label: 'closure.report.approved', type: 'select', options: x.approvedReports.map(r => [r.id, `${r.no} · ${r.title}`]), optional: true, hint: 'closure.report.approved.hint'}] : []),
+      {name: 'file', label: 'closure.report', type: 'file', accept: '.pdf,.docx,.doc', optional: x.approvedReports.length > 0}],
+    send: values => sendFile(`/cases/${id}/closure`, values.approvedReport ? {...values, file: undefined} : values)});
   if (x.outside.length) {
     $('#f-outcome').addEventListener('change', showOutsideReason);
     showOutsideReason();

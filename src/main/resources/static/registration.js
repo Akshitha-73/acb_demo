@@ -79,12 +79,13 @@ function showRegistration() {
 /** True if it is fine to leave the form. Asks first when there are unsaved changes. */
 function leaveForm() {
   if ((reg?.dirty || complaint?.dirty) && !confirm(t('leave'))) return false;
+  if (!leavePaper()) return false;
   reg = null;
   complaint = null;
   return true;
 }
 
-window.addEventListener('beforeunload', e => { if (reg?.dirty || complaint?.dirty) e.preventDefault(); });
+window.addEventListener('beforeunload', e => { if (reg?.dirty || complaint?.dirty || paper?.dirty) e.preventDefault(); });
 
 /* ---------- Drawing ---------- */
 
@@ -159,7 +160,7 @@ function commonStep() {
     <fieldset><legend>${t('section.legal')}${type.sectionsRequired ? ' <b aria-hidden="true">*</b>' : ` <small>(${t('hint.optional')})</small>`}</legend><p class="reg-note">${t('hint.legal')}</p>
       <div class="checks">${reg.options.legal_section.map(s => `<label><input type="checkbox" name="legal" value="${esc(s.code)}" ${reg.data.legalSections.includes(s.code) ? 'checked' : ''}><span>${esc(s.label)}</span></label>`).join('')}</div>${wrong('legalSections')}</fieldset>
     <fieldset><legend>${t('section.officer')}</legend><div class="reg-grid">
-      ${reg.edit && !reg.edit.canChangeOfficer ? `<div class="field"><label>${t('field.officerId')}</label><p class="fixed-value">${esc(nameIn(o.officers, d.officerId))}</p><p class="field-hint">${t('error.use_assignment')}</p></div>` : field('officerId', select('officerId', true, officers()), {required: true, hint: 'assign.suggestHint'})}
+      ${reg.edit && !reg.edit.canChangeOfficer ? `<div class="field"><label>${t('field.officerId')}</label><p class="fixed-value">${esc(nameIn(reg.options.officers, reg.data.officerId))}</p><p class="field-hint">${t('error.use_assignment')}</p></div>` : field('officerId', select('officerId', true, officers()), {required: true, hint: 'assign.suggestHint'})}
       ${field('priority', select('priority', false, ['low', 'normal', 'high', 'urgent'].map(code => ({code, label: t('priority.' + code)}))), {required: true})}</div></fieldset>`;
 }
 
@@ -473,7 +474,7 @@ async function showCase(id) {
     [t('field.accused'), r.accused.map(a => [a.name, a.designation, a.department].filter(Boolean).join(' · ')).join('\n'), true], [t('field.legalSections'), r.legalSections.map(s => s.label).join('\n'), true]];
   const details = c.fields.map(f => [t('field.' + f.name), f.kind === 'OFFICER' ? r.details?.enquiryOfficerName : f.kind === 'CONFIDENTIALITY' ? r.details?.confidentialityName : shown(f.kind, r.details?.[f.name]), f.kind === 'LONG_TEXT']);
   const actions = back + (c.canRegisterLinked ? button(t('action.linked'), `openCreate({id:'${esc(c.caseId)}',no:'${esc(c.caseNo)}'})`) : '') + (c.canEdit ? button(t('action.edit'), `openEdit('${esc(c.caseId)}')`, 'btn primary') : '');
-  $('#content').innerHTML = head(t('case.title') + ' ' + esc(c.caseNo), t('case.sub'), actions) + `<div class="panel">${lines(rows)}</div>` + workflowPart(c) + closurePart(c) + workPart(c) + evidencePart(c)
+  $('#content').innerHTML = head(t('case.title') + ' ' + esc(c.caseNo), t('case.sub'), actions) + `<div class="panel">${lines(rows)}</div>` + workflowPart(c) + closurePart(c) + workPart(c) + evidencePart(c) + documentsPart(c)
     + part(t('field.complaint'), c.complaints.map(x => item(x.complaintNo, x.receiptNo, t('complaint.open'), `openComplaint('${esc(x.id)}','${esc(c.caseId)}')`)).join('') || `<p class="field-hint">${t('record.none')}</p>`)
     + (r.recorded ? part(t('record.details'), lines(extra) + `<p class="field-hint">${t('field.legalSections')}: ${t('hint.legal')}</p>`) + part(t('step.details'), lines(details) + (r.type === 'DA' && r.details ? calculation(r.details) : ''))
       : part(t('record.details'), `<p class="field-hint">${t('record.old')}</p>`))
