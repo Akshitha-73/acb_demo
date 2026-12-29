@@ -26,13 +26,15 @@ public class AssignmentService {
 
     private final NamedParameterJdbcTemplate jdbc;
     private final CaseAccess access;
+    private final NotificationService notifications;
     private final AuditLog audit;
     private final ObjectMapper json;
     private final Clock clock;
 
-    public AssignmentService(NamedParameterJdbcTemplate jdbc, CaseAccess access, AuditLog audit, ObjectMapper json, Clock clock) {
+    public AssignmentService(NamedParameterJdbcTemplate jdbc, CaseAccess access, NotificationService notifications, AuditLog audit, ObjectMapper json, Clock clock) {
         this.jdbc = jdbc;
         this.access = access;
+        this.notifications = notifications;
         this.audit = audit;
         this.json = json;
         this.clock = clock;
@@ -165,6 +167,9 @@ public class AssignmentService {
             before.put("instructions", old.instructions());
         }
         audit.record(userId, event, "case", caseId, caseId, before, after, reason == null ? "Investigating officer" : reason);
+        // A new officer is an answer to every escalation about the old one.
+        if (reassignment) jdbc.update("update workflow.escalations set status = 'resolved', resolved_at = now(), resolved_by = :user, resolution = 'The officer was changed' where case_id = :id and status = 'open' and source_key is not null and deadline <> 'closure'", values);
+        notifications.tell(userId, officerId, caseId, null, NotificationService.Code.ASSIGNED);
     }
 
     private Map<String, Object> handOver(UUID userId, UUID caseId, UUID from, UUID to, String reason, String notes) {

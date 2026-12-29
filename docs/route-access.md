@@ -74,6 +74,10 @@ A complaint linked to a case follows that case. An unlinked one is open to DG, A
 | `PATCH /api/tasks/{id}` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
 | `POST /api/cases/{caseId}/notes` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
 | `POST /api/cases/{caseId}/evidence` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
+| `POST /api/cases/{caseId}/evidence/finished` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
+| `POST /api/cases/{caseId}/deadline` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/cases/{caseId}/escalations` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
+| `POST /api/escalations/{id}/answer` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/evidence/{id}/transfers` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/evidence/{id}/transfers/{transferId}/confirm` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/evidence/{id}/transfers/{transferId}/cancel` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
@@ -94,6 +98,17 @@ A complaint linked to a case follows that case. An unlinked one is open to DG, A
 | `PUT /api/registration/drafts/{id}` | no | no | no | no | own drafts | own drafts | own drafts | own drafts | no | no | no |
 | `DELETE /api/registration/drafts/{id}` | no | no | no | no | own drafts | own drafts | own drafts | own drafts | no | no | no |
 | `POST /api/registration/drafts/{id}/submit` | no | no | no | no | own drafts | own drafts | own drafts | own drafts | no | no | no |
+
+## Bell and due dates
+
+"Run overdue check now" answers 404 unless `OVERDUE_CHECK_BUTTON=true`.
+
+| Route | DG | ADG | IG | DIG | SP | ADDITIONAL_SP | DSP | INSPECTOR | SUB_INSPECTOR | ADMINISTRATOR | Signed out |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `GET /api/notifications` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/notifications/read` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/notifications/{id}/read` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/workflow/overdue-check` | yes | yes | yes | yes | yes | yes | yes | no | no | no | no |
 
 ## AI agents
 
@@ -122,3 +137,5 @@ A complaint linked to a case follows that case. An unlinked one is open to DG, A
 | `GET /api/legal-sections` | no | no | no | no | no | no | no | no | no | yes | no |
 | `POST /api/legal-sections` | no | no | no | no | no | no | no | no | no | yes | no |
 | `PATCH /api/legal-sections/{id}` | no | no | no | no | no | no | no | no | no | yes | no |
+| `GET /api/time-limits` | no | no | no | no | no | no | no | no | no | yes | no |
+| `PUT /api/time-limits/{step}` | no | no | no | no | no | no | no | no | no | yes | no |

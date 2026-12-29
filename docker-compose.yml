@@ -48,6 +48,8 @@ services:
       DB_PASSWORD: ${DB_APP_PASSWORD:?DB_APP_PASSWORD is missing. See .env.example}
       # Lets anyone sign in without a password. For development only: put DEMO_LOGIN=true in .env
       DEMO_LOGIN: ${DEMO_LOGIN:-false}
+      # Shows the button "Run overdue check now" to DSP and above. The check itself runs every hour anyway.
+      OVERDUE_CHECK_BUTTON: ${OVERDUE_CHECK_BUTTON:-false}
       # Ollama runs on the host, not in a container
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
     extra_hosts:

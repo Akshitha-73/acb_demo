@@ -24,13 +24,17 @@ public class TaskService {
     private final NamedParameterJdbcTemplate jdbc;
     private final CaseAccess access;
     private final AssignmentService assignment;
+    private final NotificationService notifications;
+    private final DeadlineService deadlines;
     private final AuditLog audit;
     private final Clock clock;
 
-    TaskService(NamedParameterJdbcTemplate jdbc, CaseAccess access, AssignmentService assignment, AuditLog audit, Clock clock) {
+    TaskService(NamedParameterJdbcTemplate jdbc, CaseAccess access, AssignmentService assignment, NotificationService notifications, DeadlineService deadlines, AuditLog audit, Clock clock) {
         this.jdbc = jdbc;
         this.access = access;
         this.assignment = assignment;
+        this.notifications = notifications;
+        this.deadlines = deadlines;
         this.audit = audit;
         this.clock = clock;
     }
@@ -78,7 +82,7 @@ public class TaskService {
     // ---------- Tasks ----------
 
     @Transactional
-    public UUID create(UUID userId, UUID caseId, Map<String, Object> data) {
+    public void create(UUID userId, UUID caseId, Map<String, Object> data) {
         requireWorkable(userId, caseId);
         FieldReader form = new FieldReader(clock);
         String title = form.text("title", data.get("title"), true, 200), description = form.text("description", data.get("description"), false, 2000);
@@ -93,7 +97,7 @@ public class TaskService {
                 """, new MapSqlParameterSource("case", caseId).addValue("title", title).addValue("description", description, Types.VARCHAR).addValue("priority", priority).addValue("owner", owner)
                 .addValue("user", userId).addValue("due", startOf(dueOn), Types.TIMESTAMP_WITH_TIMEZONE), UUID.class);
         audit.record(userId, "create_task", "task", id, caseId, null, values(title, "open", priority, name, dueOn.toString()), "Task created");
-        return id;
+        notifications.tell(userId, owner, caseId, id, NotificationService.Code.TASK_NEW);
     }
 
     /**
@@ -101,7 +105,7 @@ public class TaskService {
      * data: status, or ownerId, dueOn, priority and reason.
      */
     @Transactional
-    public UUID change(UUID userId, UUID taskId, Map<String, Object> data) {
+    public void change(UUID userId, UUID taskId, Map<String, Object> data) {
         List<Map<String, Object>> found = jdbc.queryForList("""
                 select t.case_id, t.title, t.status, t.priority, t.assigned_user_id, o.display_name owner, (t.due_at at time zone 'Asia/Kolkata')::date::text due
                 from workflow.tasks t left join iam.users o on o.user_id = t.assigned_user_id where t.task_id = :id for update of t
@@ -118,7 +122,8 @@ public class TaskService {
             if (!form.errors.isEmpty()) throw InvalidForm.wrong(form.errors);
             jdbc.update("update workflow.tasks set status = :status, completed_at = case when :status = 'completed' then now() end where task_id = :id", Map.of("status", status, "id", taskId));
             audit.record(userId, "update_task", "task", taskId, caseId, before, values((String) task.get("title"), status, (String) task.get("priority"), (String) task.get("owner"), (String) task.get("due")), "Task status changed");
-            return caseId;
+            deadlines.settle(caseId);
+            return;
         }
         if (!access.isSeniorOfficer(userId) || userId.equals(owner))
             throw new Problem(HttpStatus.FORBIDDEN, "senior_changes_task", "Only a DSP, Additional SP or SP who does not own the task can change its owner, due date or priority");
@@ -130,7 +135,8 @@ public class TaskService {
         jdbc.update("update workflow.tasks set assigned_user_id = :owner, due_at = :due, priority = :priority, created_in_app = true where task_id = :id",
                 new MapSqlParameterSource("owner", newOwner).addValue("due", startOf(dueOn), Types.TIMESTAMP_WITH_TIMEZONE).addValue("priority", priority).addValue("id", taskId));
         audit.record(userId, "update_task", "task", taskId, caseId, before, values((String) task.get("title"), (String) task.get("status"), priority, name, dueOn.toString()), reason);
-        return caseId;
+        deadlines.settle(caseId);
+        notifications.tell(userId, newOwner, caseId, taskId, newOwner.equals(owner) ? NotificationService.Code.DATE_CHANGED : NotificationService.Code.TASK_NEW);
     }
 
     // ---------- Progress notes ----------

@@ -115,8 +115,17 @@ class StageTest extends RegistrationForms {
         putAt(id, "COURT_FILING");
         assertThat(forward("demo.io1", id).statusCode()).isEqualTo(200);
         assertThat(jdbc.queryForMap(values, id)).isEqualTo(Map.of("status", "disposed", "closed", true));
-        assertThat(back("demo.range.a", id).statusCode()).isEqualTo(200);
-        assertThat(jdbc.queryForMap(values, id)).isEqualTo(Map.of("status", "court_filing", "closed", false));
+        for (String login : List.of("demo.io1", "demo.range.a")) assertThat(back(login, id).body()).as("a closed case is read-only").contains("case_closed");
+        assertThat(jdbc.queryForMap(values, id)).isEqualTo(Map.of("status", "disposed", "closed", true));
+    }
+
+    @Test
+    void aSeniorOfficerCannotMoveACaseBackIntoInvestigation() throws Exception {
+        String id = register("TRAP");
+        putAt(id, "CHARGESHEET_FILING");
+        assertThat(back("demo.range.a", id).body()).contains("needs_reopening");
+        assertThat((Object) json(signedInAs("demo.range.a").get("/api/cases/" + id), "$.workflow.moves.back")).isNull();
+        assertThat(stage(id)).isEqualTo("CHARGESHEET_FILING");
     }
 
     @Test
