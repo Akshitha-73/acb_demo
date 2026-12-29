@@ -238,6 +238,17 @@ Not built yet:
 
 Known faults of the AI summaries are in `docs/backlog.md`.
 
+## Documents written in the app
+
+"Create document" on the case page starts a press note, witness notice, enquiry report, letter to Government, chargesheet draft or other document.
+
+- **Case details** come from the database. The AI writes only the paragraphs, one section at a time, and each AI sentence shows its source.
+- **Missing details** appear as `[To be completed: ...]`. Without Ollama everything works except the AI paragraphs.
+- **Review:** Draft, Sent for review, Returned, Approved. After approval the document is locked and gets a number and SHA-256 fingerprints.
+- **PDF files** are made by LibreOffice inside the app image, which makes the image about 460 MB larger. `PDF_PROGRAM` names another program.
+
+The rules are in `docs/decisions.md`.
+
 ## Still missing in general
 
 Most important first:
