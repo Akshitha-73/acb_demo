@@ -15,10 +15,10 @@ async function adminOverview() {
 
 async function admin() {
   const manage = can('user:read');
-  const [users, entries, sections] = await Promise.all([manage ? api('/admin/users') : [], api('/audit' + (auditKind ? '?kind=' + auditKind : '')), legalSectionsPanel()]);
+  const [users, entries, sections, limits] = await Promise.all([manage ? api('/admin/users') : [], api('/audit' + (auditKind ? '?kind=' + auditKind : '')), legalSectionsPanel(), can('configuration:read') ? api('/time-limits') : []]);
   cache.users = users;
   cache.audit = entries;
-  $('#content').innerHTML = head(t('admin.title'), t('admin.sub')) + (manage ? usersPanel() + indexPanel() : '') + sections + auditPanel(entries);
+  $('#content').innerHTML = head(t('admin.title'), t('admin.sub')) + (manage ? usersPanel() + indexPanel() : '') + sections + (limits.length ? limitsPanel(limits) : '') + auditPanel(entries);
   if (manage) {
     showUsers();
     watchIndexing();
@@ -94,6 +94,27 @@ async function saveSupervisor(id) {
     toast(t('supervisor.saved'));
     render();
   } catch (e) { toast(e.message); }
+}
+
+/* ---------- Time limits ---------- */
+
+function limitsPanel(limits) {
+  return `<div class="panel users-panel"><div class="panel-head"><div><h2>${t('limits.title')}</h2><p>${t('limits.sub')}</p></div></div>${limits.map(x => `<form class="limit-row" onsubmit="event.preventDefault();saveLimit(this,'${esc(x.code)}')"><b>${t('step.' + x.code + '.name')}</b>
+    <label>${t('limits.days')} <input class="input" name="days" inputmode="numeric" maxlength="4" value="${esc(x.days)}"></label><label>${t('limits.remind')} <input class="input" name="remindDays" inputmode="numeric" maxlength="4" value="${esc(x.remindDays)}"></label>
+    <button class="btn">${t('limits.save')}</button><p class="field-error" role="alert" hidden></p></form>`).join('')}</div>`;
+}
+
+async function saveLimit(form, code) {
+  const problem = form.querySelector('.field-error');
+  problem.hidden = true;
+  try {
+    await api('/time-limits/' + code, {method: 'PUT', body: JSON.stringify({days: form.elements.days.value, remindDays: form.elements.remindDays.value})});
+    toast(t('limits.saved'));
+    render();
+  } catch (e) {
+    problem.textContent = Object.values(e.errors || {}).map(x => t('error.' + x))[0] || e.message;
+    problem.hidden = false;
+  }
 }
 
 /* ---------- Search index and audit log ---------- */

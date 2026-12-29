@@ -30,6 +30,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         "spring.datasource.username=acms_app",
         "spring.datasource.password=${TEST_DB_APP_PASSWORD}",
         "acms.evidence.dir=target/evidence-test",
+        "acms.overdue-check.hourly=false",
         "acms.demo-login.enabled=true"})
 @Import({FakeAiClient.class, TestClock.class})
 abstract class ApiTest {

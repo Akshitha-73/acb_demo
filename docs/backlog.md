@@ -1,0 +1,42 @@
+# Backlog
+
+Known faults and missing parts, by RFP module. Everything here was found on fictional documents.
+
+## Module 5: AI document search and summaries
+
+The local model is small (`qwen3:1.7b`). The app checks its sentences against the document and hides those it cannot support, but the
+faults below still get through. Every summary therefore carries the line "AI summary. It may miss details, so check the document."
+
+### Wrong facts
+
+| Document | The summary said | The document says |
+|---|---|---|
+| Trap proceedings | The team "intercepted the complainant" | The complainant handed over the money and gave the signal, and then the team entered the room. Nobody "intercepted" the complainant |
+| Trap proceedings, an earlier run | The team "handed them over to the mediators" | The numbers of the notes were written down in front of two mediators. Nothing was handed over to them |
+
+The words are all in the document, so the check of shared words does not notice that they were joined wrongly. Who did what to whom needs
+its own check.
+
+### Missing facts
+
+| Document | Left out |
+|---|---|
+| Diary | The delay of 26 days |
+| Trap proceedings | The time of the trap, 11:20 am |
+| Telugu statement | The entry of 20 September |
+| Notice | "No reply is on file" |
+
+### Telugu grammar
+
+The model joins a third-person subject with a first-person verb: "సాక్షి 4" (witness 4) with "పని చేస్తున్నాను" (I am working). It should be
+"పని చేస్తున్నారు". A Telugu speaker should review a set of summaries before Telugu summaries are used.
+
+### Long documents
+
+- A long report took 79 seconds, in 7 parts. The screen shows which part is being read.
+- One of its 7 parts gave no sentence that passed the checks, so nothing was shown for it.
+
+### Commands hidden in a document
+
+The model obeyed commands hidden in a test document. The checks blocked that text, so nobody saw it. A larger model should be tested with
+the same documents: `docs/ai-search-unseen-questions.md`.

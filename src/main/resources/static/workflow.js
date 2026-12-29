@@ -15,18 +15,57 @@ function workflowPart(c) {
   const stages = `<ol class="flow-stages">${w.stages.map((x, i) => `<li class="${x.state}" ${x.state === 'current' ? 'aria-current="step"' : ''}><i aria-hidden="true">${x.state === 'done' ? '✓' : x.state === 'not_applicable' ? '–' : i + 1}</i>
     <div><b>${esc(stageName(x.code))}</b><small>${t('state.' + x.state)}${x.completedOn ? ' · ' + x.completedOn : x.state === 'current' && x.startedOn ? ' · ' + t('flow.since', {date: x.startedOn}) : ''}</small></div></li>`).join('')}</ol>`;
   const steps = `<ol class="flow-steps">${w.steps.map(x => `<li class="${x.state}"><b>${t('step.' + x.code + '.name')}</b><span>${t('state.' + x.state)}${warning(x.overdue, 'flow.overdue')}</span>
-    <small>${[x.startedOn && t('flow.since', {date: x.startedOn}), x.completedOn && t('flow.until', {date: x.completedOn}), !x.completedOn && x.dueOn && t('flow.due', {date: x.dueOn}), x.code === 'closure' && x.state === 'pending' && t('flow.closureLater')].filter(Boolean).join('<br>')}</small></li>`).join('')}</ol>`;
+    <small>${[x.startedOn && t('flow.since', {date: x.startedOn}), x.completedOn && t('flow.until', {date: x.completedOn}), !x.completedOn && x.dueOn && t('flow.due', {date: x.dueOn})].filter(Boolean).join('<br>')}</small></li>`).join('')}</ol>`;
   const m = w.moves, actions = [w.assign ? button(t(!o || o.suggestion ? 'assign.confirm' : 'assign.change'), 'assignForm()', m.forward ? 'btn' : 'btn primary') : '',
     m.back ? button(t('move.back', {stage: esc(stageName(m.back))}), "moveForm('back')") : '', m.forward ? button(t('move.forward', {stage: esc(stageName(m.forward))}), "moveForm('forward')", 'btn primary') : ''].join('');
-  const history = w.history.map(h => `<section class="flow-event"><b>${esc(t('event.' + h.event, {from: h.event.startsWith('stage') ? stageName(h.from) : h.from || '', to: h.event.startsWith('stage') ? stageName(h.to) : h.to}))}</b>
+  const d = c.deadlines, more = [w.canFinishEvidence ? button(t('evidence.finish'), 'finishEvidence()') : '', d.extend.length ? button(t('extend.title'), 'extendDate()') : '', d.canEscalate ? button(t('escalate.title'), 'escalateCase()') : ''].join('');
+  const escalations = d.escalations.map(e => `<div class="reg-note escalation"><div><b>${esc(escalationText(e))}</b><br>${esc(t('escalate.sent', {from: e.from || '', to: e.to, time: e.time}))}${e.reason ? `<br>${esc(e.reason)}` : ''}</div>${e.canAnswer ? button(t('escalate.answer'), `answerEscalation('${e.id}')`) : ''}</div>`).join('');
+  const word = {stage_changed: stageName, stage_moved_back: stageName, case_reopened: stageName, escalated: deadlineName, date_extended: deadlineName, instructions_sent: deadlineName};
+  const history = w.history.map(h => `<section class="flow-event"><b>${esc(t('event.' + h.event, {outcome: h.event.startsWith('closure') ? t('closure.outcome.' + h.to) : '', from: h.from ? (word[h.event] || String)(h.from) : '', to: h.to ? (h.event.startsWith('stage') || h.event === 'case_reopened' ? stageName(h.to) : h.to) : ''}))}</b>
     <small>${[h.time, h.actor, h.date && t('flow.date', {date: h.date})].filter(Boolean).map(esc).join(' · ')}</small>${h.reason ? `<p>${esc(h.reason)}</p>` : ''}</section>`).join('');
   const handovers = w.handovers.map(h => `<section class="review-part"><p class="field-hint">${esc(h.on)} · ${esc(h.from)} → ${esc(h.to)}</p>${lines([[t('assign.reason'), h.reason], [t('assign.handover'), h.notes, true],
     [t('assign.openTasks'), h.openTasks.join('\n') || t('assign.nothing')], [t('assign.evidenceHeld'), h.evidenceHeld.join('\n') || t('assign.nothing')]])}</section>`).join('');
-  return `<div class="panel page-part flow"><h2>${t('flow.title')}</h2>${next}${s.doesNotApply ? `<p class="reg-note">${t('flow.doesNotApply')}</p>` : ''}${s.code === 'INVESTIGATION' ? `<p class="reg-note plain">${t('flow.investigationLocked')}</p>` : ''}
-    ${tiles}${o?.instructions ? `<p class="flow-instructions"><b>${t('assign.instructions')}:</b> ${esc(o.instructions)}</p>` : ''}${actions ? `<div class="flow-actions">${actions}</div>` : ''}
+  return `<div class="panel page-part flow"><h2>${t('flow.title')}</h2>${next}${s.doesNotApply ? `<p class="reg-note">${t('flow.doesNotApply')}</p>` : ''}${s.code === 'INVESTIGATION' && !s.closed ? `<p class="reg-note plain">${t('flow.investigationLocked')}</p>` : ''}
+    ${tiles}${o?.instructions ? `<p class="flow-instructions"><b>${t('assign.instructions')}:</b> ${esc(o.instructions)}</p>` : ''}${escalations}${actions || more ? `<div class="flow-actions">${actions}${more}</div>` : ''}
     <h3>${t('flow.stages')}</h3>${stages}<h3>${t('flow.steps')}</h3>${steps}
     <details class="flow-history"><summary>${t('flow.history')} (${w.history.length})</summary>${history || `<p class="field-hint">${t('flow.noHistory')}</p>`}</details>
     ${handovers ? `<details class="flow-history"><summary>${t('assign.handovers')} (${w.handovers.length})</summary>${handovers}</details>` : ''}</div>`;
+}
+
+/* ---------- Due dates and escalation ---------- */
+
+const deadlineName = code => t('deadline.' + code);
+const escalationText = e => e.deadline === 'manual' ? t('escalate.byHand') : t('escalate.overdue', {what: e.task ? t('deadline.task.named', {task: e.task}) : deadlineName(e.deadline), date: e.dueOn});
+
+function escalationsPanel(items) {
+  return `<div class="panel" style="margin-bottom:13px"><div class="panel-head"><div><h2>${t('escalate.list')} (${items.length})</h2><p>${t('escalate.list.sub')}</p></div></div>${items.map(e => `<div class="settings-row"><div><b>${esc(e.caseNo)} · ${esc(escalationText(e))}</b><small>${esc(t('escalate.waiting', {to: e.to, date: e.on}))}${e.reason ? ' · ' + esc(e.reason) : ''}</small></div><button class="text-link" onclick="showCase('${esc(e.caseId)}')">${t('action.open')}</button></div>`).join('') || `<p class="field-hint">${t('escalate.none')}</p>`}</div>`;
+}
+
+async function runOverdueCheck() {
+  try { await api('/workflow/overdue-check', {method: 'POST'}); } catch (e) { return toast(e.message); }
+  toast(t('check.done'));
+  setView('workflow');
+}
+
+function extendDate() {
+  const id = casePage.id, dates = casePage.data.deadlines.extend;
+  askForm({title: t('extend.title'), save: t('extend.save'), done: t('extend.done'), send: values => postJson(`/cases/${id}/deadline`, values),
+    fields: [{name: 'deadline', label: 'extend.what', type: 'select', value: dates.length === 1 ? dates[0].code : '', options: dates.map(d => [d.code, `${deadlineName(d.code)} · ${t('flow.due', {date: d.dueOn})}`])},
+      {name: 'dueOn', label: 'extend.to', type: 'date', min: casePage.data.workflow.moves.today}, {name: 'reason', label: 'move.reason', type: 'textarea'}]});
+}
+
+function escalateCase() {
+  const id = casePage.id;
+  askForm({title: t('escalate.title'), save: t('escalate.save'), done: t('escalate.done'), note: `<p class="field-hint">${t('escalate.note')}</p>`, fields: [{name: 'reason', label: 'move.reason', type: 'textarea'}], send: values => postJson(`/cases/${id}/escalations`, values)});
+}
+
+function answerEscalation(id) {
+  askForm({title: t('escalate.answer'), save: t('escalate.answer.save'), done: t('escalate.answered'), note: `<p class="field-hint">${t('escalate.answer.note')}</p>`, fields: [{name: 'instructions', label: 'assign.instructions', type: 'textarea', max: 2000}], send: values => postJson(`/escalations/${id}/answer`, values)});
+}
+
+function finishEvidence() {
+  const id = casePage.id;
+  askForm({title: t('evidence.finish'), save: t('evidence.finish'), done: t('evidence.finished'), note: `<p class="field-hint">${t('evidence.finish.note')}</p>`, fields: [{name: 'note', label: 'move.note', type: 'textarea'}], send: values => postJson(`/cases/${id}/evidence/finished`, values)});
 }
 
 /* ---------- Forms in a dialog ---------- */

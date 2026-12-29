@@ -6,8 +6,12 @@ import in.ac.ap.acms.access.CurrentUser;
 import in.ac.ap.acms.access.Needs;
 import in.ac.ap.acms.evidence.EvidenceService;
 import in.ac.ap.acms.registration.RegistrationService;
+import in.ac.ap.acms.workflow.ClosureService;
+import in.ac.ap.acms.workflow.DeadlineService;
+import in.ac.ap.acms.workflow.TaskService;
 import in.ac.ap.acms.workflow.WorkflowService;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -32,9 +36,17 @@ public class AcmsController {
     private final AuditLog auditLog;
     private final WorkflowService workflow;
     private final EvidenceService evidence;
+    private final TaskService tasks;
+    private final DeadlineService deadlines;
+    private final ClosureService closure;
+    @Value("${acms.overdue-check.button}")
+    private boolean checkButton;
 
     public AcmsController(JdbcTemplate jdbc, ChatClient.Builder chatBuilder, CurrentUser currentUser, CaseAccess access,
-                          NamedParameterJdbcTemplate named, RegistrationService registration, AuditLog auditLog, WorkflowService workflow, EvidenceService evidence) {
+                          NamedParameterJdbcTemplate named, RegistrationService registration, AuditLog auditLog, WorkflowService workflow, EvidenceService evidence, TaskService tasks, DeadlineService deadlines, ClosureService closure) {
+        this.closure = closure;
+        this.tasks = tasks;
+        this.deadlines = deadlines;
         this.jdbc = jdbc;
         this.chat = chatBuilder.build();
         this.currentUser = currentUser;
@@ -82,7 +94,7 @@ public class AcmsController {
                 "categories", categories.stream().map(x -> x.get("name")).toList(), "categoryRows", categories, "stages", stages.stream().map(x -> x.get("name")).toList(), "stageRows", stages,
                 "roles", List.of("DG", "SP", "DSP", "Inspector / IO", "Administrator"), "units", unitRows.stream().map(x -> x.get("unit_name")).toList(),
                 "departments", departmentRows.stream().map(x -> x.get("name")).toList(),
-                "notice", "Connected to PostgreSQL. AI requests run through configured local Ollama and pgvector services.");
+                "overdueCheck", checkButton, "notice", "Connected to PostgreSQL. AI requests run through configured local Ollama and pgvector services.");
     }
 
     /** Counts only the cases this user can open, so a number never reveals a hidden case. Reports and AI analytics use it too. */
@@ -93,7 +105,13 @@ public class AcmsController {
         Map<String, Long> categories = countMap(CaseAccess.WITH_VISIBLE_CASES + "select ct.name label, count(*) value from casework.cases c join visible_cases using (case_id) join ref.case_types ct on ct.case_type_id=c.case_type_id group by ct.name order by ct.name");
         Map<String, Long> units = countMap(CaseAccess.WITH_VISIBLE_CASES + "select coalesce(u.unit_name,'Unassigned') label, count(*) value from casework.cases c join visible_cases using (case_id) left join org.units u on u.unit_id=c.primary_unit_id group by u.unit_name order by u.unit_name");
         Map<String, Long> stages = countMap(CaseAccess.WITH_VISIBLE_CASES + "select coalesce(s.name,'Unstaged') label, count(*) value from casework.cases c join visible_cases using (case_id) left join ref.lifecycle_stages s on s.stage_id=c.current_stage_id group by s.name order by s.name");
-        List<Map<String, Object>> trend = named.queryForList(CaseAccess.WITH_VISIBLE_CASES + "select to_char(m,'Mon') as \"month\", count(c.case_id) filter(where c.registered_at>=m and c.registered_at<m+interval '1 month')::int registered, count(c.case_id) filter(where c.closed_at>=m and c.closed_at<m+interval '1 month')::int disposed from generate_series(date_trunc('month',current_date)-interval '5 months',date_trunc('month',current_date),interval '1 month') m left join (select x.* from casework.cases x join visible_cases using (case_id)) c on c.registered_at>=m and c.registered_at<m+interval '1 month' group by m order by m", signedIn());
+        // Each case counts in the month it was registered, and again in the month it was closed. The two are often different months.
+        List<Map<String, Object>> trend = named.queryForList(CaseAccess.WITH_VISIBLE_CASES + """
+                , mine as (select c.registered_at at time zone 'Asia/Kolkata' registered, case when c.status in ('closed', 'disposed') then c.closed_at at time zone 'Asia/Kolkata' end closed from casework.cases c join visible_cases using (case_id))
+                select to_char(m, 'Mon') "month", (select count(*) from mine where registered >= m and registered < m + interval '1 month')::int registered,
+                       (select count(*) from mine where closed >= m and closed < m + interval '1 month')::int disposed
+                from generate_series(date_trunc('month', now() at time zone 'Asia/Kolkata') - interval '5 months', date_trunc('month', now() at time zone 'Asia/Kolkata'), interval '1 month') m order by m
+                """, signedIn());
         Map<String, Object> result = new LinkedHashMap<>(totals);
         result.put("categoryCounts", categories);
         result.put("unitCounts", units);
@@ -120,6 +138,9 @@ public class AcmsController {
         Map<String, Object> result = new LinkedHashMap<>(findCaseById(caseId));
         result.putAll(registration.view(currentUser.requireId(), caseId));
         result.put("workflow", workflow.view(currentUser.requireId(), caseId));
+        result.put("closure", closure.view(currentUser.requireId(), caseId));
+        result.put("deadlines", deadlines.view(currentUser.requireId(), caseId));
+        result.put("work", tasks.view(currentUser.requireId(), caseId));
         result.put("evidence", evidence.view(currentUser.requireId(), caseId));
         auditLog.record(currentUser.requireId(), "view", "case", caseId, caseId, null, null, "Opened in ACMS");
         return result;
@@ -151,8 +172,13 @@ public class AcmsController {
     public Map<String, Object> workflow() {
         List<Map<String, Object>> stages = jdbc.queryForList("select code,name,sequence_no as \"sequence\",is_terminal as terminal from ref.lifecycle_stages where is_active order by sequence_no");
         List<Map<String, Object>> active = named.queryForList(CaseAccess.WITH_VISIBLE_CASES + "select c.case_id::text \"caseId\",c.case_no id,ct.name category,ls.name stage,coalesce(u.display_name,'Unassigned') officer,(current_date-coalesce(c.registered_at::date,c.opened_at::date))::int \"ageDays\",c.priority,coalesce(ou.unit_name,'Unassigned') unit,'Active' status from casework.cases c join visible_cases using (case_id) join ref.case_types ct on ct.case_type_id=c.case_type_id left join ref.lifecycle_stages ls on ls.stage_id=c.current_stage_id left join org.units ou on ou.unit_id=c.primary_unit_id left join lateral(select usr.display_name from casework.case_assignments a join iam.users usr on usr.user_id=a.user_id where a.case_id=c.case_id and a.effective_to is null and a.status='active' order by a.assigned_at desc limit 1) u on true where lower(c.status) not in ('closed','disposed','judgement') order by c.updated_at desc", signedIn());
-        List<Map<String, Object>> rules = jdbc.queryForList("select name,trigger_type \"condition\",actions \"action\",is_active enabled from ai.workflow_rules order by name");
-        return row("stages", stages.stream().map(x -> x.get("name")).toList(), "stageRows", stages, "cases", active, "rules", rules);
+        List<Map<String, Object>> rules = jdbc.queryForList("select name,trigger_type \"condition\",(select string_agg(a->>'type', ',') from jsonb_array_elements(actions) a) \"action\",is_active enabled from ai.workflow_rules order by name");
+        List<Map<String, Object>> escalations = named.queryForList(CaseAccess.WITH_VISIBLE_CASES + """
+                select c.case_id::text "caseId", c.case_no "caseNo", e.deadline, e.due_on::text "dueOn", e.reason, o.display_name "to", k.title task, to_char(e.triggered_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD') "on"
+                from workflow.escalations e join visible_cases using (case_id) join casework.cases c using (case_id) join iam.users o on o.user_id = e.escalated_to left join workflow.tasks k on k.task_id = e.task_id
+                where e.status = 'open' and e.source_key is not null order by e.triggered_at
+                """, signedIn());
+        return row("stages", stages.stream().map(x -> x.get("name")).toList(), "stageRows", stages, "cases", active, "rules", rules, "escalations", escalations);
     }
 
     @PostMapping("/ai/analytics")
@@ -268,7 +294,7 @@ public class AcmsController {
     public List<Map<String, Object>> audit(@RequestParam(required = false) String action, @RequestParam(required = false) String kind) {
         return named.queryForList(CaseAccess.WITH_VISIBLE_CASES + """
                 select entries.*, exists (select 1 from audit.demo_entries x where x.entry_id::text = entries.id) demo from (
-                select ae.audit_event_id::text id, ae.occurred_at, case when ae.resource_type in ('user', 'agent', 'legal_section', 'search_index') then 'settings' when ae.action = 'view' then 'views' else 'cases' end kind, to_char(ae.occurred_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD\"T\"HH24:MI:SS') "time", coalesce(u.display_name, 'System') actor, ae.action, ae.resource_type || coalesce(' · ' || coalesce(c.case_no, m.complaint_no, changed.display_name), '') || coalesce(' · ' || i.evidence_no, '') detail,
+                select ae.audit_event_id::text id, ae.occurred_at, case when ae.resource_type in ('user', 'agent', 'legal_section', 'time_limit', 'search_index') then 'settings' when ae.action = 'view' then 'views' else 'cases' end kind, to_char(ae.occurred_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD\"T\"HH24:MI:SS') "time", coalesce(u.display_name, 'System') actor, ae.action, ae.resource_type || coalesce(' · ' || coalesce(c.case_no, m.complaint_no, changed.display_name), '') || coalesce(' · ' || i.evidence_no, '') detail,
                        ae.result integrity, case when shown then ae.before_data::text end "before", case when shown then ae.after_data::text end "after"
                 from audit.events ae
                 left join iam.users u on u.user_id = ae.actor_user_id
@@ -278,9 +304,9 @@ public class AcmsController {
                 left join casework.complaints m on ae.resource_type = 'complaint' and m.complaint_id = ae.resource_id
                 left join docs.evidence_items i on ae.resource_type = 'evidence' and i.evidence_id = ae.resource_id
                 left join casework.registration_drafts d on ae.resource_type = 'registration_draft' and d.draft_id = ae.resource_id
-                cross join lateral (select c.case_id in (select case_id from visible_cases) or ae.resource_type in ('user', 'agent', 'legal_section')
+                cross join lateral (select c.case_id in (select case_id from visible_cases) or ae.resource_type in ('user', 'agent', 'legal_section', 'time_limit')
                                            or ((d.draft_id is not null or m.complaint_id is not null) and exists (select 1 from reader_roles where code in ('DG', 'ADG'))) shown) s
-                where (exists (select 1 from reader_roles) or (ae.case_id is null and ae.resource_type in ('user', 'agent', 'legal_section', 'search_index')))
+                where (exists (select 1 from reader_roles) or (ae.case_id is null and ae.resource_type in ('user', 'agent', 'legal_section', 'time_limit', 'search_index')))
                   and (coalesce(t.code, d.case_type, '') <> 'DISCREET_ENQUIRY' or shown)
                 union all
                 select e.auth_event_id::text, e.occurred_at, 'sign-in', to_char(e.occurred_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD\"T\"HH24:MI:SS'), coalesce(u.display_name, 'Unknown user'), e.event_type,

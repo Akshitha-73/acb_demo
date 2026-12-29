@@ -97,7 +97,16 @@ public class CaseAccess {
                 Map.of("userId", userId, "caseId", caseId), Boolean.class));
     }
 
+    /** A closed case is read-only for everybody until it is reopened. */
+    public boolean isClosed(UUID caseId) {
+        return !jdbc.queryForList("select 1 from casework.cases where case_id = :id and status in ('closed', 'disposed')", Map.of("id", caseId)).isEmpty();
+    }
+
     public boolean canEditCase(UUID userId, UUID caseId) {
+        return !isClosed(caseId) && mayEdit(userId, caseId);
+    }
+
+    private boolean mayEdit(UUID userId, UUID caseId) {
         return Boolean.TRUE.equals(jdbc.queryForObject(WITH_VISIBLE_CASES + """
                 select exists (select 1 from visible_cases where case_id = :caseId)
                    and (exists (select 1 from reader_roles where code in ('DSP', 'ADDITIONAL_SP', 'SP'))
@@ -117,11 +126,12 @@ public class CaseAccess {
     public record Person(UUID userId, String name) {
     }
 
-    /** DG and ADG, who can open every case. */
+    /** The DG first, then the ADGs. They can open every case. */
     public List<Person> directors() {
         return jdbc.query("""
                 select u.user_id, u.display_name from iam.users u where u.is_active and exists (select 1 from iam.user_roles ur join iam.roles r on r.role_id = ur.role_id and r.is_active and r.code in ('DG', 'ADG')
-                    where ur.user_id = u.user_id and ur.valid_from <= now() and (ur.valid_to is null or ur.valid_to > now())) order by u.display_name
+                    where ur.user_id = u.user_id and ur.valid_from <= now() and (ur.valid_to is null or ur.valid_to > now()))
+                order by not exists (select 1 from iam.user_roles ur join iam.roles r using (role_id) where ur.user_id = u.user_id and r.code = 'DG'), u.display_name
                 """, Map.of(), (r, i) -> new Person(r.getObject("user_id", UUID.class), r.getString("display_name")));
     }
 
@@ -155,7 +165,29 @@ public class CaseAccess {
 
     public void requireEditor(UUID userId, UUID caseId) {
         requireReader(userId, caseId);
-        if (!canEditCase(userId, caseId)) throw new Problem(HttpStatus.FORBIDDEN, "case_read_only", "You can view this case but not change it");
+        if (!mayEdit(userId, caseId)) throw new Problem(HttpStatus.FORBIDDEN, "case_read_only", "You can view this case but not change it");
+        requireOpen(userId, caseId);
+    }
+
+    /** For actions that are not only for editors, such as confirming evidence. */
+    public void requireOpen(UUID userId, UUID caseId) {
+        requireReader(userId, caseId);
+        if (isClosed(caseId)) throw new Problem(HttpStatus.CONFLICT, "case_closed", "This case is closed");
+    }
+
+    /** Nothing that was checked for closure may change while a senior officer decides. */
+    public void requireNotAwaitingClosure(UUID caseId) {
+        if (!jdbc.queryForList("select 1 from workflow.closure_requests where case_id = :id and status = 'pending'", Map.of("id", caseId)).isEmpty())
+            throw new Problem(HttpStatus.CONFLICT, "closure_pending", "Closure is waiting for a decision. Until then this cannot be changed.");
+    }
+
+    /** SP or above. Who decides about the closure of a case is also never its officer or the person who asked: see ClosureService. */
+    public static final String[] CLOSURE_RANKS = {"SP", "DIG", "IG", "ADG", "DG"};
+
+    /** Whom a closure request is sent to: the SPs who can open the case, or else the DG and the ADGs. */
+    public List<Person> closureApprovers(UUID caseId) {
+        List<Person> officers = seniorOfficers(caseId).stream().filter(p -> hasRank(p.userId(), "SP")).toList();
+        return officers.isEmpty() ? directors() : officers;
     }
 
     /** The only unit this user may register cases for, or empty if they may not register at all. */

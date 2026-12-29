@@ -20,14 +20,20 @@ GRANT INSERT, UPDATE ON casework.cases, casework.case_registrations, casework.ca
 GRANT INSERT ON casework.case_handovers, casework.case_links, casework.receipts, casework.case_complaints, casework.case_receipts TO acms_app;
 GRANT INSERT, DELETE ON casework.case_parties, casework.case_legal_sections TO acms_app;
 GRANT INSERT, UPDATE ON workflow.case_stages TO acms_app;
-GRANT INSERT ON workflow.events TO acms_app;
+GRANT INSERT ON workflow.events, workflow.progress_notes, workflow.deadline_extensions TO acms_app;
+GRANT INSERT, UPDATE ON workflow.tasks, workflow.escalations TO acms_app;
+GRANT INSERT ON workflow.closure_requests TO acms_app;
+GRANT UPDATE (status, decided_by, decided_at, comments, reopened_by, reopened_at, reopen_reason) ON workflow.closure_requests TO acms_app;
+GRANT UPDATE (days, remind_days) ON workflow.time_limits TO acms_app;
+GRANT INSERT, UPDATE (read_at) ON iam.notifications TO acms_app;
 
 -- Evidence. Nothing here can be deleted, and a stored file's name, size and fingerprint cannot be changed.
 GRANT INSERT ON docs.documents, docs.document_versions, docs.text_chunks, docs.evidence_items, docs.evidence_transfers TO acms_app;
-GRANT INSERT (evidence_id, from_custodian_id, to_custodian_id, event_type, recorded_by, notes) ON docs.evidence_custody_events TO acms_app;
+GRANT INSERT (evidence_id, from_custodian_id, to_custodian_id, event_type, recorded_by, notes, receipt_document_id) ON docs.evidence_custody_events TO acms_app;
 GRANT UPDATE (current_version_id, status) ON docs.documents TO acms_app;
 GRANT UPDATE (custody_status, current_custodian_id, storage_location, withdrawn_at, withdrawn_by, withdrawal_reason) ON docs.evidence_items TO acms_app;
 GRANT UPDATE (status, ended_at) ON docs.evidence_transfers TO acms_app;
+GRANT INSERT, UPDATE (returned_on, return_note, report_document_id, return_recorded_by, return_recorded_at) ON docs.outside_transfers TO acms_app;
 
 -- Search index, lists, agents and reports
 GRANT INSERT, UPDATE, DELETE ON docs.search_passages, docs.search_index_state TO acms_app;

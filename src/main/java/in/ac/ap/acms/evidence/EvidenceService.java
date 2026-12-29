@@ -6,14 +6,13 @@ import in.ac.ap.acms.access.CaseAccess;
 import in.ac.ap.acms.registration.FieldReader;
 import in.ac.ap.acms.registration.InvalidForm;
 import in.ac.ap.acms.registration.Numbers;
-import in.ac.ap.acms.search.DocumentIndexer;
 import in.ac.ap.acms.workflow.AssignmentService;
+import in.ac.ap.acms.workflow.WorkflowService;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -30,40 +29,33 @@ import java.util.*;
  */
 @Service
 public class EvidenceService {
-    static final long MAX_FILE = 200L * 1024 * 1024;
-
-    record Download(Path path, String name, String mime) {
-    }
-
     /** The part of an item that the rules need. */
-    private record Item(UUID id, UUID caseId, String number, UUID holder, String status, UUID documentId, UUID versionId, String storageKey, String fileName, String mime, String sha256) {
+    record Item(UUID id, UUID caseId, String number, UUID holder, String status, UUID documentId, UUID versionId, String storageKey, String fileName, String mime, String sha256) {
         boolean hasFile() {
             return storageKey != null;
         }
     }
 
     private final NamedParameterJdbcTemplate jdbc;
-    private final TransactionTemplate transaction;
     private final CaseAccess access;
     private final AssignmentService assignment;
+    private final WorkflowService workflow;
     private final EvidenceFiles files;
-    private final TextReader text;
+    private final CaseFiles caseFiles;
     private final Numbers numbers;
     private final AuditLog audit;
-    private final DocumentIndexer indexer;
     private final Clock clock;
 
-    EvidenceService(NamedParameterJdbcTemplate jdbc, TransactionTemplate transaction, CaseAccess access, AssignmentService assignment, EvidenceFiles files, TextReader text,
-                    Numbers numbers, AuditLog audit, DocumentIndexer indexer, Clock clock) {
+    EvidenceService(NamedParameterJdbcTemplate jdbc, CaseAccess access, AssignmentService assignment, WorkflowService workflow, EvidenceFiles files, CaseFiles caseFiles,
+                    Numbers numbers, AuditLog audit, Clock clock) {
         this.jdbc = jdbc;
-        this.transaction = transaction;
         this.access = access;
         this.assignment = assignment;
+        this.workflow = workflow;
         this.files = files;
-        this.text = text;
+        this.caseFiles = caseFiles;
         this.numbers = numbers;
         this.audit = audit;
-        this.indexer = indexer;
         this.clock = clock;
     }
 
@@ -75,27 +67,32 @@ public class EvidenceService {
         List<Map<String, Object>> items = jdbc.queryForList("""
                 select e.evidence_id::text id, e.evidence_no number, coalesce(l.label, e.evidence_type) type, e.description, h.display_name holder, e.storage_location location, e.custody_status status,
                        v.original_filename "fileName", v.size_bytes "fileSize", t.transfer_id::text "transferId", r.display_name "transferTo", t.purpose "transferPurpose", t.is_handover "handover",
-                       e.current_custodian_id holder_id, t.to_user_id receiver_id, t.sent_by sender_id
+                       e.current_custodian_id holder_id, t.to_user_id receiver_id, t.sent_by sender_id,
+                       x.transfer_id::text "outsideId", x.organisation "outsideName", x.person "outsidePerson", x.sent_on::text "outsideOn", x.reference_no "outsideReference"
                 from docs.evidence_items e
                 left join ref.lookup_values l on l.lookup_type = 'evidence_type' and l.locale = 'en' and l.code = e.evidence_type
                 left join iam.users h on h.user_id = e.current_custodian_id
                 left join docs.documents d on d.document_id = e.document_id
                 left join docs.document_versions v on v.document_version_id = d.current_version_id and v.storage_key like 'evidence/%'
                 left join docs.evidence_transfers t on t.evidence_id = e.evidence_id and t.status = 'sent' left join iam.users r on r.user_id = t.to_user_id
+                left join docs.outside_transfers x on x.evidence_id = e.evidence_id and x.returned_on is null
                 where e.case_id = :id order by e.created_at desc, e.evidence_no desc
                 """, Map.of("id", caseId));
+        boolean active = !access.isClosed(caseId), locked = workflow.isEvidenceLocked(caseId);
         for (Map<String, Object> item : items) {
             Object holder = item.remove("holder_id"), receiver = item.remove("receiver_id"), sender = item.remove("sender_id");
             boolean open = !"withdrawn".equals(item.get("status")), onTheWay = item.get("transferId") != null;
-            item.put("canTransfer", open && !onTheWay && (userId.equals(holder) || senior || editor && holder == null));
-            item.put("canConfirm", onTheWay && userId.equals(receiver));
-            item.put("canCancel", onTheWay && (userId.equals(sender) || senior));
-            item.put("canWithdraw", open && !onTheWay && editor);
+            boolean outside = item.get("outsideId") != null, handler = active && open && (userId.equals(holder) || senior || editor && holder == null);
+            item.put("canTransfer", handler && !onTheWay && !outside);
+            item.put("canConfirm", active && onTheWay && userId.equals(receiver));
+            item.put("canCancel", active && onTheWay && (userId.equals(sender) || senior));
+            item.put("canReturn", handler && outside);
+            item.put("canWithdraw", open && !onTheWay && !outside && editor && !locked);
         }
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("items", items);
-        boolean active = isActive(caseId), started = started(caseId);
-        result.put("canAdd", editor && active && started);
+        boolean started = assignment.hasStarted(caseId);
+        result.put("canAdd", editor && active && started && !locked);
         result.put("notStarted", active && !started);
         if (editor) {
             result.put("types", jdbc.queryForList("select code, label from ref.lookup_values where lookup_type = 'evidence_type' and locale = 'en' and is_active order by sort_order", Map.of()));
@@ -128,21 +125,22 @@ public class EvidenceService {
                 from docs.evidence_custody_events e left join iam.users f on f.user_id = e.from_custodian_id left join iam.users t on t.user_id = e.to_custodian_id left join iam.users u on u.user_id = e.recorded_by
                 where e.evidence_id = :id order by e.occurred_at desc
                 """, id));
+        result.put("outside", jdbc.queryForList("""
+                select x.organisation_type kind, x.organisation, x.person, x.purpose, x.sent_on::text "sentOn", x.reference_no reference, x.receipt_document_id::text "receiptId", u.display_name "recordedBy",
+                       to_char(x.recorded_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI') "recordedAt", x.returned_on::text "returnedOn", x.return_note "returnNote", x.report_document_id::text "reportId", b.display_name "returnRecordedBy"
+                from docs.outside_transfers x join iam.users u on u.user_id = x.recorded_by left join iam.users b on b.user_id = x.return_recorded_by where x.evidence_id = :id order by x.recorded_at desc
+                """, id));
         audit.record(userId, "view", "evidence", evidenceId, item.caseId(), null, null, "Opened " + item.number());
         return result;
     }
 
     /** Checks access and records the download before any of the file is sent. */
     @Transactional
-    Download download(UUID userId, UUID evidenceId, boolean preview) {
+    CaseFiles.Download download(UUID userId, UUID evidenceId, boolean preview) {
         Item item = item(userId, evidenceId, false);
         if (!item.hasFile()) throw noFile();
         if (preview && !FileType.canPreview(item.mime())) throw new Problem(HttpStatus.CONFLICT, "no_preview", "Only images can be shown here. Download the file instead.");
-        Path path = files.path(item.storageKey());
-        if (!Files.isRegularFile(path)) throw new Problem(HttpStatus.CONFLICT, "file_missing", "The file is missing from the evidence storage. Tell the administrator.");
-        jdbc.update("insert into docs.document_access_events(document_id, document_version_id, user_id, action, purpose) values (:document, :version, :user, :action, 'Evidence file')",
-                Map.of("document", item.documentId(), "version", item.versionId(), "user", userId, "action", preview ? "view" : "download"));
-        return new Download(path, item.fileName(), item.mime());
+        return caseFiles.recorded(userId, item.documentId(), item.versionId(), item.storageKey(), item.fileName(), item.mime(), preview ? "view" : "download", "Evidence file");
     }
 
     /** Compares the stored file with the fingerprint taken when it was uploaded. */
@@ -157,7 +155,6 @@ public class EvidenceService {
 
     // ---------- Adding ----------
 
-    /** The file is stored first, then recorded. If it cannot be recorded, it is removed again. */
     Map<String, Object> add(UUID userId, UUID caseId, Map<String, String> data, MultipartFile upload) throws IOException {
         requireOpenCase(userId, caseId);
         FieldReader form = new FieldReader(clock);
@@ -168,71 +165,24 @@ public class EvidenceService {
         if (type != null && jdbc.queryForList("select 1 from ref.lookup_values where lookup_type = 'evidence_type' and locale = 'en' and is_active and code = :code", Map.of("code", type)).isEmpty())
             form.errors.put("type", "unknown_choice");
         if (collectedBy != null && collectors(userId, caseId).stream().noneMatch(c -> c.get("id").equals(collectedBy.toString()))) form.errors.put("collectedBy", "unknown_choice");
-        // An empty file field arrives as a file without a name.
-        boolean hasFile = upload != null && !(upload.isEmpty() && Objects.toString(upload.getOriginalFilename(), "").isEmpty());
-        String fileName = hasFile ? cleanName(upload.getOriginalFilename()) : null;
-        if (hasFile && upload.isEmpty()) form.errors.put("file", "file_empty");
-        if (hasFile && upload.getSize() > MAX_FILE) form.errors.put("file", "file_too_large");
-        if (!form.errors.isEmpty()) throw InvalidForm.wrong(form.errors);
-
-        EvidenceFiles.Stored stored = null;
-        boolean recorded = false;
-        try {
-            FileType kind = null;
-            TextReader.Text content = null;
-            if (hasFile) {
-                stored = files.save(upload.getInputStream());
-                kind = FileType.of(stored.path()).orElse(null);
-                if (kind == null) form.errors.put("file", "file_type_not_allowed");
-                else if (!kind.fits(fileName)) form.errors.put("file", "file_name_does_not_match");
-                if (!form.errors.isEmpty()) throw InvalidForm.wrong(form.errors);
-                content = text.read(stored.path(), kind);
-            }
-            EvidenceFiles.Stored file = stored;
-            FileType fileType = kind;
-            TextReader.Text pages = content;
-            String[] number = new String[1];
-            UUID id = transaction.execute(status -> {
-                jdbc.queryForList("select 1 from casework.cases where case_id = :id for update", Map.of("id", caseId));
-                // Reading a large file takes time. The user may have lost the case since.
-                requireOpenCase(userId, caseId);
-                number[0] = numbers.next(Numbers.Series.EVIDENCE, 0);
-                UUID document = file == null ? null : saveDocument(userId, caseId, number[0], description, fileName, file, fileType, pages);
-                UUID evidence = jdbc.queryForObject("""
-                        insert into docs.evidence_items(case_id, document_id, evidence_no, evidence_type, description, collected_at, collected_by, collected_place, custody_status, current_custodian_id, storage_location, created_by)
-                        values (:case, cast(:document as uuid), :no, :type, :description, :collected, :by, :place, 'held', :user, :location, :user) returning evidence_id
-                        """, new MapSqlParameterSource("case", caseId).addValue("document", document == null ? null : document.toString(), Types.VARCHAR).addValue("no", number[0]).addValue("type", type)
-                        .addValue("description", description).addValue("collected", collectedOn.atStartOfDay(FieldReader.INDIA).toOffsetDateTime()).addValue("by", collectedBy).addValue("place", place)
-                        .addValue("user", userId).addValue("location", location), UUID.class);
-                custody(evidence, "collected", null, userId, userId, location);
-                Map<String, Object> after = new LinkedHashMap<>(Map.of("evidence", number[0], "type", type, "description", description, "collectedOn", collectedOn.toString(), "collectedPlace", place, "location", location));
-                if (file != null) after.putAll(Map.of("file", fileName, "size", file.size(), "sha256", file.sha256()));
-                audit.record(userId, "add_evidence", "evidence", evidence, caseId, null, after, "Evidence added");
-                return evidence;
-            });
-            recorded = true;
-            if (pages != null && !pages.pages().isEmpty()) indexer.request();
-            return Map.of("id", id.toString(), "number", number[0], "text", pages == null ? "none" : pages.status());
-        } finally {
-            if (stored != null && !recorded) files.discard(stored);
-        }
-    }
-
-    private UUID saveDocument(UUID userId, UUID caseId, String number, String description, String fileName, EvidenceFiles.Stored file, FileType kind, TextReader.Text content) {
-        String line = description.replaceAll("\\s+", " ");
-        UUID document = jdbc.queryForObject("insert into docs.documents(case_id, document_type, title, uploaded_by) values (:case, 'evidence', :title, :user) returning document_id",
-                Map.of("case", caseId, "title", number + " · " + (line.length() > 100 ? line.substring(0, 99) + "…" : line), "user", userId), UUID.class);
-        UUID version = jdbc.queryForObject("""
-                insert into docs.document_versions(document_id, version_no, storage_key, original_filename, mime_type, size_bytes, sha256, uploaded_by, ocr_status)
-                values (:document, 1, :key, :name, :mime, :size, :sha, :user, :text) returning document_version_id
-                """, new MapSqlParameterSource("document", document).addValue("key", file.key()).addValue("name", fileName).addValue("mime", kind.mime).addValue("size", file.size())
-                .addValue("sha", file.sha256()).addValue("user", userId).addValue("text", content.status()), UUID.class);
-        jdbc.update("update docs.documents set current_version_id = :version where document_id = :document", Map.of("version", version, "document", document));
-        int chunk = 0;
-        for (TextReader.Page page : content.pages())
-            jdbc.update("insert into docs.text_chunks(document_version_id, chunk_no, page_from, page_to, text_content) values (:version, :no, :page, :page, :text)",
-                    new MapSqlParameterSource("version", version).addValue("no", ++chunk).addValue("page", page.number(), Types.INTEGER).addValue("text", page.text()));
-        return document;
+        return caseFiles.receive(form, "file", upload, false, file -> {
+            jdbc.queryForList("select 1 from casework.cases where case_id = :id for update", Map.of("id", caseId));
+            // Reading a large file takes time. The user may have lost the case since.
+            requireOpenCase(userId, caseId);
+            String number = numbers.next(Numbers.Series.EVIDENCE, 0);
+            UUID document = file == null ? null : caseFiles.record(userId, caseId, "evidence", number + " · " + description, file);
+            UUID evidence = jdbc.queryForObject("""
+                    insert into docs.evidence_items(case_id, document_id, evidence_no, evidence_type, description, collected_at, collected_by, collected_place, custody_status, current_custodian_id, storage_location, created_by)
+                    values (:case, cast(:document as uuid), :no, :type, :description, :collected, :by, :place, 'held', :user, :location, :user) returning evidence_id
+                    """, new MapSqlParameterSource("case", caseId).addValue("document", document == null ? null : document.toString(), Types.VARCHAR).addValue("no", number).addValue("type", type)
+                    .addValue("description", description).addValue("collected", collectedOn.atStartOfDay(FieldReader.INDIA).toOffsetDateTime()).addValue("by", collectedBy).addValue("place", place)
+                    .addValue("user", userId).addValue("location", location), UUID.class);
+            custody(evidence, "collected", null, userId, userId, location);
+            Map<String, Object> after = new LinkedHashMap<>(Map.of("evidence", number, "type", type, "description", description, "collectedOn", collectedOn.toString(), "collectedPlace", place, "location", location));
+            if (file != null) after.putAll(Map.of("file", file.name, "size", file.stored.size(), "sha256", file.stored.sha256()));
+            audit.record(userId, "add_evidence", "evidence", evidence, caseId, null, after, "Evidence added");
+            return Map.of("id", evidence.toString(), "number", number, "text", file == null ? "none" : file.content.status());
+        });
     }
 
     // ---------- Moving and withdrawing ----------
@@ -240,12 +190,7 @@ public class EvidenceService {
     /** The holder stays responsible until the receiver confirms. */
     @Transactional
     void send(UUID userId, UUID evidenceId, Map<String, Object> data) {
-        Item item = item(userId, evidenceId, true);
-        requireNotWithdrawn(item);
-        boolean senior = access.isSeniorOfficer(userId) && access.canEditCase(userId, item.caseId());
-        if (!userId.equals(item.holder()) && !senior && !(item.holder() == null && access.canEditCase(userId, item.caseId())))
-            throw new Problem(HttpStatus.FORBIDDEN, "not_the_holder", "Only the present holder, or a DSP, Additional SP or SP, can send this item");
-        requireNotOnTheWay(evidenceId);
+        Item item = requireSendable(userId, evidenceId);
         FieldReader form = new FieldReader(clock);
         UUID to = form.id("to", data.get("to"), true);
         String purpose = form.text("purpose", data.get("purpose"), true, 500);
@@ -291,6 +236,7 @@ public class EvidenceService {
     void withdraw(UUID userId, UUID evidenceId, Map<String, Object> data) {
         Item item = item(userId, evidenceId, true);
         access.requireEditor(userId, item.caseId());
+        workflow.requireEvidenceOpen(item.caseId());
         requireNotWithdrawn(item);
         requireNotOnTheWay(evidenceId);
         String reason = reason(data);
@@ -307,23 +253,27 @@ public class EvidenceService {
 
     // ---------- Rules and helpers ----------
 
+    /** The present holder, or a DSP, Additional SP or SP. An item without a holder can be handled by any editor of the case. */
+    Item requireHandler(UUID userId, UUID evidenceId) {
+        Item item = item(userId, evidenceId, true);
+        requireNotWithdrawn(item);
+        boolean editor = access.canEditCase(userId, item.caseId());
+        if (!userId.equals(item.holder()) && !(editor && (item.holder() == null || access.isSeniorOfficer(userId))))
+            throw new Problem(HttpStatus.FORBIDDEN, "not_the_holder", "Only the present holder, or a DSP, Additional SP or SP, can send this item");
+        return item;
+    }
+
+    Item requireSendable(UUID userId, UUID evidenceId) {
+        Item item = requireHandler(userId, evidenceId);
+        access.requireNotAwaitingClosure(item.caseId());
+        requireNotOnTheWay(evidenceId);
+        return item;
+    }
+
     private void requireOpenCase(UUID userId, UUID caseId) {
         access.requireEditor(userId, caseId);
-        if (!isActive(caseId)) throw new Problem(HttpStatus.CONFLICT, "case_closed", "This case is closed");
         assignment.requireStarted(caseId);
-    }
-
-    private boolean isActive(UUID caseId) {
-        return jdbc.queryForObject("select status not in ('closed', 'disposed') from casework.cases where case_id = :id", Map.of("id", caseId), Boolean.class);
-    }
-
-    private boolean started(UUID caseId) {
-        try {
-            assignment.requireStarted(caseId);
-            return true;
-        } catch (Problem notYet) {
-            return false;
-        }
+        workflow.requireEvidenceOpen(caseId);
     }
 
     private Item item(UUID userId, UUID evidenceId, boolean lock) {
@@ -334,6 +284,7 @@ public class EvidenceService {
                 where e.evidence_id = :id""" + (lock ? " for update of e" : ""), Map.of("id", evidenceId), (r, i) -> new Item(r.getObject(1, UUID.class), r.getObject(2, UUID.class), r.getString(3), r.getObject(4, UUID.class),
                 r.getString(5), r.getObject(6, UUID.class), r.getObject(7, UUID.class), r.getString(8), r.getString(9), r.getString(10), r.getString(11)));
         if (found.isEmpty() || !access.canReadCase(userId, found.getFirst().caseId())) throw new Problem(HttpStatus.NOT_FOUND, "evidence_not_found", "Evidence item not found");
+        if (lock) access.requireOpen(userId, found.getFirst().caseId());
         return found.getFirst();
     }
 
@@ -353,6 +304,8 @@ public class EvidenceService {
     private void requireNotOnTheWay(UUID evidenceId) {
         if (!jdbc.queryForList("select 1 from docs.evidence_transfers where evidence_id = :id and status = 'sent'", Map.of("id", evidenceId)).isEmpty())
             throw new Problem(HttpStatus.CONFLICT, "transfer_open", "This item is on its way to someone. They must confirm it, or the transfer must be cancelled first.");
+        if (!jdbc.queryForList("select 1 from docs.outside_transfers where evidence_id = :id and returned_on is null", Map.of("id", evidenceId)).isEmpty())
+            throw new Problem(HttpStatus.CONFLICT, "evidence_outside", "This item is with an outside office. Record its return first.");
     }
 
     private static Problem noFile() {
@@ -391,12 +344,5 @@ public class EvidenceService {
         jdbc.update("insert into docs.evidence_custody_events(evidence_id, event_type, from_custodian_id, to_custodian_id, recorded_by, notes) values (:id, :event, cast(:from as uuid), cast(:to as uuid), :user, :notes)",
                 new MapSqlParameterSource("id", evidenceId).addValue("event", event).addValue("from", Objects.toString(from, null), Types.VARCHAR).addValue("to", Objects.toString(to, null), Types.VARCHAR)
                         .addValue("user", userId).addValue("notes", notes));
-    }
-
-    /** Only the last part of a path, without characters that could hide the real ending. */
-    static String cleanName(String name) {
-        String last = Objects.toString(name, "").replaceAll("^.*[/\\\\]", "").replaceAll("[\\p{Cntrl}\\p{Cf}\"<>:|?*]", "").strip();
-        if (last.isEmpty()) return "file";
-        return last.length() <= 150 ? last : last.substring(last.length() - 150);
     }
 }

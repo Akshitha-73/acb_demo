@@ -26,13 +26,15 @@ public class AssignmentService {
 
     private final NamedParameterJdbcTemplate jdbc;
     private final CaseAccess access;
+    private final NotificationService notifications;
     private final AuditLog audit;
     private final ObjectMapper json;
     private final Clock clock;
 
-    public AssignmentService(NamedParameterJdbcTemplate jdbc, CaseAccess access, AuditLog audit, ObjectMapper json, Clock clock) {
+    public AssignmentService(NamedParameterJdbcTemplate jdbc, CaseAccess access, NotificationService notifications, AuditLog audit, ObjectMapper json, Clock clock) {
         this.jdbc = jdbc;
         this.access = access;
+        this.notifications = notifications;
         this.audit = audit;
         this.json = json;
         this.clock = clock;
@@ -60,6 +62,10 @@ public class AssignmentService {
         Officer officer = current(caseId).orElseThrow(AssignmentService::notConfirmed);
         if (officer.suggestion()) throw notConfirmed();
         requireSupervisor(officer.userId(), officer.name());
+    }
+
+    public boolean hasStarted(UUID caseId) {
+        return current(caseId).filter(o -> !o.suggestion() && !supervisors(o.userId()).isEmpty()).isPresent();
     }
 
     private static Problem notConfirmed() {
@@ -123,6 +129,7 @@ public class AssignmentService {
         String status = jdbc.queryForList("select status from casework.cases where case_id = :id for update", Map.of("id", caseId), String.class).getFirst();
         if (!canAssign(userId, caseId)) throw cannotAssign();
         if (Set.of("closed", "disposed").contains(status)) throw new Problem(HttpStatus.CONFLICT, "case_closed", "This case is closed");
+        access.requireNotAwaitingClosure(caseId);
         Officer old = current(caseId).orElse(null);
         if (!Objects.toString(data.get("from"), "").equals(old == null ? "" : old.assignmentId().toString()))
             throw new Problem(HttpStatus.CONFLICT, "assignment_changed", "The officer has changed since you opened this page. Open the case again.");
@@ -161,10 +168,15 @@ public class AssignmentService {
             before.put("instructions", old.instructions());
         }
         audit.record(userId, event, "case", caseId, caseId, before, after, reason == null ? "Investigating officer" : reason);
+        // A new officer is an answer to every escalation about the old one.
+        if (reassignment) jdbc.update("update workflow.escalations set status = 'resolved', resolved_at = now(), resolved_by = :user, resolution = 'The officer was changed' where case_id = :id and status = 'open' and source_key is not null and deadline <> 'closure'", values);
+        notifications.tell(userId, officerId, caseId, null, NotificationService.Code.ASSIGNED);
     }
 
     private Map<String, Object> handOver(UUID userId, UUID caseId, UUID from, UUID to, String reason, String notes) {
         List<String> tasks = openTasks(caseId, from), evidence = evidenceHeld(caseId, from);
+        // The old officer can no longer open the case, so the unfinished tasks go to the new one.
+        jdbc.update("update workflow.tasks set assigned_user_id = :to where case_id = :id and assigned_user_id = :from and status <> 'completed'", Map.of("id", caseId, "from", from, "to", to));
         jdbc.update("""
                 insert into casework.case_handovers(case_id, from_user_id, to_user_id, reason, notes, open_tasks, evidence_held, recorded_by)
                 values (:id, :from, :to, :reason, :notes, cast(:tasks as jsonb), cast(:evidence as jsonb), :user)

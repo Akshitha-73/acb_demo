@@ -263,10 +263,11 @@ function showAnswer(turn) {
   const text = esc(turn.sentences.join('')).replace(/\[(\d+)\]/g, (all, n) => turn.results[n - 1] ? `<button class="cite" onclick="showSource(${index},${n})" aria-label="Show source ${n}">${n}</button>` : '');
   const again = ['error', 'stopped', 'ai_unavailable'].includes(turn.state) ? `<button class="text-link" onclick="askAgain(${index})">Ask again</button>` : '';
   const hint = !turn.results.length && ['not_found', 'ai_unavailable'].includes(turn.state) ? (Object.values(turn.filters).some(Boolean) ? ' Try other words or clear the filters.' : ' Try other words.') : '';
-  box.innerHTML = (text ? `<p class="answer-text">${text}</p>` : '')
-    + (waiting ? `<p class="answer-wait"><i></i>${waiting}</p>` : '')
+  const part = turn.progress, reading = part && waiting;
+  box.innerHTML = (part && text ? `<p class="answer-summary">${t('chat.summary')}</p>` : '') + (text ? `<p class="answer-text">${text}</p>` : '')
+    + (waiting ? `<p class="answer-wait"><i></i>${waiting}</p>${reading && part.parts > 1 ? `<progress class="answer-progress" max="${Number(part.parts)}" value="${Number(part.part) - 1}">${waiting}</progress><p class="answer-care">${t('chat.long')}</p>` : ''}` : '')
     + (turn.message ? `<p class="answer-note ${turn.state}">${esc(turn.message)}${hint} ${again}</p>` : '')
-    + (text && !waiting ? '<p class="answer-care">AI-written. Read the source before you rely on it.</p>' : '');
+    + (text && !waiting && !part ? '<p class="answer-care">AI-written. Read the source before you rely on it.</p>' : '');
 }
 
 function showPassages(turn) {
