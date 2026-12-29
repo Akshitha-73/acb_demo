@@ -1,15 +1,14 @@
 package in.ac.ap.acms.registration;
 
+import in.ac.ap.acms.Problem;
 import in.ac.ap.acms.access.AuditLog;
 import in.ac.ap.acms.access.CaseAccess;
 import in.ac.ap.acms.access.CurrentUser;
 import in.ac.ap.acms.access.Needs;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.*;
 
@@ -42,11 +41,6 @@ public class RegistrationController {
         this.jdbc = jdbc;
     }
 
-    @ExceptionHandler
-    ResponseEntity<Map<String, Object>> invalid(InvalidForm e) {
-        return ResponseEntity.status(e.status).body(e.body);
-    }
-
     @GetMapping("/registration/options")
     @Needs("case:update")
     public Map<String, Object> options() {
@@ -62,7 +56,7 @@ public class RegistrationController {
     @GetMapping("/registration/complaints")
     @Needs(Needs.REGISTRAR)
     public List<Map<String, Object>> complaints(@RequestParam(defaultValue = "") String q) {
-        if (q.length() > 200) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Use a shorter search");
+        if (q.length() > 200) throw new Problem(HttpStatus.BAD_REQUEST, "search_too_long", "Use a shorter search");
         return service.findComplaints(currentUser.requireId(), q);
     }
 
@@ -143,7 +137,7 @@ public class RegistrationController {
         UUID userId = currentUser.requireId();
         String read = "select label, is_active active from ref.lookup_values where lookup_id = ? and lookup_type = 'legal_section'";
         List<Map<String, Object>> before = jdbc.queryForList(read + " for update", id);
-        if (before.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Legal section not found");
+        if (before.isEmpty()) throw new Problem(HttpStatus.NOT_FOUND, "section_not_found", "Legal section not found");
         jdbc.update("update ref.lookup_values set label = coalesce(?, label), is_active = coalesce(?, is_active) where lookup_id = ?",
                 request.label() == null ? null : label(request.label()), request.active(), id);
         audit.record(userId, "update", "legal_section", id, null, before.getFirst(), jdbc.queryForMap(read, id), "Legal section changed");
@@ -152,12 +146,12 @@ public class RegistrationController {
 
     private static String label(String given) {
         String label = given == null ? "" : given.replace("\u0000", "").strip();
-        if (label.isEmpty() || label.length() > 200) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter a legal section of up to 200 characters");
+        if (label.isEmpty() || label.length() > 200) throw new Problem(HttpStatus.BAD_REQUEST, "section_label", "Enter a legal section of up to 200 characters");
         return label;
     }
 
     private static Map<String, Object> data(Map<String, Object> data) {
-        if (data == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The form is empty");
+        if (data == null) throw new Problem(HttpStatus.BAD_REQUEST, "form_empty", "The form is empty");
         return data;
     }
 }

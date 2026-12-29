@@ -146,3 +146,8 @@ INSERT INTO iam.user_supervisors (user_id, supervisor_id)
 SELECT officer.user_id, senior.user_id
 FROM iam.users officer JOIN iam.users senior ON senior.login_name = 'demo.range.a'
 WHERE officer.login_name IN ('demo.io1', 'demo.io2') AND NOT EXISTS (SELECT 1 FROM iam.user_supervisors);
+
+-- "Public" makes no sense for a Discreet Enquiry. Switched off, so the form does not offer it and the server refuses it. No enquiry is changed.
+UPDATE ref.lookup_values SET is_active = false
+WHERE lookup_type = 'confidentiality' AND is_active
+  AND code IN (SELECT code FROM ref.lookup_values WHERE lookup_type = 'confidentiality' AND locale = 'en' AND lower(label) = 'public');

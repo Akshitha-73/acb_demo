@@ -6,6 +6,8 @@ services:
     image: acms-db:latest
     environment:
       POSTGRES_PASSWORD: test-only
+      DB_OWNER_PASSWORD: test-owner-only
+      DB_APP_PASSWORD: test-app-only
     tmpfs:
       - /var/lib/postgresql/data
     healthcheck:
@@ -21,7 +23,8 @@ services:
         condition: service_healthy
     environment:
       TEST_DB_URL: jdbc:postgresql://test-db:5432/acms_db
-      TEST_DB_PASSWORD: test-only
+      TEST_DB_OWNER_PASSWORD: test-owner-only
+      TEST_DB_APP_PASSWORD: test-app-only
     volumes:
       - ./pom.xml:/src/pom.xml:ro
       - ./src:/src/src:ro

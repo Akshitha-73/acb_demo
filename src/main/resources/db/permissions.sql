@@ -1,0 +1,28 @@
+-- Exactly what the app's login may do. Runs last, with every schema change. A table that is not listed here can only be read,
+-- so a new table that the app writes to must be added.
+REVOKE ALL ON ALL TABLES IN SCHEMA ref, org, iam, casework, workflow, docs, ai, reporting, integration, audit FROM PUBLIC, acms_app;
+GRANT USAGE ON SCHEMA ref, org, iam, casework, workflow, docs, ai, reporting, integration, audit TO acms_app;
+GRANT SELECT ON ALL TABLES IN SCHEMA ref, org, iam, casework, workflow, docs, ai, reporting, integration, audit TO acms_app;
+
+-- The three logs: add only. The ID and the time are left out on purpose, so an entry that supplies its own time is refused.
+GRANT INSERT (actor_user_id, action, resource_type, resource_id, case_id, request_id, source_ip, before_data, after_data, reason, result) ON audit.events TO acms_app;
+GRANT INSERT (user_id, event_type, provider, success, source_ip, client_info, failure_code) ON iam.auth_events TO acms_app;
+GRANT INSERT (document_id, document_version_id, user_id, action, purpose, source_ip, request_id) ON docs.document_access_events TO acms_app;
+
+-- Users. Ranks, permissions and unit grants can only be read.
+GRANT UPDATE (password_hash, is_active, last_login_at) ON iam.users TO acms_app;
+GRANT INSERT, UPDATE ON iam.login_state, iam.user_supervisors TO acms_app;
+GRANT INSERT, UPDATE, DELETE ON iam.login_attempts TO acms_app;
+
+-- Cases and complaints
+GRANT INSERT, UPDATE ON casework.cases, casework.case_registrations, casework.case_assignments, casework.complaints, casework.number_counters, casework.registration_drafts,
+    casework.trap_details, casework.da_details, casework.misconduct_details, casework.surprise_check_details, casework.discreet_enquiry_details, casework.regular_enquiry_details TO acms_app;
+GRANT INSERT ON casework.case_links, casework.receipts, casework.case_complaints, casework.case_receipts TO acms_app;
+GRANT INSERT, DELETE ON casework.case_parties, casework.case_legal_sections TO acms_app;
+GRANT INSERT, UPDATE ON workflow.case_stages TO acms_app;
+GRANT INSERT ON workflow.events TO acms_app;
+
+-- Search index, lists, agents and reports
+GRANT INSERT, UPDATE, DELETE ON docs.search_passages, docs.search_index_state TO acms_app;
+GRANT INSERT, UPDATE ON ref.lookup_values TO acms_app;
+GRANT INSERT ON ai.agents, ai.interactions, reporting.report_runs TO acms_app;
