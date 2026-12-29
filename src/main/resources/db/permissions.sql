@@ -17,7 +17,7 @@ GRANT INSERT, UPDATE, DELETE ON iam.login_attempts TO acms_app;
 -- Cases and complaints
 GRANT INSERT, UPDATE ON casework.cases, casework.case_registrations, casework.case_assignments, casework.complaints, casework.number_counters, casework.registration_drafts,
     casework.trap_details, casework.da_details, casework.misconduct_details, casework.surprise_check_details, casework.discreet_enquiry_details, casework.regular_enquiry_details TO acms_app;
-GRANT INSERT ON casework.case_links, casework.receipts, casework.case_complaints, casework.case_receipts TO acms_app;
+GRANT INSERT ON casework.case_handovers, casework.case_links, casework.receipts, casework.case_complaints, casework.case_receipts TO acms_app;
 GRANT INSERT, DELETE ON casework.case_parties, casework.case_legal_sections TO acms_app;
 GRANT INSERT, UPDATE ON workflow.case_stages TO acms_app;
 GRANT INSERT ON workflow.events TO acms_app;

@@ -118,4 +118,10 @@ class StageTest extends RegistrationForms {
         assertThat(back("demo.range.a", id).statusCode()).isEqualTo(200);
         assertThat(jdbc.queryForMap(values, id)).isEqualTo(Map.of("status", "court_filing", "closed", false));
     }
+
+    @Test
+    void everyStageHasALabel() throws Exception {
+        String labels = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/static/labels.js"));
+        assertThat(jdbc.queryForList("select code from ref.lifecycle_stages", String.class)).hasSize(10).allSatisfy(code -> assertThat(labels).contains("'stage." + code + "': '"));
+    }
 }

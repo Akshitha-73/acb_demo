@@ -30,7 +30,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         "spring.datasource.username=acms_app",
         "spring.datasource.password=${TEST_DB_APP_PASSWORD}",
         "acms.demo-login.enabled=true"})
-@Import(FakeAiClient.class)
+@Import({FakeAiClient.class, TestClock.class})
 abstract class ApiTest {
     static final String UNKNOWN_ID = "00000000-0000-0000-0000-000000000000";
 
@@ -39,6 +39,8 @@ abstract class ApiTest {
     static final JdbcTemplate jdbc = ownerAfterSchemaUpdate();
     @Autowired
     FakeAiClient ai;
+    @Autowired
+    TestClock clock;
 
     private static JdbcTemplate ownerAfterSchemaUpdate() {
         String url = System.getenv("TEST_DB_URL"), password = System.getenv("TEST_DB_OWNER_PASSWORD");
@@ -53,6 +55,7 @@ abstract class ApiTest {
     @BeforeEach
     void aiWorks() {
         ai.reset();
+        clock.ahead = java.time.Duration.ZERO;
     }
 
     /** One browser: it keeps its own session cookie. */

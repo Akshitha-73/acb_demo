@@ -49,7 +49,7 @@ async function openEdit(caseId) {
     for (const s of r.legalSections) if (!options.legal_section.some(x => x.code === s.code)) options.legal_section.push(s);
     if (r.officerId && !options.officers.some(x => x.code === r.officerId)) options.officers.push({code: r.officerId, label: r.officerName});
     closeDialog();
-    reg = {options, edit: {caseId, no: c.caseNo, version: r.version, unit: c.unit}, data, step: 1, reached: 3, errors: {}};
+    reg = {options, edit: {caseId, no: c.caseNo, version: r.version, unit: c.unit, canChangeOfficer: c.canChangeOfficer}, data, step: 1, reached: 3, errors: {}};
     showRegistration();
   } catch (e) { toast(e.message); }
 }
@@ -116,7 +116,9 @@ function typeStep() {
 }
 
 function officers() {
-  return reg.edit ? reg.options.officers : reg.options.officers.filter(o => o.sameUnit);
+  // An edit can be of another unit's case. An officer already chosen stays in the list.
+  const kept = [reg.data.officerId, reg.data.details.enquiryOfficerId];
+  return reg.options.officers.filter(o => reg.edit ? o.label.endsWith(' · ' + reg.edit.unit) || kept.includes(o.code) : o.sameUnit);
 }
 
 function commonStep() {
@@ -141,7 +143,7 @@ function commonStep() {
     <fieldset><legend>${t('section.legal')}${type.sectionsRequired ? ' <b aria-hidden="true">*</b>' : ` <small>(${t('hint.optional')})</small>`}</legend><p class="reg-note">${t('hint.legal')}</p>
       <div class="checks">${reg.options.legal_section.map(s => `<label><input type="checkbox" name="legal" value="${esc(s.code)}" ${reg.data.legalSections.includes(s.code) ? 'checked' : ''}><span>${esc(s.label)}</span></label>`).join('')}</div>${wrong('legalSections')}</fieldset>
     <fieldset><legend>${t('section.officer')}</legend><div class="reg-grid">
-      ${field('officerId', select('officerId', true, officers()), {required: true})}
+      ${reg.edit && !reg.edit.canChangeOfficer ? `<div class="field"><label>${t('field.officerId')}</label><p class="fixed-value">${esc(nameIn(o.officers, d.officerId))}</p><p class="field-hint">${t('error.use_assignment')}</p></div>` : field('officerId', select('officerId', true, officers()), {required: true, hint: 'assign.suggestHint'})}
       ${field('priority', select('priority', false, ['low', 'normal', 'high', 'urgent'].map(code => ({code, label: t('priority.' + code)}))), {required: true})}</div></fieldset>`;
 }
 
@@ -447,14 +449,15 @@ async function showCase(id) {
     return;
   }
   if (casePage !== mine || view !== 'case') return;
+  mine.data = c;
   const r = c.registration, item = (title, sub, label, action) => `<div class="settings-row"><div><b>${esc(title)}</b><small>${esc(sub)}</small></div><button class="text-link" onclick="${action}">${label}</button></div>`;
   const part = (title, body) => `<div class="panel page-part"><h2>${title}</h2>${body}</div>`;
-  const rows = [[t('field.type'), c.category], [t('case.stage'), c.stage], [t('field.unit'), c.unit], [t('field.officerId'), c.officer], [t('field.priority'), c.priority], [t('case.status'), c.status], [t('field.summary'), c.description, true]];
+  const rows = [[t('field.type'), c.category], [t('field.unit'), c.unit], [t('field.priority'), c.priority], [t('case.status'), c.status], [t('field.summary'), c.description, true]];
   const extra = [[t('field.source'), r.sourceName], [t('field.sourceDetails'), r.sourceDetails], [t('field.district'), r.districtName], [t('field.incidentDate'), r.incidentDate], [t('field.incidentPlace'), r.incidentPlace, true],
     [t('field.accused'), r.accused.map(a => [a.name, a.designation, a.department].filter(Boolean).join(' · ')).join('\n'), true], [t('field.legalSections'), r.legalSections.map(s => s.label).join('\n'), true]];
   const details = c.fields.map(f => [t('field.' + f.name), f.kind === 'OFFICER' ? r.details?.enquiryOfficerName : f.kind === 'CONFIDENTIALITY' ? r.details?.confidentialityName : shown(f.kind, r.details?.[f.name]), f.kind === 'LONG_TEXT']);
   const actions = back + (c.canRegisterLinked ? button(t('action.linked'), `openCreate({id:'${esc(c.caseId)}',no:'${esc(c.caseNo)}'})`) : '') + (c.canEdit ? button(t('action.edit'), `openEdit('${esc(c.caseId)}')`, 'btn primary') : '');
-  $('#content').innerHTML = head(t('case.title') + ' ' + esc(c.caseNo), t('case.sub'), actions) + `<div class="panel">${lines(rows)}</div>`
+  $('#content').innerHTML = head(t('case.title') + ' ' + esc(c.caseNo), t('case.sub'), actions) + `<div class="panel">${lines(rows)}</div>` + workflowPart(c)
     + part(t('field.complaint'), c.complaints.map(x => item(x.complaintNo, x.receiptNo, t('complaint.open'), `openComplaint('${esc(x.id)}','${esc(c.caseId)}')`)).join('') || `<p class="field-hint">${t('record.none')}</p>`)
     + (r.recorded ? part(t('record.details'), lines(extra) + `<p class="field-hint">${t('field.legalSections')}: ${t('hint.legal')}</p>`) + part(t('step.details'), lines(details) + (r.type === 'DA' && r.details ? calculation(r.details) : ''))
       : part(t('record.details'), `<p class="field-hint">${t('record.old')}</p>`))

@@ -63,6 +63,7 @@ A complaint linked to a case follows that case. An unlinked one is open to DG, A
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | `PATCH /api/cases/{caseId}` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
 | `POST /api/cases/{caseId}/stage` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
+| `POST /api/cases/{caseId}/assignment` | cases | cases | no | no | cases | cases | cases | no | no | no | no |
 | `PUT /api/cases/{caseId}/registration` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
 | `PUT /api/complaints/{id}` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
 

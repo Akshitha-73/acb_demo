@@ -116,6 +116,7 @@ public class AcmsController {
         UUID caseId = caseId(id);
         Map<String, Object> result = new LinkedHashMap<>(findCaseById(caseId));
         result.putAll(registration.view(currentUser.requireId(), caseId));
+        result.put("workflow", workflow.view(currentUser.requireId(), caseId));
         auditLog.record(currentUser.requireId(), "view", "case", caseId, caseId, null, null, "Opened in ACMS");
         return result;
     }
