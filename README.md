@@ -246,6 +246,7 @@ The **Creation AI** menu does the same after you choose a case, and lists the do
 - **Case details** come from the database. The AI writes only the paragraphs, one section at a time, and each AI sentence shows its source.
 - **Missing details** appear as `[To be completed: ...]`. Without Ollama everything works except the AI paragraphs.
 - **Review:** Draft, Sent for review, Returned, Approved. After approval the document is locked and gets a number and SHA-256 fingerprints.
+- **Real AI results:** the texts, mistakes and times are in `docs/ai-drafting-real-ai.md`.
 - **PDF files** are made by LibreOffice inside the app image, which makes the image about 600 MB larger. `PDF_PROGRAM` names another program.
 
 The rules are in `docs/decisions.md`.
