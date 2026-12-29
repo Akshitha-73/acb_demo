@@ -241,6 +241,7 @@ Known faults of the AI summaries are in `docs/backlog.md`.
 ## Documents written in the app
 
 "Create document" on the case page starts a press note, witness notice, enquiry report, letter to Government, chargesheet draft or other document.
+The **Creation AI** menu does the same after you choose a case, and lists the documents you may open and those waiting for your review.
 
 - **Case details** come from the database. The AI writes only the paragraphs, one section at a time, and each AI sentence shows its source.
 - **Missing details** appear as `[To be completed: ...]`. Without Ollama everything works except the AI paragraphs.

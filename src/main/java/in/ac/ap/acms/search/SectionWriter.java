@@ -29,14 +29,14 @@ public class SectionWriter {
     public record Sentence(String text, List<Found> sources) {
     }
 
-    /** Outcome is written, nothing_supported or ai_unavailable. */
+    /** Outcome is written, nothing_supported, already_written (the other sections say it) or ai_unavailable. */
     public record Result(String outcome, int sentences, int removed) {
     }
 
     public enum Change { REWRITE, SHORTEN, EXPAND }
 
     private static final Logger log = LoggerFactory.getLogger(SectionWriter.class);
-    private static final int PASSAGES = 5, LONGEST_CASE_RECORD = 2500;
+    private static final int PASSAGES = 5, ATTEMPTS = 4, LONGEST_CASE_RECORD = 2500;
 
     private static final String RULES = """
             You are a police clerk who writes one paragraph of an official document.
@@ -70,10 +70,13 @@ public class SectionWriter {
     public List<Source> passages(UUID userId, Collection<UUID> documents, String topic) {
         if (documents.isEmpty()) return List.of();
         String vector = null;
-        try {
-            vector = topic == null ? null : Arrays.toString(ai.embedQuestion(topic));
-        } catch (Exception e) {
-            log.warn("The embedding model is not available: {}", e.toString());
+        for (int attempt = 1; topic != null && vector == null; attempt++) {
+            try {
+                vector = Arrays.toString(ai.embedQuestion(topic));
+            } catch (Exception e) {
+                log.warn("The embedding model is not available: {}", e.toString());
+                if (!tryAgain(e, attempt)) break;
+            }
         }
         return jdbc.query(CaseAccess.WITH_VISIBLE_CASES + """
                 , readable as (select d.document_id, d.title, d.current_version_id from docs.documents d join visible_cases using (case_id) where d.document_id in (:documents) and d.status = 'active')
@@ -91,16 +94,17 @@ public class SectionWriter {
     /**
      * Sends each sentence to onSentence once a source supports it and allowed accepts it. sources: the case record first, then the passages, best first.
      * The model reads the best few. A sentence may be supported by any of them.
+     * already: the text of the other sections. What they say is not said again.
      * people: names and designations by role ("accused", "complainant", "investigator"), to check who did what.
      */
-    public Result write(String topic, String need, int sentences, List<Source> sources, Map<String, List<String>> people, Predicate<String> allowed, Consumer<Sentence> onSentence) {
+    public Result write(String topic, String need, String already, int sentences, List<Source> sources, Map<String, List<String>> people, Predicate<String> allowed, Consumer<Sentence> onSentence) {
         List<Source> read = sources.subList(0, Math.min(PASSAGES + 1, sources.size()));
         StringBuilder prompt = new StringBuilder("Sources:\n");
         for (Source s : read) prompt.append("--- ").append(s.title()).append("\n").append(s.documentId() == null && s.text().length() > LONGEST_CASE_RECORD ? s.text().substring(0, LONGEST_CASE_RECORD) : s.text().strip()).append("\n");
         prompt.append("---\nTopic of the paragraph: ").append(topic);
         if (need != null && !need.isBlank()) prompt.append("\nWhat the officer asked for (a wish, not a fact): ").append(need.replaceAll("\\s+", " "));
         prompt.append("\nWrite the paragraph now, only from the sources, at most ").append(sentences).append(" sentences.");
-        return run(RULES.formatted(sentences), prompt.toString(), sources, sentences + 1, new LineCheck(sources, people, false), allowed, onSentence);
+        return run(RULES.formatted(sentences), prompt.toString(), sources, sentences + 1, already, new LineCheck(sources, people, false), allowed, onSentence);
     }
 
     /** The original text is the first source, so a fact that is not in it, or for EXPAND in the sources, is removed. */
@@ -117,13 +121,15 @@ public class SectionWriter {
             for (Source s : sources.subList(0, Math.min(PASSAGES, sources.size()))) prompt.append("--- Source: ").append(s.title()).append("\n").append(s.text().strip()).append("\n");
         }
         prompt.append("---\nWrite the new text now.");
-        return run(CHANGE_RULES.formatted(task, change == Change.EXPAND ? " and the sources" : ""), prompt.toString(), all, 20, new LineCheck(all, people, change != Change.EXPAND), allowed, onSentence);
+        return run(CHANGE_RULES.formatted(task, change == Change.EXPAND ? " and the sources" : ""), prompt.toString(), all, 20, "", new LineCheck(all, people, change != Change.EXPAND), allowed, onSentence);
     }
 
-    private Result run(String rules, String prompt, List<Source> sources, int most, LineCheck lines, Predicate<String> allowed, Consumer<Sentence> onSentence) {
+    private Result run(String rules, String prompt, List<Source> sources, int most, String already, LineCheck lines, Predicate<String> allowed, Consumer<Sentence> onSentence) {
         SourceChecker checker = new SourceChecker(sources.stream().map(s -> new SourceChecker.Source(s.title(), "", s.text())).toList());
         Set<String> seen = new HashSet<>();
-        int[] count = new int[2];
+        String others = " " + Mentions.normal(already) + " ";
+        // Kept, left out, and said before.
+        int[] count = new int[3];
         Consumer<String> judge = raw -> {
             String sentence = SourceChecker.CITATION.matcher(raw).replaceAll(" ").replace("**", "").strip();
             if (sentence.isEmpty() || sentence.matches("(?i)\\W*(NOTHING|NO_ANSWER)\\W*") || count[0] >= most) return;
@@ -134,6 +140,10 @@ public class SectionWriter {
                 count[1]++;
                 return;
             }
+            if (others.contains(" " + Mentions.normal(text) + " ")) {
+                count[2]++;
+                return;
+            }
             if (!seen.add(Mentions.normal(text))) return;
             count[0]++;
             onSentence.accept(new Sentence(text, places.stream().map(place -> {
@@ -141,7 +151,6 @@ public class SectionWriter {
                 return new Found(s.documentId(), s.title(), s.page(), place.getValue().isEmpty() ? checker.closestLine(text, place.getKey() + 1) : place.getValue(), false);
             }).toList()));
         };
-        // Ollama sometimes refuses one request while it loads a model.
         for (int attempt = 1; ; attempt++) {
             try {
                 read(rules, prompt, judge, () -> count[0] < most);
@@ -150,10 +159,10 @@ public class SectionWriter {
                 throw e;
             } catch (Exception e) {
                 log.warn("The chat model could not write: {}", e.toString());
-                if (attempt == 2 || count[0] + count[1] > 0 || !pause()) return new Result("ai_unavailable", count[0], count[1]);
+                if (count[0] + count[1] + count[2] > 0 || !tryAgain(e, attempt)) return new Result("ai_unavailable", count[0], count[1]);
             }
         }
-        return new Result(count[0] == 0 ? "nothing_supported" : "written", count[0], count[1]);
+        return new Result(count[0] > 0 ? "written" : count[2] > 0 ? "already_written" : "nothing_supported", count[0], count[1]);
     }
 
     private void read(String rules, String prompt, Consumer<String> judge, java.util.function.BooleanSupplier more) {
@@ -174,11 +183,18 @@ public class SectionWriter {
         if (waiting.toString().strip().matches("(?s).*[.!?][\"”)\\]\\d]*")) judge.accept(waiting.toString());
     }
 
-    private static boolean pause() {
+    /**
+     * Ollama refuses a request now and then: while it loads a model, or when Windows has no free port for it ("Only one usage of each socket address").
+     * A moment later it works. Ollama that is switched off gives another error, and then the user should not wait.
+     */
+    private static boolean tryAgain(Exception e, int attempt) {
+        boolean answered = false;
+        for (Throwable t = e; t != null && !answered; t = t.getCause()) answered = String.valueOf(t.getMessage()).matches("(?s).*\\b(?:400|5\\d\\d)\\b.*");
+        if (attempt >= (answered ? ATTEMPTS : 2)) return false;
         try {
-            Thread.sleep(1500);
+            Thread.sleep(answered ? attempt * 1500L : 500);
             return true;
-        } catch (InterruptedException e) {
+        } catch (InterruptedException stopped) {
             Thread.currentThread().interrupt();
             return false;
         }

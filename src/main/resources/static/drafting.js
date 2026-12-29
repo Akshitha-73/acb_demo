@@ -546,7 +546,7 @@ function paperBusy(on) {
 }
 
 /** The words the user reads when the AI did not write. */
-const aiProblem = done => done.outcome === 'ai_unavailable' ? t('paper.ai.off') : done.outcome === 'nothing_supported' ? t('paper.ai.nothing', {n: done.removed}) : '';
+const aiProblem = done => done.outcome === 'ai_unavailable' ? t('paper.ai.off') : done.outcome === 'nothing_supported' ? t('paper.ai.nothing', {n: done.removed}) : done.outcome === 'already_written' ? t('paper.ai.already') : '';
 
 /** Calls the AI, and gives each checked sentence to onSentence. Returns the last line, or {outcome: 'stopped' | 'error', message}. */
 async function askPaperAi(path, body, onSentence) {
@@ -651,6 +651,7 @@ async function changePaperText(action) {
   if ($('#modal').open) closeDialog();
   if (done.outcome === 'stopped') return toast(t('paper.ai.stopped'));
   if (done.outcome === 'error' || !runs.length || done.outcome === 'ai_unavailable') return dialog(t('paper.' + action), `<p class="reg-note" role="alert">${esc(done.message || aiProblem(done))}</p>`, button(t('action.close'), 'closeDialog()', 'btn primary'));
+  if (runs.map(r => r.t).join('').replace(/\s+/g, ' ').trim() === text.replace(/\s+/g, ' ').trim()) return dialog(t('paper.' + action), `<p class="reg-note" role="status">${t('paper.ai.same')}</p>`, button(t('action.close'), 'closeDialog()', 'btn primary'));
   offerPaperText(text, runs, done.removed ? ' ' + t('paper.ai.removed', {n: done.removed}) : '', async () => {
     editPaper(content => {
       const parts = paperParts(content.find(b => b.id === at.id))[at.part], all = [...cutRuns(parts, 0, at.from), ...(/^\s/.test(text) ? [{t: ' '}] : []), ...runs, ...(/\s$/.test(text) ? [{t: ' '}] : []), ...cutRuns(parts, at.to, Infinity)];

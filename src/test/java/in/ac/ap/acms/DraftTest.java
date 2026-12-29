@@ -183,6 +183,17 @@ class DraftTest extends RegistrationForms {
     }
 
     @Test
+    void whatOneSectionSaysIsNotRepeatedInTheNext() throws Exception {
+        String id = investigating("TRAP"), draft = create(IO, id, "enquiry_report", paper(id, "Fictional room note", PAPER));
+        jdbc.update("update docs.drafts set content = replace(content::text, '[To be completed: the allegation', 'No receipt was given. [To be completed: the allegation')::jsonb where draft_id=?::uuid", draft);
+        assertThat(page(IO, draft)).contains("No receipt was given.");
+        ai.answer = List.of("No receipt was given. ", "The mediator counted the marked notes in the office room.");
+        assertThat(sentences(ai("/drafts/" + draft + "/sections/steps/write"))).containsExactly("The mediator counted the marked notes in the office room.");
+        ai.answer = List.of("No receipt was given.");
+        assertThat(ai("/drafts/" + draft + "/sections/steps/write").getLast()).containsEntry("outcome", "already_written");
+    }
+
+    @Test
     void theAiChangesOnlyWhatItIsGivenAndAddsNoFacts() throws Exception {
         String id = investigating("TRAP"), draft = create(IO, id, "enquiry_report", paper(id, "Fictional room note", PAPER));
         String before = page(IO, draft);

@@ -425,7 +425,8 @@ public class DraftService {
         return new Work(d, userId, key, onSentence -> {
             List<Source> sources = new ArrayList<>(List.of(new Source(null, CASE_RECORD, null, c.text(d.type() == DraftType.PRESS_NOTE))));
             sources.addAll(writer.passages(userId, sourceDocuments(draftId), topic + (d.request() == null ? "" : ". " + d.request())));
-            return writer.write(topic, d.request(), section.sentences(), sources, roles(c), check.allowed(d.type(), c), onSentence);
+            String others = Blocks.all(d.content().stream().filter(b -> b.get("key") != null && !key.equals(b.get("key"))).toList());
+            return writer.write(topic, d.request(), others, section.sentences(), sources, roles(c), check.allowed(d.type(), c), onSentence);
         });
     }
 

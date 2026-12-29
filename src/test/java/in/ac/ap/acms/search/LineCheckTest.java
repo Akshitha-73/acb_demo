@@ -65,6 +65,8 @@ class LineCheckTest {
             "The permit register was burnt and compared with the complaint.",
             "The office assistant asked the team for the money.",
             "The marked notes were recovered from the desk drawer of the clerk.",
+            "On 15 October 2026, the sealed hand-wash sample was collected and tested positive for marking powder.",
+            "On 30 October 2026, the statement of Witness 4 was recorded and the hand-wash test was positive for the marking powder.",
             "He took the money.",
             "The mediators took the money."})
     void wrongSentencesAreLeftOut(String sentence) {

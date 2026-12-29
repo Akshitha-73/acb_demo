@@ -64,7 +64,8 @@ final class LineCheck {
                 Facts facts = new Facts(text);
                 if (text.isBlank()) continue;
                 boolean hasDate = Mentions.facts(text).stream().anyMatch(m -> m.kind() == Mentions.Kind.DATE);
-                if (hasDate) dated = text;
+                // "Date: 27 October" is the date of what follows. "Sample: ..., sealed on 15 October" speaks only of the sample.
+                if (hasDate && (dated.isEmpty() || !text.matches("(?s)(?!(?i:date|entry)\\b)[^:.]{2,40}:\\s.*"))) dated = text;
                 add(i, raw.strip(), text, hasDate || record ? "" : dated, source.title(), false);
                 if (record && !raw.matches("(?i)(?:evidence|legal section|witness|complainant)\\b.*")) all.append(text).append("\n");
                 carried = deeds(text, speaker, carried, deeds);
@@ -110,8 +111,11 @@ final class LineCheck {
         // What is said about an evidence item must be in the line of that item.
         List<String> items = EVIDENCE.matcher(text).results().map(java.util.regex.MatchResult::group).toList();
         Set<Map.Entry<Integer, String>> found = new LinkedHashSet<>();
-        for (String part : parts(text)) {
-            Optional<Map.Entry<Integer, String>> line = part(part, items);
+        List<String> parts = parts(text);
+        // "On 15 October the sample was collected and tested positive": readers take the date for both, so it must be right for both.
+        Facts dated = loose ? null : parts.stream().map(Facts::new).filter(Facts::hasDates).findFirst().orElse(null);
+        for (String part : parts) {
+            Optional<Map.Entry<Integer, String>> line = part(part, items, dated);
             if (line.isEmpty()) return List.of();
             found.add(line.get());
         }
@@ -130,8 +134,10 @@ final class LineCheck {
         return parts;
     }
 
-    private Optional<Map.Entry<Integer, String>> part(String part, List<String> items) {
+    /** dated: the part of the sentence with a date, or null. */
+    private Optional<Map.Entry<Integer, String>> part(String part, List<String> items, Facts dated) {
         Facts claim = new Facts(part);
+        boolean otherDate = dated != null && !claim.hasDates();
         // "Witnesses 1, 2 and 3": each of them needs a line of their own.
         if (claim.people().size() > 1 && !claim.people().stream().allMatch(p -> lines.stream().anyMatch(l -> l.withContext().people().contains(p) && sameSense(claim, l) && claim.words().stream().filter(w -> l.facts().words().contains(w)).count() * 2 >= claim.words().size())))
             return Optional.empty();
@@ -142,7 +148,7 @@ final class LineCheck {
             if (!items.isEmpty() && items.stream().noneMatch(line.text()::contains)) continue;
             if (line.facts().telugu || !claim.namesAreIn(everything.get(line.source()))) continue;
             boolean facts = several ? claim.datesAndNumbersAreIn(line.withContext()) : line.record() ? claim.numbersAndPeopleAreIn(line.withContext()) && datesOfTheRecord(claim, line.source()) : claim.datesAndNumbersAreIn(line.withContext()) && claim.numbersAndPeopleAreIn(line.withContext());
-            if (!facts || !sameSense(claim, line)) continue;
+            if (!facts || !sameSense(claim, line) || otherDate && !hasDateOf(dated, claim, line)) continue;
             long same = claim.sharedWords(line.withContext()), all = claim.words().size(), missing = all - same;
             if (loose ? same * 2 < all : missing > Math.max(all > 2 ? 1 : 0, all / 4) || same < Math.min(2, all) || !mayBeMissing(claim, line)) continue;
             double share = all == 0 ? 1 : (double) same / all + (line.record() ? 0 : 0.01);
@@ -166,6 +172,10 @@ final class LineCheck {
     /** A date in the case record counts only for what its own line is about. */
     private boolean datesOfTheRecord(Facts claim, int source) {
         return !claim.hasDates() || lines.stream().anyMatch(l -> l.source() == source && !l.record() && claim.datesAreIn(l.facts()) && claim.sharedWords(l.facts()) > 0);
+    }
+
+    private boolean hasDateOf(Facts dated, Facts claim, Line line) {
+        return line.record() ? lines.stream().anyMatch(l -> l.source() == line.source() && !l.record() && dated.datesAreIn(l.facts()) && claim.sharedWords(l.facts()) * 2 >= claim.words().size()) : dated.datesAreIn(line.withContext());
     }
 
     /** "No statement was recorded" and "a statement was recorded" do not support each other. */

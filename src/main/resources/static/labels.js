@@ -229,7 +229,7 @@ const LABELS = {
     'paper.ai.progress': 'Writing. Sentences so far: {n}', 'paper.ai.changing': 'The AI is working on the selected text…',
     'paper.ai.done': 'Sentences written: {n}. Click a sentence to see its source.', 'paper.ai.removed': 'Sentences left out because no source supported them: {n}.',
     'paper.ai.stopped': 'Stopped. Nothing was changed.', 'paper.ai.stopped.some': 'Stopped. Sentences kept: {n}.', 'paper.ai.cut': 'The AI stopped working. Sentences kept: {n}.',
-    'paper.ai.nothing': 'The AI found nothing that a source supports, so this part stays open. Sentences left out: {n}.',
+    'paper.ai.already': 'The AI found only what another part of this document already says, so this part stays open.', 'paper.ai.same': 'The AI found no other words that the sources support. Your text stays as it is.', 'paper.ai.nothing': 'The AI found nothing that a source supports, so this part stays open. Sentences left out: {n}.',
     'paper.ai.off': 'The AI is not available now. The case details are filled in, and you can write this part yourself.', 'paper.ai.lost': 'The connection was lost. Try again.',
     'paper.ai.sources': 'The AI may read the case record and:', 'paper.ai.recordOnly': 'You chose no documents, so the AI reads only the case record.', 'paper.offer': 'Before and after',
     'paper.offer.note': 'Nothing changes until you accept.', 'paper.offer.keep': 'Keep my text', 'paper.offer.accept': 'Use the new text',

@@ -156,6 +156,9 @@ These are demo assumptions. The formats are not the official formats of the ACB.
   record and the documents the user chose. A sentence without a source is left out, and the screen says how many were.
 - Every part of an AI sentence must match one line of a source: its date, its people, "no" and "not", and who did it. When in doubt the
   sentence is left out, so a part can stay "[To be completed]" although the papers say something about it.
+- A date in a sentence must be right for every part of the sentence. What one section already says is not repeated in the next.
+- When Ollama refuses a request, the app tries up to four times within about ten seconds. On Windows this happens when other programs use up the
+  network ports ("Only one usage of each socket address").
 - The AI does not use Telugu papers for a paragraph, because their sentences cannot be compared line by line with English ones.
 - If a document says something else than the case, the case wins and the final check lists the difference.
 - An AI sentence that the user changes becomes the user's own text. The user confirms having compared the AI sentences before sending.
