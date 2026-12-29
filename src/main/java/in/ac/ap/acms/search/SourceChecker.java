@@ -55,6 +55,26 @@ final class SourceChecker {
         this.lines = sources.stream().map(s -> clauses(s.text())).toList();
     }
 
+    /** The line of a source that comes closest to this sentence, to show it next to the sentence. */
+    String closestLine(String sentence, int source) {
+        Facts claim = new Facts(sentence);
+        String best = "";
+        long most = -1;
+        for (String line : sentences(sources.get(source - 1).text())) {
+            Facts facts = new Facts(line);
+            long shared = claim.sharedWords(facts) + 2 * claim.sharedFacts(facts);
+            if (shared > most) {
+                most = shared;
+                best = line.strip();
+            }
+        }
+        return best.length() > 400 ? best.substring(0, 399) + "…" : best;
+    }
+
+    boolean isTranslated(String sentence, int source) {
+        return new Facts(sentence).telugu != facts.get(source - 1).telugu;
+    }
+
     /** Returns the sentence with citations that support it, or empty if no passage does. */
     Optional<Checked> check(String sentence) {
         SortedSet<Integer> cited = new TreeSet<>();

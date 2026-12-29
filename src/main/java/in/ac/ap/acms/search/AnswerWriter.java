@@ -25,7 +25,7 @@ public class AnswerWriter {
     private static final int PASSAGES_FOR_MODEL = 3;
     private static final int MAX_SENTENCES = 3;
     /** A sentence ends at a full stop, or a line break. Citations written after the full stop belong to it. */
-    private static final Pattern SENTENCE_END = Pattern.compile("(?<!\\b(?:Rs|No|Dr|Mr|Mrs|Sri|Smt))[.!?](?:\\s*\\[[\\d,\\s]+])*(?=\\s+[^\\s\\[])|\\n+");
+    static final Pattern SENTENCE_END = Pattern.compile("(?<!\\b(?:Rs|No|Dr|Mr|Mrs|Sri|Smt))[.!?](?:\\s*\\[[\\d,\\s]+])*(?=\\s+[^\\s\\[])|\\n+");
 
     /** Put first and last again, in this wording, because the small model otherwise leaves out citations or cites the wrong passage. */
     private static final String RULES = """
@@ -172,8 +172,8 @@ public class AnswerWriter {
     }
 
     /** Thrown when the browser has gone, to stop the model. */
-    static class ClientGoneException extends RuntimeException {
-        ClientGoneException(Throwable cause) {
+    public static class ClientGoneException extends RuntimeException {
+        public ClientGoneException(Throwable cause) {
             super(cause);
         }
     }

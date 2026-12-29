@@ -69,8 +69,31 @@ A complaint linked to a case follows that case. An unlinked one is open to DG, A
 | `GET /api/ai/search/filters` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/ai/search` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/ai/search/answer` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
-| `POST /api/ai/draft` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/ai/analytics` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+
+## Documents written in the app
+
+Who can change the case can write a document for it. The DG can too, and an ADG reviews it. Only its author, its reviewer and an officer who took over see a draft. To others it looks like a missing one. An approved document follows its case.
+
+| Route | DG | ADG | IG | DIG | SP | ADDITIONAL_SP | DSP | INSPECTOR | SUB_INSPECTOR | ADMINISTRATOR | Signed out |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `GET /api/cases/{caseId}/draft-options` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/cases/{caseId}/drafts` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `GET /api/drafts/{id}` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `PUT /api/drafts/{id}` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `GET /api/drafts/{id}/versions` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/drafts/{id}/versions` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `GET /api/drafts/{id}/versions/{no}` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/drafts/{id}/versions/{no}/restore` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `GET /api/drafts/{id}/check` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/drafts/{id}/case-seen` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/drafts/{id}/sections/{key}/write` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/drafts/{id}/change` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/drafts/{id}/comments` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/drafts/{id}/comments/{commentId}/resolve` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/drafts/{id}/send` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/drafts/{id}/decision` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `GET /api/drafts/{id}/file` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 
 ## Changing a case
 

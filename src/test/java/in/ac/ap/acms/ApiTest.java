@@ -32,7 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         "acms.evidence.dir=target/evidence-test",
         "acms.overdue-check.hourly=false",
         "acms.demo-login.enabled=true"})
-@Import({FakeAiClient.class, TestClock.class})
+@Import({FakeAiClient.class, TestClock.class, in.ac.ap.acms.drafting.FakePdfMaker.class})
 abstract class ApiTest {
     static final String UNKNOWN_ID = "00000000-0000-0000-0000-000000000000";
 

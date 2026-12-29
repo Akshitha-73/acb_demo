@@ -15,6 +15,7 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -45,10 +46,12 @@ public class ClosureService {
     private final DeadlineService deadlines;
     private final NotificationService notifications;
     private final CaseFiles files;
+    private final TransactionTemplate transaction;
     private final AuditLog audit;
     private final Clock clock;
 
-    ClosureService(NamedParameterJdbcTemplate jdbc, CaseAccess access, AssignmentService assignment, WorkflowService workflow, DeadlineService deadlines, NotificationService notifications, CaseFiles files, AuditLog audit, Clock clock) {
+    ClosureService(NamedParameterJdbcTemplate jdbc, CaseAccess access, AssignmentService assignment, WorkflowService workflow, DeadlineService deadlines, NotificationService notifications, CaseFiles files, TransactionTemplate transaction, AuditLog audit, Clock clock) {
+        this.transaction = transaction;
         this.jdbc = jdbc;
         this.access = access;
         this.assignment = assignment;
@@ -75,6 +78,7 @@ public class ClosureService {
         result.put("requestId", waiting ? live.id().toString() : null);
         result.put("outcomes", outcomes(caseId));
         result.put("openTasks", open.openTasks());
+        result.put("approvedReports", investigating && officer ? approvedReports(caseId) : List.of());
         result.put("evidence", open.evidence());
         result.put("outside", open.outside());
         Stage back = access.hasRank(userId, REOPENING_RANKS) ? reopensTo(caseId).orElse(null) : null;
@@ -89,6 +93,11 @@ public class ClosureService {
                 where q.case_id = :id and q.set_aside_at is null order by q.requested_at desc
                 """, Map.of("id", caseId)));
         return result;
+    }
+
+    /** Approved documents that can be the final report. */
+    private List<Map<String, Object>> approvedReports(UUID caseId) {
+        return jdbc.queryForList("select document_id::text id, document_no \"no\", title from docs.drafts where case_id = :id and status = 'approved' and set_aside_at is null and draft_type in ('enquiry_report', 'chargesheet_draft', 'other_document') order by decided_at desc", Map.of("id", caseId));
     }
 
     private Checklist checklist(UUID caseId) {
@@ -125,7 +134,7 @@ public class ClosureService {
 
     // ---------- Asking ----------
 
-    /** data: outcome, summary, and outsideReason if a chargesheet is recommended while evidence is still outside. The final report is a file. */
+    /** data: outcome, summary, and outsideReason if a chargesheet is recommended while evidence is still outside. The final report is a file, or approvedReport: the ID of a document that was approved in the app. */
     public void request(UUID userId, UUID caseId, Map<String, String> data, MultipartFile report) throws IOException {
         requireAsker(userId, caseId);
         FieldReader form = new FieldReader(clock);
@@ -135,12 +144,12 @@ public class ClosureService {
         if (form.errors.isEmpty()) outsideOrStop(caseId, outcome, outsideReason);
         String caseNo = jdbc.queryForObject("select case_no from casework.cases where case_id = :id", Map.of("id", caseId), String.class);
         List<String> outside = new ArrayList<>();
-        // Reading a large file takes time, so everything is checked again with the case locked.
-        files.receiveFinalReport(userId, caseId, form, "file", report, caseNo + " · Final report", () -> {
+        Runnable firstCheck = () -> {
             lock(caseId);
             requireAsker(userId, caseId);
             outside.addAll(outsideOrStop(caseId, outcome, outsideReason));
-        }, document -> {
+        };
+        java.util.function.Consumer<UUID> record = document -> {
             UUID id = jdbc.queryForObject("insert into workflow.closure_requests(case_id, outcome, summary, report_document_id, requested_by, outside_items, outside_reason) values (:case, :outcome, :summary, :document, :user, cast(:outside as text[]), :reason) returning request_id",
                     new MapSqlParameterSource("case", caseId).addValue("outcome", outcome).addValue("summary", summary).addValue("document", document).addValue("user", userId)
                             .addValue("outside", outside.toArray(String[]::new), Types.ARRAY).addValue("reason", outside.isEmpty() ? null : outsideReason, Types.VARCHAR), UUID.class);
@@ -154,6 +163,19 @@ public class ClosureService {
             audit.record(userId, "request_closure", "case", caseId, caseId, null, after, "Closure requested");
             deadlines.settle(caseId);
             access.closureApprovers(caseId).forEach(p -> notifications.tell(userId, p.userId(), caseId, null, Code.CLOSURE_REQUESTED));
+        };
+        String approved = form.text("approvedReport", data.get("approvedReport"), false, 100);
+        if (approved == null) {
+            // Reading a large file takes time, so everything is checked again with the case locked.
+            files.receiveFinalReport(userId, caseId, form, "file", report, caseNo + " · Final report", firstCheck, record);
+            return;
+        }
+        UUID document = approvedReports(caseId).stream().map(r -> (String) r.get("id")).filter(approved::equals).findFirst().map(UUID::fromString).orElse(null);
+        if (document == null) form.errors.put("approvedReport", "unknown_choice");
+        if (!form.errors.isEmpty()) throw InvalidForm.wrong(form.errors);
+        transaction.executeWithoutResult(status -> {
+            firstCheck.run();
+            record.accept(document);
         });
     }
 

@@ -237,7 +237,7 @@ final class Facts {
         return s.length() > 3 && s.charAt(s.length() - 1) == s.charAt(s.length() - 2) ? s.substring(0, s.length() - 1) : s;
     }
 
-    private static String sound(String word) {
+    static String sound(String word) {
         String from = "కఖగఘచఛజఝటఠడఢతథదధనణపఫబభమంయరఱలళవశషసహ";
         String to = "kkggccjjttddttddnnppbbmnyrrllvsssh";
         StringBuilder sound = new StringBuilder();

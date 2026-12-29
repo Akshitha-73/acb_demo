@@ -1,0 +1,489 @@
+package in.ac.ap.acms.drafting;
+
+import in.ac.ap.acms.Problem;
+import in.ac.ap.acms.access.AuditLog;
+import in.ac.ap.acms.access.CaseAccess;
+import in.ac.ap.acms.drafting.CaseRecord.Details;
+import in.ac.ap.acms.drafting.CaseRecord.Item;
+import in.ac.ap.acms.registration.FieldReader;
+import in.ac.ap.acms.registration.InvalidForm;
+import in.ac.ap.acms.search.SectionWriter;
+import in.ac.ap.acms.search.SectionWriter.*;
+import in.ac.ap.acms.workflow.WorkflowService;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.ObjectMapper;
+
+import java.sql.Types;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.*;
+import java.util.function.Consumer;
+import java.util.stream.Collectors;
+
+/**
+ * Writing a document from a case: starting it, saving it, its versions, and the help of the AI. DraftReview does the rest.
+ * A draft is seen by its author, by the reviewer once it was sent, and by the investigating officer if its author can no longer change the case.
+ * An approved document is seen by everyone who can open the case.
+ */
+@Service
+public class DraftService {
+    static final String CASE_RECORD = "Case record";
+    private static final Duration AUTOSAVE_VERSION = Duration.ofMinutes(10);
+
+    record Draft(UUID id, UUID caseId, DraftType type, String title, String request, String status, List<Map<String, Object>> content, int revision, Map<String, Object> seen,
+                 UUID author, UUID sentBy, UUID reviewer, UUID decidedBy, UUID documentId, String documentNo, OffsetDateTime createdAt) {
+        boolean open() {
+            return status.equals("draft") || status.equals("returned");
+        }
+    }
+
+    private final NamedParameterJdbcTemplate jdbc;
+    private final CaseAccess access;
+    private final AuditLog audit;
+    private final ObjectMapper json;
+    private final Clock clock;
+    private final WorkflowService workflow;
+    private final CaseRecord records;
+    private final DraftCheck check;
+    private final SectionWriter writer;
+    private final WordFile word;
+
+    DraftService(NamedParameterJdbcTemplate jdbc, CaseAccess access, AuditLog audit, ObjectMapper json, Clock clock, WorkflowService workflow, CaseRecord records, DraftCheck check, SectionWriter writer, WordFile word) {
+        this.jdbc = jdbc;
+        this.access = access;
+        this.audit = audit;
+        this.json = json;
+        this.clock = clock;
+        this.workflow = workflow;
+        this.records = records;
+        this.check = check;
+        this.writer = writer;
+        this.word = word;
+    }
+
+    // ---------- Who may do what ----------
+
+    /** The people who can change the case. The DG cannot, but may write documents: an ADG reviews them. */
+    boolean mayWrite(UUID userId, UUID caseId) {
+        return access.canEditCase(userId, caseId) || access.hasRank(userId, "DG") && access.canReadCase(userId, caseId) && !access.isClosed(caseId);
+    }
+
+    private boolean isOfficer(UUID userId, UUID caseId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from casework.case_assignments a where a.case_id = :case and a.user_id = :user and a.status = 'active' and a.effective_from <= now() and (a.effective_to is null or a.effective_to > now()))",
+                Map.of("case", caseId, "user", userId), Boolean.class));
+    }
+
+    /** The author, or the present officer of the case if the author can no longer change it. */
+    boolean isWriter(UUID userId, Draft d) {
+        return userId.equals(d.author()) || isOfficer(userId, d.caseId()) && !mayWrite(d.author(), d.caseId());
+    }
+
+    boolean mayEdit(UUID userId, Draft d) {
+        return d.open() && isWriter(userId, d) && mayWrite(userId, d.caseId());
+    }
+
+    /** Blocked, set aside and missing ones look the same. */
+    Draft open(UUID userId, UUID draftId) {
+        Problem missing = new Problem(HttpStatus.NOT_FOUND, "draft_not_found", "Draft not found");
+        Draft d = find(draftId, false).orElseThrow(() -> missing);
+        boolean reviews = !d.status().equals("draft") && userId.equals(d.reviewer()) || d.status().equals("in_review") && isReviewer(userId, d);
+        if (!access.canReadCase(userId, d.caseId()) || !d.status().equals("approved") && !isWriter(userId, d) && !reviews) throw missing;
+        return d;
+    }
+
+    Draft requireEditor(UUID userId, UUID draftId) {
+        Draft d = open(userId, draftId);
+        if (d.status().equals("approved")) throw new Problem(HttpStatus.CONFLICT, "document_locked", "This document is approved and locked");
+        if (d.status().equals("in_review")) throw new Problem(HttpStatus.CONFLICT, "document_in_review", "This document is with the reviewer. It cannot be changed now.");
+        access.requireOpen(userId, d.caseId());
+        if (!mayEdit(userId, d)) throw new Problem(HttpStatus.FORBIDDEN, "document_read_only", "You can read this document but not change it");
+        return d;
+    }
+
+    /** The stored reviewer, or whoever would get it now if that person can no longer open the case. Never someone who worked on the text. */
+    boolean isReviewer(UUID userId, Draft d) {
+        if (wroteOn(userId, d)) return false;
+        if (userId.equals(d.reviewer())) return true;
+        if (d.reviewer() != null && access.canReadCase(d.reviewer(), d.caseId())) return access.hasRank(d.reviewer(), "DG") && access.hasRank(userId, "DG");
+        return d.sentBy() != null && reviewerFor(d.sentBy(), d.caseId()).filter(p -> p.userId().equals(userId)).isPresent();
+    }
+
+    boolean wroteOn(UUID userId, Draft d) {
+        return userId.equals(d.author()) || userId.equals(d.sentBy()) || !jdbc.queryForList("select 1 from docs.draft_versions where draft_id = :id and created_by = :user limit 1", Map.of("id", d.id(), "user", userId)).isEmpty();
+    }
+
+    /** An Inspector's or Sub-Inspector's document goes to a DSP, or to the DG if there is none. Everybody else's goes to the DG, and the DG's to an ADG. */
+    Optional<CaseAccess.Person> reviewerFor(UUID sender, UUID caseId) {
+        List<CaseAccess.Person> directors = access.directors().stream().filter(p -> !p.userId().equals(sender)).toList();
+        if (access.hasRank(sender, "DG")) return directors.stream().filter(p -> access.hasRank(p.userId(), "ADG")).findFirst();
+        if (access.hasRank(sender, "INSPECTOR", "SUB_INSPECTOR") && !access.isSeniorOfficer(sender)) {
+            List<CaseAccess.Person> supervisors = jdbc.query("select u.user_id, u.display_name from iam.user_supervisors s join iam.users u on u.user_id = s.supervisor_id and u.is_active where s.user_id = :user and s.valid_from <= now() and (s.valid_to is null or s.valid_to > now()) order by 2",
+                    Map.of("user", sender), (r, i) -> new CaseAccess.Person(r.getObject(1, UUID.class), r.getString(2)));
+            Optional<CaseAccess.Person> dsp = java.util.stream.Stream.concat(supervisors.stream(), access.seniorOfficers(caseId).stream())
+                    .filter(p -> !p.userId().equals(sender) && access.hasRank(p.userId(), "DSP") && access.canReadCase(p.userId(), caseId)).findFirst();
+            if (dsp.isPresent()) return dsp;
+        }
+        return directors.stream().filter(p -> access.hasRank(p.userId(), "DG")).findFirst();
+    }
+
+    // ---------- Reading ----------
+
+    @SuppressWarnings("unchecked")
+    Optional<Draft> find(UUID draftId, boolean lock) {
+        return jdbc.query("select * from docs.drafts where draft_id = :id and set_aside_at is null" + (lock ? " for update" : ""), Map.of("id", draftId), (r, i) -> new Draft(draftId, r.getObject("case_id", UUID.class), DraftType.of(r.getString("draft_type")).orElseThrow(),
+                r.getString("title"), r.getString("request"), r.getString("status"), json.readValue(r.getString("content"), List.class), r.getInt("revision"), json.readValue(r.getString("case_seen"), Map.class), r.getObject("author_id", UUID.class),
+                r.getObject("sent_by", UUID.class), r.getObject("reviewer_id", UUID.class), r.getObject("decided_by", UUID.class), r.getObject("document_id", UUID.class), r.getString("document_no"), r.getObject("created_at", OffsetDateTime.class))).stream().findFirst();
+    }
+
+    /** The documents part of the case page. The caller has checked that the user can open the case. */
+    public Map<String, Object> view(UUID userId, UUID caseId) {
+        List<Map<String, Object>> items = new ArrayList<>();
+        for (UUID id : jdbc.queryForList("select draft_id from docs.drafts where case_id = :id and set_aside_at is null order by created_at desc", Map.of("id", caseId), UUID.class)) {
+            try {
+                Draft d = open(userId, id);
+                Map<String, Object> row = summary(d);
+                row.put("canEdit", mayEdit(userId, d));
+                row.put("canDecide", d.status().equals("in_review") && isReviewer(userId, d));
+                items.add(row);
+            } catch (Problem e) {
+                // Somebody else's draft: it is not listed.
+            }
+        }
+        boolean canCreate = mayWrite(userId, caseId) && jdbc.queryForList("select 1 from workflow.closure_requests where case_id = :id and status = 'pending'", Map.of("id", caseId)).isEmpty();
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("items", items);
+        result.put("types", canCreate ? types(caseId) : List.of());
+        return result;
+    }
+
+    private Map<String, Object> summary(Draft d) {
+        return new LinkedHashMap<>(jdbc.queryForMap("""
+                select d.draft_id::text id, d.case_id::text "caseId", c.case_no "caseNo", d.draft_type type, d.title, d.status, d.document_no "documentNo", d.document_id::text "documentId", a.display_name author, r.display_name reviewer, x.display_name "decidedBy",
+                       to_char(d.updated_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI') "updatedAt", to_char(d.sent_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI') "sentAt", to_char(d.decided_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI') "decidedAt", d.decision_comments "decisionComments"
+                from docs.drafts d join casework.cases c using (case_id) join iam.users a on a.user_id = d.author_id left join iam.users r on r.user_id = d.reviewer_id left join iam.users x on x.user_id = d.decided_by where d.draft_id = :id
+                """, Map.of("id", d.id())));
+    }
+
+    private List<String> types(UUID caseId) {
+        String caseType = jdbc.queryForObject("select t.code from casework.cases c join ref.case_types t using (case_type_id) where c.case_id = :id", Map.of("id", caseId), String.class);
+        List<WorkflowService.Stage> stages = workflow.stages(caseId);
+        return Arrays.stream(DraftType.values()).filter(t -> t.suits(caseType, stages)).map(t -> t.code).toList();
+    }
+
+    @Transactional
+    public Map<String, Object> page(UUID userId, UUID draftId) {
+        Draft d = open(userId, draftId);
+        Map<String, Object> page = summary(d);
+        boolean insider = isWriter(userId, d) || isReviewer(userId, d) || userId.equals(d.reviewer());
+        page.put("content", d.content());
+        page.put("revision", d.revision());
+        page.put("request", insider ? d.request() : null);
+        page.put("canEdit", mayEdit(userId, d));
+        page.put("canDecide", d.status().equals("in_review") && isReviewer(userId, d));
+        page.put("sections", DraftText.sections(d.type()).stream().map(s -> Map.of("key", s.key(), "heading", s.heading())).toList());
+        page.put("documents", jdbc.queryForList(CaseAccess.WITH_VISIBLE_CASES + "select o.document_id::text id, o.title from docs.draft_documents x join docs.documents o using (document_id) join visible_cases v on v.case_id = o.case_id where x.draft_id = :id order by o.title", Map.of("userId", userId, "id", draftId)));
+        page.put("sentences", sentences(d));
+        page.put("comments", insider ? jdbc.queryForList("""
+                select m.comment_id::text id, m.block_id "blockId", m.quote, m.body, u.display_name author, to_char(m.written_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI') "time", m.resolved_at is not null resolved
+                from docs.draft_comments m join iam.users u on u.user_id = m.written_by where m.draft_id = :id order by m.written_at
+                """, Map.of("id", draftId)) : List.of());
+        page.put("nextReviewer", mayEdit(userId, d) ? reviewerFor(userId, d.caseId()).map(CaseAccess.Person::name).orElse(null) : null);
+        page.put("fingerprints", d.documentId() == null ? List.of() : jdbc.queryForList("select case when mime_type = 'application/pdf' then 'PDF' else 'Word' end kind, sha256 from docs.document_versions where document_id = :id order by version_no desc", Map.of("id", d.documentId())));
+        if (d.status().equals("approved")) audit.record(userId, "view", "document_draft", draftId, d.caseId(), null, null, "Opened in ACMS");
+        return page;
+    }
+
+    /** Only the AI sentences that are still in the text. */
+    private Map<String, Object> sentences(Draft d) {
+        Set<String> used = Blocks.aiSentences(d.content());
+        Map<String, Object> result = new LinkedHashMap<>();
+        jdbc.query("select sentence_id::text id, text, sources::text sources from docs.draft_sentences where draft_id = :id", Map.of("id", d.id()), r -> {
+            if (used.contains(r.getString("id"))) result.put(r.getString("id"), json.readValue(r.getString("sources"), List.class));
+        });
+        return result;
+    }
+
+    // ---------- Starting ----------
+
+    /** What the new document could use: which details of the case are there, and which documents and evidence the user can choose. */
+    public Map<String, Object> options(UUID userId, UUID caseId, String typeCode) {
+        DraftType type = requireType(userId, caseId, typeCode);
+        Details c = records.read(caseId);
+        List<Map<String, Object>> checklist = new ArrayList<>();
+        for (String code : needed(type, c)) {
+            boolean present = switch (code) {
+                case "accused" -> !c.accused().isEmpty();
+                case "legalSections" -> !c.sections().isEmpty();
+                case "witnesses" -> !c.witnesses().isEmpty();
+                case "evidenceItems" -> !c.evidence().isEmpty();
+                default -> c.value(code).isPresent();
+            };
+            checklist.add(Map.of("code", code, "present", present, "link", switch (code) {
+                case "evidenceItems" -> "evidence";
+                case "officer" -> "assignment";
+                default -> "edit";
+            }));
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("checklist", checklist);
+        result.put("canEditCase", access.canEditCase(userId, caseId));
+        result.put("documents", jdbc.queryForList("""
+                select d.document_id::text id, d.title, d.document_type type, d.created_at::date::text "date", exists (select 1 from docs.text_chunks t where t.document_version_id = d.current_version_id and length(t.text_content) > 0) readable
+                from docs.documents d where d.case_id = :id and d.status = 'active' and d.document_type <> 'evidence' order by d.title
+                """, Map.of("id", caseId)));
+        result.put("evidence", c.evidence().stream().map(e -> {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("id", e.id().toString());
+            item.put("number", e.number());
+            item.put("type", e.type());
+            item.put("description", e.description());
+            return item;
+        }).toList());
+        return result;
+    }
+
+    private static List<String> needed(DraftType type, Details c) {
+        List<String> codes = new ArrayList<>(List.of("officer", "registeredOn", "accused", "legalSections"));
+        // The details of this case type, as the registration form has them.
+        List<String> own = c.facts().stream().map(CaseRecord.Fact::code).filter(f -> !Set.of("caseNo", "type", "unit", "officer", "registeredOn", "stage", "district", "incidentDate", "incidentPlace", "summary").contains(f)).toList();
+        switch (type) {
+            case PRESS_NOTE -> codes.addAll(List.of("incidentDate", "incidentPlace"));
+            case WITNESS_NOTICE -> codes.add("witnesses");
+            case OTHER_DOCUMENT -> codes.addAll(List.of("incidentDate", "incidentPlace"));
+            default -> {
+                codes.addAll(List.of("incidentDate", "incidentPlace"));
+                codes.addAll(own);
+                if (type == DraftType.CHARGESHEET_DRAFT) codes.add("witnesses");
+                codes.add("evidenceItems");
+            }
+        }
+        if (type == DraftType.PRESS_NOTE && c.caseTypeCode().equals("TRAP")) codes.addAll(List.of("amountDemanded", "trapAt", "amountRecovered"));
+        return codes;
+    }
+
+    private DraftType requireType(UUID userId, UUID caseId, Object code) {
+        access.requireOpen(userId, caseId);
+        if (!mayWrite(userId, caseId)) throw new Problem(HttpStatus.FORBIDDEN, "cannot_write_documents", "You can view this case but not write documents for it");
+        access.requireNotAwaitingClosure(caseId);
+        return DraftType.of(code).filter(t -> types(caseId).contains(t.code)).orElseThrow(() -> new Problem(HttpStatus.BAD_REQUEST, "document_type_not_offered", "This document does not suit the type or stage of the case"));
+    }
+
+    /** data: type, title, request, documents, evidence. */
+    @Transactional
+    public UUID create(UUID userId, UUID caseId, Map<String, Object> data) {
+        DraftType type = requireType(userId, caseId, data.get("type"));
+        FieldReader form = new FieldReader(clock);
+        String title = form.text("title", data.get("title"), true, 150), request = form.text("request", data.get("request"), type == DraftType.OTHER_DOCUMENT, 1000);
+        if (!form.errors.isEmpty()) throw InvalidForm.wrong(form.errors);
+        Details c = records.read(caseId);
+        Set<UUID> documents = ids(data.get("documents")), evidence = ids(data.get("evidence"));
+        List<String> titles = documents.isEmpty() ? List.of() : jdbc.queryForList("select title from docs.documents where case_id = :case and status = 'active' and document_id in (:ids) order by title", Map.of("case", caseId, "ids", documents), String.class);
+        List<Item> items = c.evidence().stream().filter(e -> evidence.contains(e.id())).toList();
+        // Something of another case, or withdrawn in the meantime.
+        if (titles.size() != documents.size() || items.size() != evidence.size()) throw new Problem(HttpStatus.BAD_REQUEST, "source_not_available", "A document or evidence item you chose is no longer available. Choose again.");
+        Map<String, Object> me = jdbc.queryForMap("""
+                select u.display_name, n.unit_name, (select r.name from iam.user_roles ur join iam.roles r using (role_id) where ur.user_id = u.user_id and ur.valid_from <= now() and (ur.valid_to is null or ur.valid_to > now()) order by r.name limit 1) rank
+                from iam.users u left join org.units n on n.unit_id = u.home_unit_id where u.user_id = :id""", Map.of("id", userId));
+        LocalDate today = LocalDate.now(clock.withZone(FieldReader.INDIA));
+        List<Map<String, Object>> content = DraftText.build(type, title, c, items, titles, new DraftText.Writer((String) me.get("display_name"), (String) me.get("rank"), (String) me.get("unit_name")), today);
+        UUID id = jdbc.queryForObject("insert into docs.drafts(case_id, draft_type, title, request, content, case_seen, author_id) values (:case, :type, :title, :request, cast(:content as jsonb), cast(:seen as jsonb), :user) returning draft_id",
+                new MapSqlParameterSource("case", caseId).addValue("type", type.code).addValue("title", title).addValue("request", request, Types.VARCHAR).addValue("content", json.writeValueAsString(content)).addValue("seen", json.writeValueAsString(c.seen())).addValue("user", userId), UUID.class);
+        documents.forEach(d -> jdbc.update("insert into docs.draft_documents values (:draft, :id)", Map.of("draft", id, "id", d)));
+        evidence.forEach(e -> jdbc.update("insert into docs.draft_evidence values (:draft, :id)", Map.of("draft", id, "id", e)));
+        addVersion(userId, id, "created");
+        audit.record(userId, "create_draft", "document_draft", id, caseId, null, Map.of("type", type.code, "title", title, "documents", titles, "evidence", items.stream().map(e -> Objects.toString(e.number(), e.description())).toList()), "Document started");
+        return id;
+    }
+
+    private static Set<UUID> ids(Object sent) {
+        if (sent == null) return Set.of();
+        if (!(sent instanceof List<?> list) || list.size() > 200) throw new Problem(HttpStatus.BAD_REQUEST, "source_not_available", "A document or evidence item you chose is no longer available. Choose again.");
+        try {
+            return list.stream().map(x -> UUID.fromString(String.valueOf(x))).collect(Collectors.toCollection(LinkedHashSet::new));
+        } catch (IllegalArgumentException e) {
+            throw new Problem(HttpStatus.BAD_REQUEST, "source_not_available", "A document or evidence item you chose is no longer available. Choose again.");
+        }
+    }
+
+    // ---------- Saving and versions ----------
+
+    /** data: content, title, and the revision that the browser started from. Returns the new revision. */
+    @Transactional
+    public int save(UUID userId, UUID draftId, Map<String, Object> data) {
+        Draft d = requireEditor(userId, draftId);
+        FieldReader form = new FieldReader(clock);
+        String title = form.text("title", data.getOrDefault("title", d.title()), true, 150);
+        if (!form.errors.isEmpty()) throw InvalidForm.wrong(form.errors);
+        Map<String, String> texts = new HashMap<>();
+        jdbc.query("select sentence_id::text, text from docs.draft_sentences where draft_id = :id", Map.of("id", draftId), r -> {
+            texts.put(r.getString(1), r.getString(2));
+        });
+        int revision = store(d, title, Blocks.clean(data.get("content"), texts::get), data.get("revision"));
+        Map<String, Object> last = jdbc.queryForMap("select created_by, created_at from docs.draft_versions where draft_id = :id order by version_no desc limit 1", Map.of("id", draftId));
+        boolean old = ((java.sql.Timestamp) last.get("created_at")).toInstant().isBefore(clock.instant().minus(AUTOSAVE_VERSION));
+        if (old || !userId.equals(last.get("created_by"))) {
+            addVersion(userId, draftId, "autosave");
+        }
+        // The page saves every few seconds, so the audit log gets one entry for ten minutes of writing.
+        if (jdbc.queryForList("select 1 from audit.events where resource_id = :id and actor_user_id = :user and action = 'edit_draft' and occurred_at > :since limit 1", Map.of("id", draftId, "user", userId, "since", java.sql.Timestamp.from(clock.instant().minus(AUTOSAVE_VERSION)))).isEmpty())
+            audit.record(userId, "edit_draft", "document_draft", draftId, d.caseId(), Map.of("revision", d.revision(), "title", d.title()), Map.of("revision", revision, "title", title), "Document edited");
+        return revision;
+    }
+
+    private int store(Draft d, String title, List<Map<String, Object>> content, Object revision) {
+        List<Integer> stored = jdbc.queryForList("""
+                update docs.drafts set title = :title, content = cast(:content as jsonb), revision = revision + 1, updated_at = now()
+                where draft_id = :id and revision = :revision and status in ('draft', 'returned') returning revision
+                """, new MapSqlParameterSource("id", d.id()).addValue("title", title).addValue("content", json.writeValueAsString(content)).addValue("revision", revision instanceof Number n ? n.intValue() : -1), Integer.class);
+        if (stored.isEmpty()) throw changed();
+        return stored.getFirst();
+    }
+
+    static Problem changed() {
+        return new Problem(HttpStatus.CONFLICT, "document_changed", "This document was changed in another window. Open it again to see the latest text.");
+    }
+
+    void addVersion(UUID userId, UUID draftId, String reason) {
+        jdbc.update("insert into docs.draft_versions(draft_id, version_no, reason, title, content, created_by) select draft_id, 1 + coalesce((select max(version_no) from docs.draft_versions v where v.draft_id = d.draft_id), 0), :reason, title, content, :user from docs.drafts d where draft_id = :id",
+                Map.of("id", draftId, "reason", reason, "user", userId));
+    }
+
+    public List<Map<String, Object>> versions(UUID userId, UUID draftId) {
+        requireInsider(userId, draftId);
+        return jdbc.queryForList("select v.version_no \"no\", v.reason, u.display_name author, to_char(v.created_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI') \"time\" from docs.draft_versions v join iam.users u on u.user_id = v.created_by where v.draft_id = :id order by v.version_no desc", Map.of("id", draftId));
+    }
+
+    public Map<String, Object> version(UUID userId, UUID draftId, int no) {
+        requireInsider(userId, draftId);
+        return Map.of("no", no, "content", versionContent(draftId, no));
+    }
+
+    /** The history of a draft is not for everyone who can read the approved document. */
+    private Draft requireInsider(UUID userId, UUID draftId) {
+        Draft d = open(userId, draftId);
+        if (!isWriter(userId, d) && !isReviewer(userId, d) && !userId.equals(d.reviewer())) throw new Problem(HttpStatus.NOT_FOUND, "draft_not_found", "Draft not found");
+        return d;
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Map<String, Object>> versionContent(UUID draftId, int no) {
+        return jdbc.queryForList("select content::text from docs.draft_versions where draft_id = :id and version_no = :no", Map.of("id", draftId, "no", no), String.class).stream().findFirst().map(c -> (List<Map<String, Object>>) json.readValue(c, List.class))
+                .orElseThrow(() -> new Problem(HttpStatus.NOT_FOUND, "version_not_found", "Version not found"));
+    }
+
+    /** data: reason ("saved" by the user, or "ai" after the AI has written). */
+    @Transactional
+    public void saveVersion(UUID userId, UUID draftId, Map<String, Object> data) {
+        Draft d = requireEditor(userId, draftId);
+        String reason = "ai".equals(data.get("reason")) ? "ai" : "saved";
+        addVersion(userId, draftId, reason);
+        audit.record(userId, "edit_draft", "document_draft", draftId, d.caseId(), null, Map.of("version", reason, "revision", d.revision()), "Version saved");
+    }
+
+    /** The present text becomes a version first, so nothing is lost. */
+    @Transactional
+    public void restore(UUID userId, UUID draftId, int no, Map<String, Object> data) {
+        Draft d = requireEditor(userId, draftId);
+        List<Map<String, Object>> content = versionContent(draftId, no);
+        addVersion(userId, draftId, "before_restore");
+        store(d, d.title(), content, data.get("revision"));
+        addVersion(userId, draftId, "restored");
+        audit.record(userId, "restore_draft_version", "document_draft", draftId, d.caseId(), null, Map.of("version", no), "Older version restored");
+    }
+
+    // ---------- The AI ----------
+
+    /** Everything that is needed before the first word is sent to the browser, so that a refusal is a normal error. */
+    record Work(Draft draft, UUID userId, String what, java.util.function.Function<Consumer<Sentence>, Result> run) {
+    }
+
+    Work writeSection(UUID userId, UUID draftId, String key) {
+        Draft d = requireEditor(userId, draftId);
+        DraftText.Section section = DraftText.section(d.type(), key).orElseThrow(() -> new Problem(HttpStatus.NOT_FOUND, "section_not_in_document", "This document has no such section"));
+        Details c = records.read(d.caseId());
+        String topic = section.topic() + (d.type() == DraftType.OTHER_DOCUMENT ? ": " + d.request() : "");
+        return new Work(d, userId, key, onSentence -> {
+            List<Source> sources = new ArrayList<>(List.of(new Source(null, CASE_RECORD, null, c.text(d.type() == DraftType.PRESS_NOTE))));
+            sources.addAll(writer.passages(userId, sourceDocuments(draftId), topic + (d.request() == null ? "" : ". " + d.request())));
+            return writer.write(topic, d.request(), section.sentences(), sources, check.allowed(d.type(), c), onSentence);
+        });
+    }
+
+    /** data: action (rewrite, shorten or expand), text, and sentences: the IDs of AI sentences in that text, which keep their sources. */
+    Work change(UUID userId, UUID draftId, Map<String, Object> data) {
+        Draft d = requireEditor(userId, draftId);
+        Change change = Arrays.stream(Change.values()).filter(a -> a.name().equalsIgnoreCase(String.valueOf(data.get("action")))).findFirst().orElseThrow(() -> new Problem(HttpStatus.BAD_REQUEST, "choose_text", "Select the text to change first"));
+        String text = Objects.toString(data.get("text"), "").strip();
+        if (text.isEmpty()) throw new Problem(HttpStatus.BAD_REQUEST, "choose_text", "Select the text to change first");
+        if (text.length() > 3000) throw new Problem(HttpStatus.BAD_REQUEST, "choose_less_text", "Select at most 3,000 characters");
+        if (!Blocks.unfinished(text).isEmpty()) throw new Problem(HttpStatus.BAD_REQUEST, "text_unfinished", "Fill in [To be completed] first. The AI must not guess what is missing.");
+        Details c = records.read(d.caseId());
+        List<Found> earlier = new ArrayList<>();
+        if (data.get("sentences") instanceof List<?> ids && !ids.isEmpty())
+            jdbc.query("select sources::text from docs.draft_sentences where draft_id = :id and sentence_id::text in (:ids)", Map.of("id", draftId, "ids", ids.stream().limit(200).map(String::valueOf).toList()), r -> {
+                earlier.addAll(Arrays.asList(json.readValue(r.getString(1), Found[].class)));
+            });
+        return new Work(d, userId, change.name().toLowerCase(Locale.ROOT), onSentence -> {
+            List<Source> sources = new ArrayList<>();
+            if (change == Change.EXPAND) {
+                sources.addAll(writer.passages(userId, sourceDocuments(draftId), text));
+                sources.add(Math.min(2, sources.size()), new Source(null, CASE_RECORD, null, c.text(d.type() == DraftType.PRESS_NOTE)));
+            }
+            return writer.change(change, text, sources, check.allowed(d.type(), c), s -> {
+                // The user's own text is not a source. What it was based on is.
+                List<Found> found = s.sources().stream().flatMap(f -> f.documentId() == null && f.title().isEmpty() && !earlier.isEmpty() ? earlier.stream() : java.util.stream.Stream.of(f)).distinct().limit(4).toList();
+                onSentence.accept(new Sentence(s.text(), found));
+            });
+        });
+    }
+
+    private Set<UUID> sourceDocuments(UUID draftId) {
+        return new LinkedHashSet<>(jdbc.queryForList("select document_id from docs.draft_documents where draft_id = :id union select e.document_id from docs.draft_evidence x join docs.evidence_items e using (evidence_id) where x.draft_id = :id and e.document_id is not null and e.set_aside_at is null and e.custody_status <> 'withdrawn'",
+                Map.of("id", draftId), UUID.class));
+    }
+
+    String keepSentence(UUID draftId, Sentence s) {
+        return jdbc.queryForObject("insert into docs.draft_sentences(draft_id, text, sources) values (:draft, :text, cast(:sources as jsonb)) returning sentence_id::text", Map.of("draft", draftId, "text", s.text(), "sources", json.writeValueAsString(s.sources())), String.class);
+    }
+
+    void recordAi(Work work, String outcome, int sentences, int removed) {
+        jdbc.update("insert into ai.interactions(case_id, user_id, request_type, status, started_at, finished_at, model_name) values (:case, :user, 'acms_document_draft', 'completed', now(), now(), 'configured-ollama')", Map.of("case", work.draft().caseId(), "user", work.userId()));
+        audit.record(work.userId(), "ai_draft", "document_draft", work.draft().id(), work.draft().caseId(), null, Map.of("part", work.what(), "outcome", outcome, "sentences", sentences, "removed", removed), "AI text for a document. The text is not in the audit log.");
+    }
+
+    // ---------- Checking and files ----------
+
+    List<DraftCheck.Finding> findings(UUID userId, Draft d) {
+        Map<String, String> documents = new LinkedHashMap<>();
+        Set<UUID> ids = sourceDocuments(d.id());
+        if (!ids.isEmpty()) jdbc.query(CaseAccess.WITH_VISIBLE_CASES + "select o.title, t.text_content from docs.documents o join visible_cases using (case_id) join docs.text_chunks t on t.document_version_id = o.current_version_id where o.document_id in (:ids) and o.status = 'active' order by o.title, t.chunk_no",
+                Map.of("userId", userId, "ids", ids), r -> {
+                    documents.merge(r.getString(1), r.getString(2), (a, b) -> a + "\n" + b);
+                });
+        List<String> people = jdbc.queryForList("select display_name from iam.users where user_id in (:ids)", Map.of("ids", java.util.stream.Stream.of(userId, d.author(), d.sentBy(), d.reviewer()).filter(Objects::nonNull).toList()), String.class);
+        return check.run(d.type(), d.content(), records.read(d.caseId()), d.seen(), documents, people, List.of(CaseRecord.day(d.createdAt().atZoneSameInstant(FieldReader.INDIA).toLocalDate()), CaseRecord.day(LocalDate.now(clock.withZone(FieldReader.INDIA)))));
+    }
+
+    public List<DraftCheck.Finding> check(UUID userId, UUID draftId) {
+        return findings(userId, requireInsider(userId, draftId));
+    }
+
+    /** The user has read what changed in the case, so the warning ends. */
+    @Transactional
+    public void caseSeen(UUID userId, UUID draftId) {
+        Draft d = requireEditor(userId, draftId);
+        Map<String, Object> now = records.read(d.caseId()).seen();
+        jdbc.update("update docs.drafts set case_seen = cast(:seen as jsonb) where draft_id = :id", Map.of("id", draftId, "seen", json.writeValueAsString(now)));
+        audit.record(userId, "draft_case_seen", "document_draft", draftId, d.caseId(), d.seen(), now, "The writer has read what changed in the case");
+    }
+
+    byte[] word(Draft d, String documentNo) {
+        return word.write(d.content(), documentNo);
+    }
+}

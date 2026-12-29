@@ -6,7 +6,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Gives the next case, complaint, receipt and evidence numbers. All but evidence numbers restart at 00001 each year.
+ * Gives the next case, complaint, receipt, document and evidence numbers. All but evidence numbers restart at 00001 each year.
  * The counter row stays locked until the caller's transaction ends, so a second person waits and gets the following number,
  * and a registration that fails gives its number back.
  */
@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class Numbers {
     public enum Series {
         CASE("ACB/", "casework.cases", "case_no"), COMPLAINT("ACB/COMP/", "casework.complaints", "complaint_no"), RECEIPT("ACB/INW/", "casework.receipts", "receipt_no"),
+        DOCUMENT("ACB/DOC/", "docs.drafts", "document_no"),
         /** One series for all years, because the first items were numbered that way. The year is 0. */
         EVIDENCE("ACB-EV-", "docs.evidence_items", "evidence_no");
         final String prefix, table, column;

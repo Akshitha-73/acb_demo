@@ -57,6 +57,9 @@ acms:
   # Uploaded evidence. Never put this inside a folder that the web server serves.
   evidence:
     dir: ${EVIDENCE_DIR:evidence-files}
+  # Makes the PDF of a document from its Word file.
+  pdf:
+    program: ${PDF_PROGRAM:soffice}
   # Changing these, or the embedding model, re-indexes every document on the next run.
   search:
     passage-size: 600

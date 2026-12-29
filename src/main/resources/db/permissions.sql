@@ -41,6 +41,11 @@ GRANT UPDATE (custody_status, current_custodian_id, storage_location, withdrawn_
 GRANT UPDATE (status, ended_at) ON docs.evidence_transfers TO acms_app;
 GRANT INSERT, UPDATE (returned_on, return_note, report_document_id, return_recorded_by, return_recorded_at) ON docs.outside_transfers TO acms_app;
 
+-- Documents written in the app. Versions and AI sentences are never changed. An approved document is also locked by a trigger.
+GRANT INSERT ON docs.drafts, docs.draft_documents, docs.draft_evidence, docs.draft_sentences, docs.draft_versions, docs.draft_comments TO acms_app;
+GRANT UPDATE (title, content, revision, case_seen, updated_at, status, sent_by, sent_at, reviewer_id, decided_by, decided_at, decision_comments, document_no, document_id, set_aside_at) ON docs.drafts TO acms_app;
+GRANT UPDATE (resolved_at, resolved_by) ON docs.draft_comments TO acms_app;
+
 -- Search index, lists, agents and reports
 GRANT INSERT, UPDATE, DELETE ON docs.search_passages, docs.search_index_state TO acms_app;
 GRANT INSERT, UPDATE ON ref.lookup_values TO acms_app;
