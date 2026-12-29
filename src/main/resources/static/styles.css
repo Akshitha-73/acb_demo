@@ -191,3 +191,4 @@ dialog{max-height:calc(100dvh - 28px);overflow:auto}
 #evidencePreview img{max-width:100%;margin-top:12px;border:1px solid var(--line);border-radius:6px}
 a.btn{text-decoration:none}
 @media(max-width:650px){.evidence-list li{flex-direction:column;gap:9px}.evidence-actions{justify-content:flex-start;max-width:none}}
+#verifyResult{margin-top:10px}

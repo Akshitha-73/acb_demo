@@ -16,7 +16,7 @@ Requires Docker Desktop.
 A new, empty database loads the schema and demo data from `db/init`. AI features need Ollama running on the host with
 `qwen3:1.7b` and `qwen3-embedding:0.6b`.
 
-Stop with `docker compose down`. Do not add `-v`: it deletes the database.
+Stop with `docker compose down`. Do not add `-v`: it deletes the database and the evidence files.
 
 ### Run the tests
 
@@ -53,6 +53,21 @@ To change the `postgres` password, run `docker exec -it acms-db psql -U postgres
 
 Schema changes go in `src/main/resources/db`, in the order listed in `SchemaUpdate.java`. A new table that the app writes to must also be
 added to `permissions.sql`.
+
+### Back up and restore
+
+The database and the evidence files belong together. Copy the database first: files are never deleted, so the later copy of the files
+always has everything the database mentions.
+
+```powershell
+docker compose exec db pg_dump -U postgres -Fc acms_db -f /tmp/acms.dump
+docker compose cp db:/tmp/acms.dump db/backup/acms.dump
+docker compose cp app:/data/evidence db/backup/evidence
+```
+
+Try a restore on a separate, empty PostgreSQL 17 with pgvector, never on the real one: run `db/init/05-roles.sql` first, then
+`pg_restore --exit-on-error`, then copy the files to `/data/evidence`. **Verify** on an evidence item shows whether its file is unchanged.
+`db/backup/` is not in Git. A backup holds case content, so store it as safely as the system itself.
 
 ## AI document search: known limitations
 
@@ -136,10 +151,31 @@ How it works:
 - **To be confirmed by ACB:** the legal sections, the district list and which fields are required.
 - **Code:** field definitions are in `CaseForm.java`, all wording is in `labels.js`, and tables are in `db/case-registration.sql`.
 
-Still missing, most important first:
+## Investigation workflow, part 1
 
-- **Stage order:** a case can still jump to any stage, and the status stays "disposed" if it moves back from Judgement. For the
-  investigation workflow.
+The rules are **demo assumptions**, written down in `docs/decisions.md`.
+
+- **Stages:** one at a time, in `WorkflowService.java`. The stages a case type skips are in `workflow.stages_not_used`.
+- **Investigating officer:** suggested at registration, confirmed or changed by a senior officer, in `AssignmentService.java`. The officer
+  needs a recorded supervisor. An administrator records it in Access & audit.
+- **Evidence:** in `EvidenceService.java`. Files are in the Docker volume `evidence_files`, outside the web folder. The app's database user
+  cannot delete an item or change a stored fingerprint.
+- **Time limits:** in `workflow.time_limits` for the steps and `workflow.definition_steps` for the stages.
+
+**Required before real use: virus scanning.** Uploaded files are not checked for viruses. The app checks what kind of file it is, never
+opens it in the browser except plain images, and refuses Word files with macros. A PDF or Word file can still carry an attack on
+the computer of whoever downloads it.
+
+Not built yet: closure, reopening, tasks and escalation. Until closure is built, a case cannot leave Investigation. Also missing:
+
+- **Encryption of the evidence files** on disk, and a copy of the fingerprints outside the database.
+- **Text in scanned pages and images** (OCR). The app says when a file has no readable text.
+- **Transfers to people without an account**, such as a laboratory. The receiver has to confirm in the app.
+
+## Still missing in general
+
+Most important first:
+
 - **Telugu:** no translations yet. Older screens have wording outside `labels.js`, 20 older server messages have no code, the lists have
   only English labels, and the language selector is hidden on phones.
 - **HTTPS and field devices:** the app opens only on this computer.
@@ -156,7 +192,7 @@ Still missing, most important first:
 | RFP module                             | Screen                                                          | Main API routes                                    |
 |----------------------------------------|-----------------------------------------------------------------|----------------------------------------------------|
 | 1 Case registration                    | Case register, four-step form for six case types, drafts, record detail, complaint page | `/api/registration/*`, `GET /api/cases`, `GET/PATCH /api/cases/{caseId}`, `PUT /api/cases/{caseId}/registration`, `GET/PUT /api/complaints/{id}` |
-| 2 Investigation workflow               | Ten-step lifecycle, stage update, escalation preview            | `GET /api/workflow`, `POST /api/cases/{caseId}/stage`  |
+| 2 Investigation workflow               | Stages, officer assignment and evidence on the case page; case counts by stage | `GET /api/workflow`, `POST /api/cases/{caseId}/stage`, `/assignment`, `/evidence`, `/api/evidence/{id}/*` |
 | 3 Real-time MIS                        | Overview and report catalogue                                   | `GET /api/dashboard`, `GET/POST /api/reports`      |
 | 4 Decision dashboards                  | Case trends, categories, unit distribution                      | `GET /api/dashboard`                               |
 | 5 AI document search                   | Document repository and search answer with source references    | `GET /api/documents`, `POST /api/ai/search`        |
@@ -174,7 +210,7 @@ Still missing, most important first:
 
 This is a reviewable functional POC, not a production ACMS. It demonstrates navigation, synthetic data, case
 registration and updates, lifecycle transitions, basic dashboard aggregation, report previews, agent configuration,
-migration validation previews and activity logging. File storage/upload, PDF/XLSX exports,
+migration validation previews, evidence files and activity logging. Virus scanning, PDF/XLSX exports,
 cryptographic audit immutability, encryption, OTP, SSO, Aadhaar, Telugu translations, geospatial
 maps, OCR, scheduled jobs and live government integrations need production services and deployment work. AI routes are
 deterministic demo responses; connect the approved self-hosted LLM, embeddings/vector index and document permissions

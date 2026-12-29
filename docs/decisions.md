@@ -38,6 +38,7 @@
 - Evidence is never deleted. It can be withdrawn with a reason and stays in the history.
 - A transfer counts only when the receiver confirms it. The receiver must be able to open the case.
 - Files: PDF, Word, images, audio and video, up to 200 MB. The content is checked, not only the name.
+- An item sent outside, such as to a laboratory, cannot be confirmed in the app yet.
 - Only images are previewed. Everything else is downloaded, never opened in the browser.
 - Text in uploaded files is data. Instructions in it are ignored.
 
