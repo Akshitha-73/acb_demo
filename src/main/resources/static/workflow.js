@@ -117,7 +117,7 @@ async function sendForm() {
   }
 }
 
-const postJson = (path, body) => api(path, {method: 'POST', body: JSON.stringify(body)});
+const postJson = (path, body, method = 'POST') => api(path, {method, body: JSON.stringify(body)});
 
 function moveForm(move) {
   const m = casePage.data.workflow.moves, forward = move === 'forward', stage = esc(stageName(m[move]));

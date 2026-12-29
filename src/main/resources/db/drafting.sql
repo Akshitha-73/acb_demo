@@ -31,6 +31,10 @@ CREATE TABLE IF NOT EXISTS docs.drafts (
 );
 CREATE INDEX IF NOT EXISTS ix_drafts_case ON docs.drafts (case_id, created_at);
 
+-- Whose name and rank are printed. signatory_officer_id: the officer of the case at that time, to notice a reassignment. signatory_line: what was printed at approval.
+ALTER TABLE docs.drafts ADD COLUMN IF NOT EXISTS signatory_id uuid REFERENCES iam.users (user_id), ADD COLUMN IF NOT EXISTS signatory_officer_id uuid REFERENCES iam.users (user_id),
+    ADD COLUMN IF NOT EXISTS signatory_confirmed_at timestamptz, ADD COLUMN IF NOT EXISTS signatory_line text;
+
 -- What the AI may read for this draft, chosen by the user.
 CREATE TABLE IF NOT EXISTS docs.draft_documents (
     draft_id uuid NOT NULL REFERENCES docs.drafts (draft_id),

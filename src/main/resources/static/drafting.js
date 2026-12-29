@@ -144,7 +144,7 @@ function drawPaper() {
         ${tool('↶', 'paper.undo', 'undoPaper()')}${tool('↷', 'paper.redo', 'redoPaper()')}<i></i>${tool('<b>B</b>', 'paper.bold', "document.execCommand('bold');paperTyped()")}${word('paper.heading', "paperBlockType('heading')")}${word('paper.text', "paperBlockType('paragraph')")}${word('paper.list', "paperBlockType('list')")}${word('paper.table', 'paperTable()')}
         <span id="tableTools" hidden>${word('paper.row.add', "changePaperTable('row',1)")}${word('paper.row.remove', "changePaperTable('row',-1)")}${word('paper.column.add', "changePaperTable('column',1)")}${word('paper.column.remove', "changePaperTable('column',-1)")}</span>
         <i></i>${word('paper.rewrite', "changePaperText('rewrite')")}${word('paper.shorten', "changePaperText('shorten')")}${word('paper.expand', "changePaperText('expand')")}</div>` : ''}
-      <div id="paper" class="paper-text" ${edit ? `contenteditable="true" role="textbox" aria-multiline="true" spellcheck="true" aria-label="${t('paper.one')}"` : ''}></div></section>
+      <div id="paper" class="paper-text" ${edit ? `contenteditable="true" role="textbox" aria-multiline="true" spellcheck="true" aria-label="${t('paper.one')}"` : ''}></div>${paperSign()}</section>
     <aside class="panel paper-side"><div class="page-tabs paper-tabs" role="group" aria-label="${t('paper.help')}">${(edit ? ['ai', 'sources', 'check', 'comments', 'info'] : p.canDecide ? ['comments', 'sources', 'check', 'info'] : p.status === 'approved' ? ['info', 'sources'] : ['comments', 'sources', 'info']).map(x => `<button data-side="${x}" onclick="showPaperSide('${x}')">${t('paper.side.' + x)}</button>`).join('')}</div><div id="paperSide"></div></aside></div>`;
   // A click on a tool must not take the selection away from the text.
   $('.paper-tools')?.addEventListener('mousedown', e => e.preventDefault());
@@ -167,6 +167,32 @@ function paperState() {
   const p = paper.page, who = {name: p.reviewer || p.nextReviewer || '', by: p.decidedBy || '', time: p.decidedAt || p.sentAt || ''};
   const text = p.status === 'approved' ? 'paper.state.approved' : p.status === 'in_review' ? p.canDecide ? 'paper.state.review' : 'paper.state.sent' : p.status === 'returned' ? 'paper.state.returned' : p.nextReviewer ? 'paper.state.draft' : 'paper.state.nobody';
   return `<div class="reg-note paper-state ${p.status === 'approved' ? 'good' : p.status === 'returned' ? '' : 'plain'}"><span><b>${t('paper.status.' + p.status)}.</b> ${esc(t(text, who))}${p.decisionComments ? `<br><b>${t('paper.comments.general')}:</b> ${esc(p.decisionComments)}` : ''}</span><span id="paperSaved" role="status">${p.canEdit ? t('paper.saved') : ''}</span></div>`;
+}
+
+/* ---------- Who signs ---------- */
+
+/** Under the text: the name and rank that will be printed, or what is still needed for that. */
+function paperSign() {
+  const s = paper.page.signatory, name = p => esc([p.name, p.rank].filter(Boolean).join(', ')), who = {name: s.chosen?.name || ''};
+  if (paper.page.status === 'approved') return s.printed ? `<div class="paper-sign"><p class="sign-name">${esc(s.printed).replaceAll('\n', '<br>')}</p></div>` : '';
+  const state = `<p class="field-hint" id="signState">${esc(t('paper.sign.' + s.state, who))} ${t('paper.sign.note')}</p>`;
+  return `<div class="paper-sign">${s.canChoose ? `<div class="field"><label for="signatory">${t('paper.sign')} <b aria-hidden="true">*</b></label><select class="input" id="signatory" aria-describedby="signState" onchange="choosePaperSignatory(this)"><option value="">${t('paper.sign.choose')}</option>${s.options.map(p => `<option value="${esc(p.id)}" ${p.id === s.chosen?.id ? 'selected' : ''}>${name(p)}</option>`).join('')}</select></div>`
+    : s.chosen ? `<p class="sign-name">${name(s.chosen)}</p>` : ''}${s.canChoose && !s.options.length ? `<p class="reg-note bad">${t('paper.sign.nobody')}</p>` : state}${s.canConfirm ? button(t('paper.sign.confirm'), 'confirmPaperSignatory()', 'btn primary') : ''}</div>`;
+}
+
+async function choosePaperSignatory(select) {
+  if (!select.value) return select.value = paper.page.signatory.chosen?.id || '';
+  if (paper.page.canEdit && !await savePaper()) return;
+  try {
+    await postJson(`/drafts/${paper.id}/signatory`, {user: select.value}, 'PUT');
+    await loadPaper();
+    $('#signatory')?.focus();
+  } catch (e) { toast(e.message); select.value = paper.page.signatory.chosen?.id || ''; }
+}
+
+function confirmPaperSignatory() {
+  dialog(t('paper.sign.confirm'), `<p>${t('paper.sign.confirm.text')}</p><p class="field-hint">${t('paper.sign.note')}</p><p class="reg-note bad" id="paperProblem" role="alert" hidden></p>`,
+    button(t('action.cancel'), 'closeDialog()') + button(t('paper.sign.confirm'), "paperAction('/signatory/confirm',{},'paper.sign.confirmed')", 'btn primary'));
 }
 
 /* ---------- Blocks to HTML and back ---------- */
@@ -450,6 +476,7 @@ function paperChanged() {
   const mine = paper;
   mine.dirty = true;
   mine.found = null;
+  Object.keys(mine.counted || {}).forEach(countSentences);
   paperSaved('paper.unsaved');
   clearTimeout(mine.timer);
   mine.timer = setTimeout(() => savePaper(mine), 1500);
@@ -526,9 +553,9 @@ function goToBlock(id) {
 
 function paperAiSide() {
   const p = paper.page;
-  return `<h3 class="record-title">${t('paper.ai.title')}</h3><p class="field-hint">${t('paper.ai.note')}</p>${p.request ? `<p class="field-hint"><b>${t('paper.request')}:</b> ${esc(p.request)}</p>` : ''}
+  return `<h3 class="record-title">${t('paper.ai.title')}</h3><p class="field-hint">${t(p.sections.length ? 'paper.ai.note' : 'paper.ai.fixed')}</p>${p.request ? `<p class="field-hint"><b>${t('paper.request')}:</b> ${esc(p.request)}</p>` : ''}
     <ul class="paper-sections">${p.sections.map(s => `<li id="ps-${s.key}"><div class="part-head"><b>${esc(s.heading)}</b>${button(t(sectionIsOpen(s.key) ? 'paper.ai.write' : 'paper.ai.again'), `writeSection('${s.key}')`)}</div><p class="answer-note" role="status" hidden></p></li>`).join('')}</ul>
-    <div class="flow-actions" id="aiAll">${button(t('paper.ai.all'), 'writeOpenSections()', 'btn primary')}</div><p class="field-hint">${p.documents.length ? t('paper.ai.sources') + ' ' + p.documents.map(d => esc(d.title)).join(', ') : t('paper.ai.recordOnly')}</p><div id="paperBlanks"></div>`;
+    ${p.sections.length ? `<div class="flow-actions" id="aiAll">${button(t('paper.ai.all'), 'writeOpenSections()', 'btn primary')}</div>` : ''}<p class="field-hint">${p.documents.length ? t('paper.ai.sources') + ' ' + p.documents.map(d => esc(d.title)).join(', ') : t('paper.ai.recordOnly')}</p><div id="paperBlanks"></div>`;
 }
 
 /* ---------- Boxes for the blanks ---------- */
@@ -654,6 +681,15 @@ function sectionNote(key, text, cls = '', working) {
   note.innerHTML = working ? `<span class="answer-wait"><i></i>${text}</span><button class="btn" onclick="paper.ai?.abort()">${t('paper.ai.stop')}</button>` : text;
 }
 
+/** How many sentences of the AI are in this part of the document now. */
+const sentencesIn = key => { const b = sectionBlock(key); return b ? new Set(paperParts(b).flat().map(r => r.ai).filter(Boolean)).size : 0; };
+
+/** The number follows the text, also when the user deletes a sentence. */
+function countSentences(key) {
+  const {label, more} = paper.counted[key];
+  sectionNote(key, esc(t(label, {n: sentencesIn(key)}) + more));
+}
+
 function paperBusy(on) {
   document.querySelectorAll('#paperSide .part-head .btn,#aiAll .btn,#paperBlanks .part-head button,#paperBlanks .input,#paperBlanks .blank-use,.paper-tools button,.head-actions .btn').forEach(b => { b.disabled = on; });
   $('#paper').contentEditable = String(!on);
@@ -692,21 +728,27 @@ async function writeSection(key) {
   let id = sectionBlock(key)?.id;
   keepForUndo();
   paperBusy(true);
+  delete mine.counted?.[key];
   sectionNote(key, t('paper.ai.reading'), '', true);
   const done = await askPaperAi(`/sections/${key}/write`, {}, s => {
     if (runs.length) runs.push({t: ' '});
     runs.push({t: s.text, ai: s.id});
-    sectionNote(key, t('paper.ai.progress', {n: (runs.length + 1) / 2}), '', true);
     if (open) id = putSection(key, runs);
+    sectionNote(key, t('paper.ai.progress', {n: open ? sentencesIn(key) : (runs.length + 1) / 2}), '', true);
   });
   if (paper !== mine) return false;
   paperBusy(false);
   const written = (runs.length + 1) >> 1, removed = done.removed ? ' ' + t('paper.ai.removed', {n: done.removed}) : '';
-  sectionNote(key, esc(done.outcome === 'error' ? done.message : !written ? aiProblem(done) || t('paper.ai.stopped') : t(done.outcome === 'stopped' ? 'paper.ai.stopped.some' : done.outcome === 'ai_unavailable' ? 'paper.ai.cut' : 'paper.ai.done', {n: written}) + removed), done.outcome === 'error' ? 'error' : !written ? 'not_answered' : '');
+  sectionNote(key, esc(done.outcome === 'error' ? done.message : !written ? aiProblem(done) || t('paper.ai.stopped') : t('paper.ai.offered', {n: written}) + removed), done.outcome === 'error' ? 'error' : !written ? 'not_answered' : '');
+  const count = () => {
+    (mine.counted ||= {})[key] = {label: done.outcome === 'stopped' ? 'paper.ai.stopped.some' : done.outcome === 'ai_unavailable' ? 'paper.ai.cut' : 'paper.ai.done', more: removed};
+    countSentences(key);
+  };
   if (written && open) {
+    count();
     $(`#ps-${key} .part-head .btn`).textContent = t('paper.ai.again');
     await keepAiVersion();
-  } else if (written) offerPaperText(paperPlain(sectionBlock(key)), runs, '', async () => { putSection(key, runs); await keepAiVersion(); });
+  } else if (written) offerPaperText(paperPlain(sectionBlock(key)), runs, '', async () => { putSection(key, runs); count(); await keepAiVersion(); });
   if (id && written && open) goToBlock(id);
   return !['stopped', 'ai_unavailable', 'error'].includes(done.outcome);
 }
@@ -813,8 +855,8 @@ function paperCheckSide() {
   const found = paper.found;
   if (!found) return `<p class="answer-wait"><i></i>${t('paper.checking')}</p>`;
   const group = (title, list, cls) => list.length ? `<h3 class="record-title">${t(title)} (${list.length})</h3><ul class="paper-findings ${cls}">${list.map(f => `<li>${f.blockId ? `<button class="text-link" onclick="goToBlock('${esc(f.blockId)}')">${paperFinding(f)}</button>` : paperFinding(f)}</li>`).join('')}</ul>` : '';
-  const changed = found.filter(f => f.code === 'case_changed'), open = found.filter(f => f.code === 'unfinished'), privacy = found.filter(f => f.blocks === 'send'), rest = found.filter(f => !changed.includes(f) && !open.includes(f) && !privacy.includes(f));
-  return `<p class="reg-note ${found.length ? '' : 'good'}">${t(found.length ? 'paper.check.found' : 'paper.check.nothing', {n: found.length})}</p>${group('paper.check.privacy', privacy, 'bad')}${group('paper.check.changed', changed, '')}${changed.length && paper.page.canEdit ? button(t('paper.check.seen'), 'caseSeen()') : ''}${group('paper.check.differs', rest, '')}${group('paper.check.unfinished', open, '')}
+  const changed = found.filter(f => f.code === 'case_changed'), open = found.filter(f => f.code === 'unfinished'), notice = found.filter(f => f.code.startsWith('notice_')), privacy = found.filter(f => f.blocks === 'send' && !open.includes(f) && !notice.includes(f)), rest = found.filter(f => !changed.includes(f) && !f.blocks);
+  return `<p class="reg-note ${found.length ? '' : 'good'}">${t(found.length ? 'paper.check.found' : 'paper.check.nothing', {n: found.length})}</p>${group('paper.check.privacy', privacy.filter(f => f.code !== 'signature_in_text'), 'bad')}${group('paper.sign', privacy.filter(f => f.code === 'signature_in_text'), 'bad')}${group('paper.check.notice', notice, 'bad')}${group('paper.check.changed', changed, '')}${changed.length && paper.page.canEdit ? button(t('paper.check.seen'), 'caseSeen()') : ''}${group('paper.check.differs', rest, '')}${group('paper.check.unfinished', open, '')}
     <p class="field-hint">${t('paper.check.limits')}</p><div class="flow-actions">${button(t('paper.check.again'), "paper.found=null;showPaperSide('check')")}</div>`;
 }
 
@@ -858,16 +900,20 @@ async function resolvePaperComment(commentId) {
   try { await postJson(`/drafts/${paper.id}/comments/${commentId}/resolve`, {}); await refreshPaperComments(); } catch (e) { toast(e.message); }
 }
 
+const paperFindings = (found, most = 8) => found.slice(0, most).map(f => `<li>${paperFinding(f)}</li>`).join('') + (found.length > most ? `<li>${t('paper.more', {n: found.length - most})}</li>` : '');
+
 async function sendPaper() {
   const found = await checkPaper();
   if (!found) return;
   const mine = paper, ai = mine.content.some(b => paperParts(b).some(runs => runs.some(r => r.ai)));
-  if (found.some(f => f.blocks === 'send')) {
+  const stops = found.filter(f => f.blocks);
+  if (stops.length) {
     showPaperSide('check');
-    return dialog(t('paper.send'), `<p class="reg-note bad" role="alert">${t('message.press_note_reveals')}</p>`, button(t('action.close'), 'closeDialog()', 'btn primary'));
+    return dialog(t('paper.send'), `<div class="reg-note bad" role="alert"><b>${t(stops.every(f => f.code === 'unfinished') ? 'paper.send.unfinished' : 'paper.send.blocked')}</b><ul>${paperFindings(stops, 20)}</ul></div>`, button(t('action.close'), 'closeDialog()', 'btn primary'));
   }
+  if (!mine.page.signatory.chosen) return dialog(t('paper.send'), `<p class="reg-note bad" role="alert">${t(mine.page.signatory.state === 'again' ? 'message.signatory_again' : 'message.choose_signatory')}</p>`, button(t('action.close'), "closeDialog();$('#signatory')?.focus()", 'btn primary'));
   if (!mine.page.nextReviewer) return dialog(t('paper.send'), `<p class="reg-note" role="alert">${t('message.no_reviewer')}</p>`, button(t('action.close'), 'closeDialog()', 'btn primary'));
-  dialog(t('paper.send'), `<p>${esc(t('paper.send.to', {name: mine.page.nextReviewer}))}</p>${found.length ? `<div class="reg-note"><b>${t('paper.check.found', {n: found.length})}</b><ul>${found.slice(0, 8).map(f => `<li>${paperFinding(f)}</li>`).join('')}${found.length > 8 ? `<li>${t('paper.more', {n: found.length - 8})}</li>` : ''}</ul></div><p class="field-hint">${t('paper.send.anyway')}</p>` : `<p class="reg-note good">${t('paper.check.nothing')}</p>`}
+  dialog(t('paper.send'), `<p>${esc(t('paper.send.to', {name: mine.page.nextReviewer}))}</p>${found.length ? `<div class="reg-note"><b>${t('paper.check.found', {n: found.length})}</b><ul>${paperFindings(found)}</ul></div><p class="field-hint">${t('paper.send.anyway')}</p>` : `<p class="reg-note good">${t('paper.check.nothing')}</p>`}
     ${ai ? `<label class="tick"><input type="checkbox" id="compared" onchange="$('#sendPaperNow').disabled=!this.checked"><span>${t('paper.compared')}</span></label>` : ''}<p class="reg-note bad" id="paperProblem" role="alert" hidden></p>`,
     button(t('action.cancel'), 'closeDialog()') + `<button class="btn primary" id="sendPaperNow" ${ai ? 'disabled' : ''} onclick="paperAction('/send',{compared:!!$('#compared')?.checked},'paper.sent')">${t('paper.send')}</button>`);
 }
@@ -880,9 +926,10 @@ function decidePaper(decision) {
   if (approve) checkPaper().then(found => {
     const out = $('#decisionCheck');
     if (!found || !out) return;
-    const blocked = found.some(f => f.blocks);
-    out.innerHTML = found.length ? `<div class="reg-note ${blocked ? 'bad' : ''}"><b>${t(blocked ? 'paper.approve.blocked' : 'paper.check.found', {n: found.length})}</b><ul>${found.slice(0, 8).map(f => `<li>${paperFinding(f)}</li>`).join('')}${found.length > 8 ? `<li>${t('paper.more', {n: found.length - 8})}</li>` : ''}</ul></div>` : `<p class="reg-note good">${t('paper.check.nothing')}</p>`;
-    $('#decideNow').disabled = blocked;
+    const blocked = found.some(f => f.blocks), sign = paper.page.signatory, ready = ['ready', 'approver'].includes(sign.state);
+    out.innerHTML = found.length ? `<div class="reg-note ${blocked ? 'bad' : ''}"><b>${t(blocked ? 'paper.approve.blocked' : 'paper.check.found', {n: found.length})}</b><ul>${paperFindings(found)}</ul></div>` : `<p class="reg-note good">${t('paper.check.nothing')}</p>`;
+    out.innerHTML += `<p class="reg-note ${ready ? 'plain' : 'bad'}">${esc(t('paper.sign.' + sign.state, {name: sign.chosen?.name || ''}))} ${t('paper.sign.note')}</p>`;
+    $('#decideNow').disabled = blocked || !ready;
   });
 }
 

@@ -18,7 +18,8 @@ final class DraftText {
             DraftType.PRESS_NOTE, List.of(
                     new Section("facts", "Facts of the case", "what the accused public servant is alleged to have done, when and where, without naming or describing the complainant or any witness", "the facts of the case", 3),
                     new Section("action", "Action taken", "what the Bureau did: the trap, search or arrest, and what was recovered, without naming the complainant or any witness", "the action taken by the Bureau", 3)),
-            DraftType.WITNESS_NOTICE, List.of(new Section("reason", "Reason for this notice", "what the enquiry is about, and which papers or facts the witness is asked about", "why the witness is needed", 3)),
+            // The AI writes nothing here: a notice must not reveal anything about the case.
+            DraftType.WITNESS_NOTICE, List.of(),
             DraftType.ENQUIRY_REPORT, List.of(
                     new Section("allegation", "Allegation", "the complaint and the allegation: who is said to have done what, and when", "the allegation", 4),
                     new Section("steps", "Enquiry carried out", "what was done in the enquiry, in order of date: statements, checks, notices, searches and tests", "the steps of the enquiry", 5),
@@ -31,6 +32,8 @@ final class DraftText {
                     new Section("material", "Material collected", "the statements, papers, recovered items and laboratory results that were collected", "the material collected", 5)),
             DraftType.OTHER_DOCUMENT, List.of(new Section("main", "Text", "the subject that the officer asked for", "the text of the document", 5)));
 
+    /** To be confirmed by ACB. */
+    static final String NOTICE_REASON = "Your statement is needed in this case.";
     static final String WITNESS = "name and address of the witness", PLACE = "place";
     /** Blanks that no paper can answer. An officer decides, so the AI makes no suggestion. */
     static final List<String> DECISIONS = List.of("date and time", "papers to bring, or none", "legal provision", "recommendation of the officer", "what the Government is asked to do", "opinion of the investigating officer");
@@ -54,10 +57,7 @@ final class DraftText {
             + "section trap disproportionate assets criminal misconduct surprise check discreet regular registration investigation filing court judgement release complaint receipt initiation be completed completed witness complainant laboratory forensic "
             + "science it he she they on at by an and or if no not when after before during as with there these those his her their its").split(" ")));
 
-    record Writer(String name, String rank, String unit) {
-    }
-
-    static List<Map<String, Object>> build(DraftType type, String title, Details c, List<Item> evidence, List<String> documents, Writer writer, LocalDate today) {
+    static List<Map<String, Object>> build(DraftType type, String title, Details c, List<Item> evidence, List<String> documents, LocalDate today) {
         List<Map<String, Object>> blocks = new ArrayList<>();
         String caseNo = c.caseNo();
         blocks.add(text("title", title));
@@ -74,7 +74,8 @@ final class DraftText {
                 blocks.add(text("paragraph", "To: " + toBeCompleted(WITNESS)));
                 blocks.add(text("paragraph", "Subject: Case " + caseNo + " of " + value(c, "unit", "the unit") + ". Request to appear as a witness."));
                 blocks.add(text("paragraph", "You are asked to appear before " + value(c, "officer", "the investigating officer") + " on " + toBeCompleted("date and time") + " at " + toBeCompleted(PLACE) + "."));
-                sections(blocks, type);
+                heading(blocks, "Reason for this notice");
+                blocks.add(text("paragraph", NOTICE_REASON));
                 blocks.add(text("paragraph", "Please bring: " + toBeCompleted("papers to bring, or none")));
                 blocks.add(text("paragraph", "Legal provision for this notice: " + toBeCompleted("legal provision")));
             }
@@ -115,7 +116,6 @@ final class DraftText {
                 sections(blocks, type);
             }
         }
-        blocks.add(text("paragraph", writer.name() + "\n" + String.join(", ", java.util.stream.Stream.of(writer.rank(), writer.unit()).filter(Objects::nonNull).toList())));
         return blocks;
     }
 

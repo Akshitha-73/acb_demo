@@ -82,7 +82,27 @@ class DraftTest extends RegistrationForms {
         return check(login, draft).stream().map(f -> (String) f.get("code")).toList();
     }
 
+    private String id(String login) {
+        return jdbc.queryForObject("select user_id::text from iam.users where login_name=?", String.class, login);
+    }
+
+    private HttpResponse<String> sign(String login, String draft, String signatory) throws Exception {
+        return send(login, "PUT", "/drafts/" + draft + "/signatory", "user", id(signatory));
+    }
+
+    private HttpResponse<String> confirm(String login, String draft) throws Exception {
+        return send(login, "POST", "/drafts/" + draft + "/signatory/confirm", "revision", jdbc.queryForObject("select revision from docs.drafts where draft_id=?::uuid", Integer.class, draft));
+    }
+
+    private List<String> signatories(String login, String draft) throws Exception {
+        return JsonPath.read(page(login, draft), "$.signatory.options[*].name");
+    }
+
+    /** With the first person who may sign, if nobody was chosen yet. */
     private HttpResponse<String> sendForReview(String login, String draft) throws Exception {
+        String page = page(login, draft);
+        if (JsonPath.read(page, "$.signatory.state").equals("none"))
+            assertThat(send(login, "PUT", "/drafts/" + draft + "/signatory", "user", JsonPath.read(page, "$.signatory.options[0].id")).statusCode()).isEqualTo(204);
         return send(login, "POST", "/drafts/" + draft + "/send", "revision", revision(page(login, draft)), "compared", true);
     }
 
@@ -142,10 +162,18 @@ class DraftTest extends RegistrationForms {
         assertThat(list).anySatisfy(x -> assertThat(x).containsEntry("code", "witnesses").containsEntry("present", false).containsEntry("link", "edit"))
                 .anySatisfy(x -> assertThat(x).containsEntry("code", "amountDemanded").containsEntry("present", true)).anySatisfy(x -> assertThat(x).containsEntry("code", "evidenceItems").containsEntry("link", "evidence"));
         String draft = create(IO, id, "chargesheet_draft"), page = page(IO, draft);
-        assertThat(page).contains("Rs 5,000", "1 December 2026, 11:00", "[To be completed: list of witnesses]", "[To be completed: facts of the case]".replace("facts", "the facts"));
+        assertThat(page).contains("₹5,000", "1 December 2026, 11:00", "[To be completed: list of witnesses]", "[To be completed: facts of the case]".replace("facts", "the facts"));
         assertThat(codes(IO, draft)).contains("unfinished").doesNotContain("name_unknown", "name_close", "date_unknown", "amount_unknown", "case_number_unknown");
-        assertThat(sendForReview(IO, draft).statusCode()).as("a reviewer may see an unfinished draft").isEqualTo(204);
-        assertThat(decide(DG, draft, "approve", "").body()).contains("document_unfinished");
+        assertThat(check(IO, draft)).filteredOn(f -> f.get("code").equals("unfinished")).isNotEmpty().allSatisfy(f -> assertThat(f).containsEntry("blocks", "send"));
+        HttpResponse<String> refused = sendForReview(IO, draft);
+        assertThat(refused.statusCode()).isEqualTo(409);
+        assertThat(refused.body()).contains("document_unfinished", "list of witnesses", "the facts of the case");
+        assertThat(status(draft)).isEqualTo("draft");
+        // An unfinished text that is in review already is not approved either.
+        writeText(IO, draft, "Finished");
+        assertThat(sendForReview(IO, draft).statusCode()).isEqualTo(204);
+        jdbc.update("update docs.drafts set content=replace(content::text,'Finished','[To be completed: the end]')::jsonb where draft_id=?::uuid", draft);
+        assertThat(decide(DG, draft, "approve", "").body()).contains("document_unfinished", "the end");
         assertThat(status(draft)).isEqualTo("in_review");
     }
 
@@ -163,7 +191,7 @@ class DraftTest extends RegistrationForms {
         String id = investigating("TRAP"), paper = paper(id, "Fictional room note", PAPER), draft = create(IO, id, "enquiry_report", paper);
         ai.answer = List.of("The mediator counted the marked notes in the office room. ", "The Minister ordered the raid on 7 March 2019. ", "The clerk is guilty. ", "The accused demanded a bribe of 9000 rupees. ", "Amount demanded was Rs 5,000. ", "No receipt was given.");
         List<Map<String, Object>> lines = ai("/drafts/" + draft + "/sections/steps/write");
-        assertThat(sentences(lines)).containsExactly("The mediator counted the marked notes in the office room.", "Amount demanded was Rs 5,000.", "No receipt was given.");
+        assertThat(sentences(lines)).containsExactly("The mediator counted the marked notes in the office room.", "Amount demanded was ₹5,000.", "No receipt was given.");
         assertThat(lines.getLast()).containsEntry("outcome", "written").containsEntry("removed", 3);
         assertThat((String) JsonPath.read(lines.get(1), "$.sources[0].title")).isEqualTo("Fictional room note");
         assertThat((String) JsonPath.read(lines.get(1), "$.sources[0].line")).contains("counted the marked notes");
@@ -279,7 +307,7 @@ class DraftTest extends RegistrationForms {
         writeText(IO, draft, "Ramesh Chandra Gupta demanded Rs 5,000 on 1 December 2026.");
         assertThat(check(IO, draft)).isEmpty();
         writeText(IO, draft, "Ramesh Chandra Gupte demanded Rs 6,000 on 3 December 2026 in case ACB/1999/00001. Then Mohan Krishna Rao came. Suresh Babu kept it. The money was with Guptha.");
-        assertThat(check(IO, draft)).extracting(f -> f.get("code") + "|" + f.get("text") + "|" + f.get("expected")).contains("name_close|Ramesh Chandra Gupte|Ramesh Chandra Gupta", "differs|Rs 6,000|Rs 5,000", "date_unknown|3 December 2026|null",
+        assertThat(check(IO, draft)).extracting(f -> f.get("code") + "|" + f.get("text") + "|" + f.get("expected")).contains("name_close|Ramesh Chandra Gupte|Ramesh Chandra Gupta", "differs|Rs 6,000|₹5,000", "date_unknown|3 December 2026|null",
                 "case_number_unknown|ACB/1999/00001|null", "name_unknown|Mohan Krishna Rao|null", "only_in_document|Suresh Babu|Fictional room note", "name_close|Guptha|Ramesh Chandra Gupta");
         assertThat(accused).isNotNull();
         assertThat(sendForReview(IO, draft).statusCode()).as("differences warn, the officer decides").isEqualTo(204);
@@ -290,8 +318,8 @@ class DraftTest extends RegistrationForms {
         String id = investigating("TRAP"), draft = create(IO, id, "chargesheet_draft");
         assertThat(codes(IO, draft)).doesNotContain("case_changed");
         jdbc.update("update casework.trap_details set amount_demanded=7000 where case_id=?::uuid", id);
-        assertThat(check(IO, draft)).anySatisfy(f -> assertThat(f).containsEntry("code", "case_changed").containsEntry("text", "amountDemanded").containsEntry("expected", "Rs 5,000 → Rs 7,000"))
-                .as("the table still has the old amount").anySatisfy(f -> assertThat(f).containsEntry("code", "differs").containsEntry("text", "Rs 5,000").containsEntry("expected", "Rs 7,000"));
+        assertThat(check(IO, draft)).anySatisfy(f -> assertThat(f).containsEntry("code", "case_changed").containsEntry("text", "amountDemanded").containsEntry("expected", "₹5,000 → ₹7,000"))
+                .as("the table still has the old amount").anySatisfy(f -> assertThat(f).containsEntry("code", "differs").containsEntry("text", "₹5,000").containsEntry("expected", "₹7,000"));
         assertThat(send(IO, "POST", "/drafts/" + draft + "/case-seen", "x", 1).statusCode()).isEqualTo(204);
         assertThat(codes(IO, draft)).doesNotContain("case_changed").contains("differs");
     }
@@ -344,6 +372,137 @@ class DraftTest extends RegistrationForms {
         assertThat(record.substring(0, record.indexOf("---", 5))).as("the case record for a press note").doesNotContain("Subbarao", "omplainant");
     }
 
+    // ---------- Witness notices ----------
+
+    @Test
+    void aWitnessNoticeTellsNothingAboutTheCase() throws Exception {
+        String id = investigating("TRAP");
+        jdbc.update("update casework.trap_details set complainant='Venkata Subbarao Pilla', witnesses=E'Lakshman Demo Rao\\nPadmavathi Devi', trap_place='Fictional Bus Depot' where case_id=?::uuid", id);
+        jdbc.update("update casework.case_parties set person_name='Ramesh Chandra Gupta' where case_id=?::uuid and role_in_case='accused'", id);
+        jdbc.update("insert into docs.evidence_items(case_id,evidence_no,evidence_type,description,custody_status) values (?::uuid,'EV-0099','documentary','Fictional blue ledger','collected')", id);
+        String draft = create(IO, id, "witness_notice", paper(id, "Fictional room note", PAPER)), page = page(IO, draft);
+        assertThat(page).contains("Your statement is needed in this case.").doesNotContain("5,000", "1 December 2026", "Bus Depot", "Gupta", "EV-0099", "Padmavathi");
+        assertThat((List<?>) JsonPath.read(page, "$.sections")).as("the AI writes nothing here").isEmpty();
+        Map<String, String> leaks = new LinkedHashMap<>();
+        for (String text : List.of("It concerns Rs 5,000.", "It concerns ₹900.", "The sum was 5000.", "A bribe was asked for.", "లంచం గురించి")) leaks.put(text, "notice_amount");
+        for (String text : List.of("You saw the trap.", "You were there on 01/12/2026.", "You were at the Fictional Bus Depot.", "Marked notes were found.")) leaks.put(text, "notice_trap");
+        for (String text : List.of("See EV-0099.", "Look at the Fictional blue ledger.", "The evidence is ready.")) leaks.put(text, "notice_evidence");
+        for (String text : List.of("Padmavathi Devi will come too.", "Padmavathi will come.", "Witness 2 will come.", "Venkata Subbarao Pilla complained.", "The complainant says so.")) leaks.put(text, "notice_person");
+        for (String text : List.of("It is about Ramesh Chandra Gupta.", "It is about Mr Gupta.", "The accused is known to you.")) leaks.put(text, "notice_accused");
+        for (var leak : leaks.entrySet()) {
+            write(IO, draft, paragraph("p1", "t", "To: Lakshman Demo Rao, Guntur"), paragraph("p2", "t", leak.getKey()));
+            assertThat(check(IO, draft)).as(leak.getKey()).anySatisfy(f -> assertThat(f).containsEntry("code", leak.getValue()).containsEntry("blocks", "send"));
+            assertThat(sendForReview(IO, draft).body()).as(leak.getKey()).contains("notice_reveals");
+        }
+        write(IO, draft, paragraph("p1", "t", "To: Lakshman Demo Rao and Padmavathi Devi"));
+        assertThat(codes(IO, draft)).as("one notice, one witness").contains("notice_person");
+        write(IO, draft, paragraph("p1", "t", "To: Lakshman Demo Rao, Guntur"), paragraph("p2", "t", "Dear Lakshman Demo Rao, you are asked to appear on 4 January 2027 at 10:30."), paragraph("p3", "t", "Your statement is needed in this case."));
+        assertThat(codes(IO, draft)).noneMatch(c -> c.startsWith("notice"));
+        assertThat(sendForReview(IO, draft).statusCode()).isEqualTo(204);
+        // Checked again at approval.
+        jdbc.update("update docs.drafts set content=replace(content::text,'in this case','about the trap')::jsonb where draft_id=?::uuid", draft);
+        assertThat(decide(DG, draft, "approve", "").body()).contains("notice_reveals");
+    }
+
+    // ---------- Who signs ----------
+
+    @Test
+    void onlyTheRightOfficersMaySign() throws Exception {
+        List<String> directors = jdbc.queryForList("select display_name from iam.users join iam.user_roles using(user_id) join iam.roles r using(role_id) where r.code='DG' and iam.users.is_active", String.class);
+        String id = investigating("TRAP");
+        for (String type : List.of("witness_notice", "enquiry_report", "chargesheet_draft", "other_document")) assertThat(signatories(IO, create(IO, id, type))).as(type).containsExactly(name(IO));
+        for (String type : List.of("press_note", "government_letter")) assertThat(signatories(IO, create(IO, id, type))).as(type).contains(name(DG)).isSubsetOf(directors);
+        giveRangeAaDsp();
+        assertThat(signatories(IO, create(IO, id, "press_note"))).contains(name(DSP), name(DG)).doesNotContain(name(IO), name(SP));
+        assertThat(signatories(IO, create(IO, id, "other_document"))).containsExactlyInAnyOrder(name(IO), name(DSP));
+        assertThat(signatories(IO, create(IO, id, "government_letter"))).isSubsetOf(directors);
+        String draft = create(IO, id, "press_note");
+        for (String other : List.of(IO, SP, "demo.io2", "acb.kiran.002")) assertThat(sign(IO, draft, other).body()).as(other).contains("signatory_not_allowed");
+        assertThat(send(IO, "PUT", "/drafts/" + draft + "/signatory", "user", "nonsense").body()).contains("signatory_not_allowed");
+        assertThat(sign("demo.io3", draft, DG).statusCode()).isEqualTo(404);
+        writeText(IO, draft, "The Bureau thanks the public.");
+        assertThat(send(IO, "POST", "/drafts/" + draft + "/send", "revision", revision(page(IO, draft)), "compared", true).body()).contains("choose_signatory");
+    }
+
+    @Test
+    void aNameIsPrintedOnlyAfterThatPersonAgreed() throws Exception {
+        giveRangeAaDsp();
+        String id = investigating("TRAP"), draft = create(IO, id, "government_letter");
+        writeText(IO, draft, "A fictional letter");
+        assertThat(sign(IO, draft, DG).statusCode()).isEqualTo(204);
+        assertThat(send(DG, "GET", "/drafts/" + draft).statusCode()).as("not before it is sent").isEqualTo(404);
+        assertThat(wordText(IO, draft)).contains("Signatory: not confirmed yet").doesNotContain(name(DG));
+        assertThat(sendForReview(IO, draft).statusCode()).isEqualTo(204);
+        assertThat(bell(DG, id)).contains("DOCUMENT_SIGN");
+        assertThat(decide(DSP, draft, "approve", "").body()).contains("signatory_not_confirmed");
+        assertThat(status(draft)).isEqualTo("in_review");
+        for (String other : List.of(IO, DSP)) assertThat(confirm(other, draft).body()).as(other).contains("not_the_signatory");
+        assertThat(send(DG, "POST", "/drafts/" + draft + "/signatory/confirm", "revision", 0).body()).as("must have seen the latest text").contains("document_changed");
+        assertThat(decide(DG, draft, "approve", "").statusCode()).as("signing is not approving").isEqualTo(403);
+        assertThat(confirm(DG, draft).statusCode()).isEqualTo(204);
+
+        // Returned and changed: the signatory must see the new text too.
+        assertThat(decide(DSP, draft, "return", "Please correct").statusCode()).isEqualTo(204);
+        writeText(IO, draft, "A corrected fictional letter");
+        assertThat(sendForReview(IO, draft).statusCode()).isEqualTo(204);
+        assertThat(decide(DSP, draft, "approve", "").body()).contains("signatory_not_confirmed");
+        assertThat(confirm(DG, draft).statusCode()).isEqualTo(204);
+        assertThat(decide(DSP, draft, "approve", "").statusCode()).isEqualTo(204);
+        assertThat(wordText(IO, draft)).contains("A corrected fictional letter", name(DG));
+        assertThat((String) JsonPath.read(page(IO, draft), "$.signatory.printed")).startsWith(name(DG));
+        assertThat(sign(IO, draft, DG).body()).contains("document_locked");
+        assertThat(jdbc.queryForList("select distinct action from audit.events where resource_id=?::uuid", String.class, draft)).contains("choose_signatory", "confirm_signatory");
+    }
+
+    @Test
+    void theApproverSignsByApproving() throws Exception {
+        giveRangeAaDsp();
+        String id = investigating("TRAP"), draft = create(IO, id, "press_note");
+        writeText(IO, draft, "The Bureau thanks the public.");
+        sign(IO, draft, DSP);
+        assertThat(sendForReview(IO, draft).statusCode()).isEqualTo(204);
+        assertThat((String) JsonPath.read(page(DSP, draft), "$.signatory.state")).isEqualTo("approver");
+        assertThat(bell(DSP, id)).doesNotContain("DOCUMENT_SIGN");
+        assertThat(wordText(DSP, draft)).doesNotContain(name(DSP));
+        assertThat(decide(DSP, draft, "approve", "").statusCode()).isEqualTo(204);
+        assertThat(wordText(IO, draft)).contains(name(DSP));
+    }
+
+    @Test
+    void afterAReassignmentTheSignatoryIsChosenAgain() throws Exception {
+        String id = investigating("TRAP"), draft = create(IO, id, "enquiry_report");
+        writeText(IO, draft, "The enquiry is complete.");
+        assertThat(sendForReview(IO, draft).statusCode()).isEqualTo(204);
+        assertThat(assign(SP, id, "demo.io2", map("reason", "Fictional", "handover", "Fictional")).statusCode()).isEqualTo(200);
+        assertThat(decide(DG, draft, "approve", "").body()).contains("signatory_again");
+        assertThat((String) JsonPath.read(page(DG, draft), "$.signatory.state")).isEqualTo("again");
+        assertThat(sign(DG, draft, "demo.io2").statusCode()).as("the reviewer may choose").isEqualTo(204);
+        assertThat(bell("demo.io2", id)).contains("DOCUMENT_SIGN");
+        assertThat(decide(DG, draft, "approve", "").body()).contains("signatory_not_confirmed");
+        assertThat(confirm("demo.io2", draft).statusCode()).isEqualTo(204);
+        assertThat(decide(DG, draft, "approve", "").statusCode()).isEqualTo(204);
+        assertThat(wordText("demo.io2", draft)).contains(name("demo.io2")).doesNotContain(name(IO));
+    }
+
+    @Test
+    void nobodyIsNamedAsSignatoryInTheText() throws Exception {
+        String id = investigating("TRAP"), draft = create(IO, id, "enquiry_report");
+        assertThat(page(IO, draft)).as("no name before somebody is chosen").doesNotContain("Investigating Officer\"}]");
+        write(IO, draft, paragraph("p1", "t", "The enquiry is complete."), paragraph("p2", "t", name(DG) + "\nDirector General"));
+        assertThat(codes(IO, draft)).contains("signature_in_text");
+        // Older drafts end with the name of the author: choosing a signatory takes it away.
+        assertThat(sign(IO, draft, IO).statusCode()).isEqualTo(204);
+        assertThat(codes(IO, draft)).doesNotContain("signature_in_text");
+        write(IO, draft, paragraph("p1", "t", "The enquiry is complete."), paragraph("p2", "t", name(DG)));
+        assertThat(sendForReview(IO, draft).body()).contains("signature_in_text");
+    }
+
+    private String wordText(String login, String draft) throws Exception {
+        try (XWPFDocument file = new XWPFDocument(new ByteArrayInputStream(signedInAs(login).bytes("/api/drafts/" + draft + "/file?format=docx").body()))) {
+            return String.join("\n", file.getParagraphs().stream().map(org.apache.poi.xwpf.usermodel.XWPFParagraph::getText).toList());
+        }
+    }
+
     // ---------- Access ----------
 
     @Test
@@ -372,6 +531,7 @@ class DraftTest extends RegistrationForms {
         assertThat(assign(SP, id, "demo.io2", map("reason", "Fictional", "handover", "Fictional")).statusCode()).isEqualTo(200);
         assertThat(send(IO, "GET", "/drafts/" + draft).statusCode()).isEqualTo(404);
         writeText("demo.io2", draft, "Continued by the new officer");
+        assertThat(signatories("demo.io2", draft)).containsExactly(name("demo.io2"));
         assertThat(sendForReview("demo.io2", draft).statusCode()).isEqualTo(204);
         assertThat(decide("demo.io2", draft, "approve", "").body()).contains("own_document");
     }
@@ -384,6 +544,7 @@ class DraftTest extends RegistrationForms {
         for (String login : List.of("demo.io3", SP, DG)) assertThat((List<?>) json(send(login, "GET", "/drafts"), mine)).as(login).isEmpty();
         assertThat((List<?>) json(send("demo.io3", "GET", "/drafts"), theCase)).isEmpty();
         assertThat((List<?>) json(send("acb.kiran.002", "GET", "/drafts"), "$.cases")).as("an ADG does not write").isEmpty();
+        writeText(IO, draft, "Finished");
         sendForReview(IO, draft);
         assertThat((List<Boolean>) json(send(DG, "GET", "/drafts"), mine + ".canDecide")).containsExactly(true);
     }

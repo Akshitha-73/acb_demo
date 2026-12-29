@@ -26,12 +26,14 @@ import java.util.*;
 public class DraftController {
     private final DraftService drafts;
     private final DraftReview review;
+    private final DraftSigning signing;
     private final CurrentUser currentUser;
     private final ObjectMapper json;
 
-    DraftController(DraftService drafts, DraftReview review, CurrentUser currentUser, ObjectMapper json) {
+    DraftController(DraftService drafts, DraftReview review, DraftSigning signing, CurrentUser currentUser, ObjectMapper json) {
         this.drafts = drafts;
         this.review = review;
+        this.signing = signing;
         this.currentUser = currentUser;
         this.json = json;
     }
@@ -58,7 +60,10 @@ public class DraftController {
     @GetMapping("/drafts/{id}")
     @Needs("document:read")
     public Map<String, Object> open(@PathVariable UUID id) {
-        return drafts.page(currentUser.requireId(), id);
+        UUID userId = currentUser.requireId();
+        Map<String, Object> page = new LinkedHashMap<>(drafts.page(userId, id));
+        page.put("signatory", signing.view(userId, drafts.open(userId, id)));
+        return page;
     }
 
     @PutMapping("/drafts/{id}")
@@ -132,6 +137,21 @@ public class DraftController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void decide(@PathVariable UUID id, @RequestBody Map<String, Object> body) {
         review.decide(currentUser.requireId(), id, body);
+    }
+
+    /** body: user, the ID of the person whose name and rank will be printed. */
+    @PutMapping("/drafts/{id}/signatory")
+    @Needs("document:read")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void signatory(@PathVariable UUID id, @RequestBody Map<String, Object> body) {
+        signing.choose(currentUser.requireId(), id, body.get("user"));
+    }
+
+    @PostMapping("/drafts/{id}/signatory/confirm")
+    @Needs("document:read")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void confirmSignatory(@PathVariable UUID id, @RequestBody Map<String, Object> body) {
+        signing.confirm(currentUser.requireId(), id, body);
     }
 
     @GetMapping("/drafts/{id}/file")
