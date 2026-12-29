@@ -84,6 +84,36 @@ final class Facts {
                 && names.stream().allMatch(name -> source.words.contains(normal(name)) || source.hasSound(name));
     }
 
+    // The same facts one by one, for LineCheck.
+
+    Set<String> words() {
+        return words;
+    }
+
+    Set<String> people() {
+        return people;
+    }
+
+    boolean hasDates() {
+        return !dates.isEmpty();
+    }
+
+    boolean datesAreIn(Facts source) {
+        return dates.stream().allMatch(source::hasDate);
+    }
+
+    boolean datesAndNumbersAreIn(Facts source) {
+        return datesAreIn(source) && numbers.stream().allMatch(n -> source.numbers.contains(n) || source.allNumbers.contains(n)) && source.caseNumbers.containsAll(caseNumbers);
+    }
+
+    boolean numbersAndPeopleAreIn(Facts source) {
+        return numbers.stream().allMatch(n -> source.numbers.contains(n) || source.allNumbers.contains(n)) && source.people.containsAll(people);
+    }
+
+    boolean namesAreIn(Facts source) {
+        return names.stream().allMatch(name -> source.words.contains(normal(name)) || source.hasSound(name));
+    }
+
     boolean hasHardFacts() {
         return !caseNumbers.isEmpty() || !dates.isEmpty() || !people.isEmpty() || !numbers.isEmpty();
     }
@@ -221,7 +251,7 @@ final class Facts {
         });
     }
 
-    private static String normal(String word) {
+    static String normal(String word) {
         String stem = stem(word.toLowerCase(Locale.ROOT));
         return SAME.getOrDefault(stem, stem);
     }

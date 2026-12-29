@@ -411,7 +411,7 @@ public class DraftService {
         return new Work(d, userId, key, onSentence -> {
             List<Source> sources = new ArrayList<>(List.of(new Source(null, CASE_RECORD, null, c.text(d.type() == DraftType.PRESS_NOTE))));
             sources.addAll(writer.passages(userId, sourceDocuments(draftId), topic + (d.request() == null ? "" : ". " + d.request())));
-            return writer.write(topic, d.request(), section.sentences(), sources, check.allowed(d.type(), c), onSentence);
+            return writer.write(topic, d.request(), section.sentences(), sources, roles(c), check.allowed(d.type(), c), onSentence);
         });
     }
 
@@ -435,12 +435,21 @@ public class DraftService {
                 sources.addAll(writer.passages(userId, sourceDocuments(draftId), text));
                 sources.add(Math.min(2, sources.size()), new Source(null, CASE_RECORD, null, c.text(d.type() == DraftType.PRESS_NOTE)));
             }
-            return writer.change(change, text, sources, check.allowed(d.type(), c), s -> {
+            return writer.change(change, text, sources, roles(c), check.allowed(d.type(), c), s -> {
                 // The user's own text is not a source. What it was based on is.
                 List<Found> found = s.sources().stream().flatMap(f -> f.documentId() == null && f.title().isEmpty() && !earlier.isEmpty() ? earlier.stream() : java.util.stream.Stream.of(f)).distinct().limit(4).toList();
                 onSentence.accept(new Sentence(s.text(), found));
             });
         });
+    }
+
+    /** The papers often say "office assistant" where the case record has a name. */
+    private static Map<String, List<String>> roles(Details c) {
+        Map<String, List<String>> roles = new LinkedHashMap<>();
+        roles.put("accused", c.accused().stream().flatMap(a -> java.util.stream.Stream.of(a.name(), a.designation())).filter(Objects::nonNull).toList());
+        roles.put("complainant", c.complainants());
+        roles.put("investigator", c.value("officer").stream().toList());
+        return roles;
     }
 
     private Set<UUID> sourceDocuments(UUID draftId) {

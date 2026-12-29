@@ -154,6 +154,9 @@ These are demo assumptions. The formats are not the official formats of the ACB.
 
 - The app fills in names, dates, amounts, case numbers, legal sections and evidence lists. The AI writes only the paragraphs, from the case
   record and the documents the user chose. A sentence without a source is left out, and the screen says how many were.
+- Every part of an AI sentence must match one line of a source: its date, its people, "no" and "not", and who did it. When in doubt the
+  sentence is left out, so a part can stay "[To be completed]" although the papers say something about it.
+- The AI does not use Telugu papers for a paragraph, because their sentences cannot be compared line by line with English ones.
 - If a document says something else than the case, the case wins and the final check lists the difference.
 - An AI sentence that the user changes becomes the user's own text. The user confirms having compared the AI sentences before sending.
 - Differences are a warning. Two things stop a document: "[To be completed]" stops approval, and private details stop a press note at sending and

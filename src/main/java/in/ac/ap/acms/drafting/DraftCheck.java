@@ -28,6 +28,7 @@ class DraftCheck {
     private static final Pattern NUMBERED_WITNESS = Pattern.compile("(?i)\\b(?:witness|complainant)\\s*(?:no\\.?\\s*)?\\d+\\b|సాక్షి\\s*\\d+");
     private static final Pattern DISCREET = Pattern.compile("(?i)\\bdiscreet\\s+enquir(?:y|ies)\\b"), LONG_NUMBER = Pattern.compile("(?<!\\d)(?:\\+?91[\\s-]?)?[6-9]\\d{4}[\\s-]?\\d{5}(?!\\d)");
     private static final Pattern DEMAND = Pattern.compile("(?i)\\bdemand\\w*|\\bbribe"), RECOVERY = Pattern.compile("(?i)\\b(?:recover|seiz)\\w*");
+    private static final Pattern REGISTERED = Pattern.compile("(?i)\\bcase\\b.{0,30}\\bregistered\\b|\\bregistration of the case\\b"), TRAP_DAY = Pattern.compile("(?i)\\btrap (?:was |is )?(?:laid|set|conducted|carried)");
     private static final Pattern GUILT = Pattern.compile("(?i)\\b(?:is|was|are|were|found|proved|held) guilty\\b|\\bguilt (?:is|was) proved\\b|\\bconvicted\\b");
 
     private final NamedParameterJdbcTemplate jdbc;
@@ -82,8 +83,12 @@ class DraftCheck {
         found.add(document == null ? new Finding(kind + "_unknown", id, m.text(), null, null) : new Finding("only_in_document", id, m.text(), document, null));
     }
 
-    /** What the case records, if the sentence gives another amount for the demand or the recovery. Null if there is no difference. */
+    /** What the case records, if the sentence gives another date for the registration or the trap, or another amount for the demand or the recovery. Null if there is no difference. */
     static String conflict(String sentence, Mention m, Details c) {
+        if (m.kind() == Kind.DATE) {
+            String event = REGISTERED.matcher(sentence).find() ? "registeredOn" : TRAP_DAY.matcher(sentence).find() ? "trapAt" : null;
+            return event == null ? null : c.value(event).filter(date -> Mentions.facts(sentence).stream().filter(x -> x.kind() == Kind.DATE).noneMatch(x -> Mentions.isIn(x, date))).orElse(null);
+        }
         if (m.kind() != Kind.AMOUNT) return null;
         BigDecimal demanded = (BigDecimal) c.amounts().get("amountDemanded"), recovered = (BigDecimal) c.amounts().get("amountRecovered");
         boolean demand = DEMAND.matcher(sentence).find() && demanded != null, recovery = RECOVERY.matcher(sentence).find() && recovered != null;

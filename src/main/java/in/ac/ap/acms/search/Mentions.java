@@ -15,7 +15,7 @@ public final class Mentions {
     private static final String MONTH = "(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)";
     private static final Pattern CASE_NUMBER = Pattern.compile("(?i)\\b(?:ACB/\\d{4}/\\d+|ACB-\\d{4}-[0-9A-F]{8}|DEMO-\\d+)\\b");
     private static final Pattern DATE = Pattern.compile("(?i)\\b(?:\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{4}|\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?" + MONTH + "(?:,?\\s+\\d{4})?|" + MONTH + "\\s+\\d{1,2}(?:st|nd|rd|th)?(?!\\d)(?:,?\\s+\\d{4})?)(?![\\p{L}\\d])");
-    private static final Pattern AMOUNT = Pattern.compile("(?i)(?:₹|\\bRs\\.?|\\bINR|\\brupees?)\\s*\\d[\\d,]*(?:\\.\\d+)?(?:\\s*(?:lakhs?|crores?))?|\\b\\d[\\d,]*(?:\\.\\d+)?\\s*(?:lakhs?|crores?|rupees)(?:\\s+rupees)?\\b");
+    private static final Pattern AMOUNT = Pattern.compile("(?i)(?:₹|\\bRs\\.?|\\bINR|\\brupees?)\\s*\\d+(?:,\\d+)*(?:\\.\\d+)?(?:\\s*(?:lakhs?|crores?))?|\\b\\d[\\d,]*(?:\\.\\d+)?\\s*(?:lakhs?|crores?|rupees)(?:\\s+rupees)?\\b");
     /** Two or more words with a capital letter, or one after a title. */
     private static final Pattern NAME = Pattern.compile("(?:\\b(?:Sri|Smt|Shri|Mr|Mrs|Ms|Dr|Kum)\\.?\\s+)?\\p{Lu}[\\p{L}'’]*\\.?(?:[ \\t]+\\p{Lu}[\\p{L}'’]*\\.?)*");
 

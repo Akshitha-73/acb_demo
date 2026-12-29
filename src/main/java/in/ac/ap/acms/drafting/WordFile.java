@@ -1,10 +1,12 @@
 package in.ac.ap.acms.drafting;
 
+import org.apache.xmlbeans.XmlCursor;
 import org.apache.poi.wp.usermodel.HeaderFooterType;
 import org.apache.poi.xwpf.model.XWPFHeaderFooterPolicy;
 import org.apache.poi.xwpf.usermodel.*;
 import org.springframework.stereotype.Component;
 
+import javax.xml.namespace.QName;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -33,7 +35,10 @@ class WordFile {
     }
 
     private static void header(XWPFDocument file, String documentNo) {
-        if (documentNo == null) new XWPFHeaderFooterPolicy(file, file.getDocument().getBody().isSetSectPr() ? file.getDocument().getBody().getSectPr() : file.getDocument().getBody().addNewSectPr()).createWatermark(NOT_APPROVED);
+        if (documentNo == null) {
+            new XWPFHeaderFooterPolicy(file, file.getDocument().getBody().isSetSectPr() ? file.getDocument().getBody().getSectPr() : file.getDocument().getBody().addNewSectPr()).createWatermark(NOT_APPROVED);
+            file.getHeaderList().forEach(WordFile::paleAndDiagonal);
+        }
         XWPFHeader header = file.createHeader(HeaderFooterType.DEFAULT);
         XWPFParagraph top = header.createParagraph();
         top.setAlignment(ParagraphAlignment.CENTER);
@@ -43,6 +48,17 @@ class WordFile {
         bottom.setAlignment(ParagraphAlignment.CENTER);
         run(bottom, "Page ", false, 9);
         bottom.getCTP().addNewFldSimple().setInstr("PAGE");
+    }
+
+    /** The library makes the mark black and straight, which hides the text below it. */
+    private static void paleAndDiagonal(XWPFHeader header) {
+        try (XmlCursor at = header._getHdrFtr().newCursor()) {
+            while (at.hasNextToken()) {
+                if (at.toNextToken() != XmlCursor.TokenType.START || !at.getName().getLocalPart().equals("shape")) continue;
+                at.setAttributeText(new QName("fillcolor"), "#dedede");
+                at.setAttributeText(new QName("style"), at.getAttributeText(new QName("style")).replaceFirst("width:[^;]+;height:[^;]+;", "width:520pt;height:58pt;rotation:315;"));
+            }
+        }
     }
 
     private static void add(XWPFDocument file, Map<String, Object> block) {
