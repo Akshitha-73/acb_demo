@@ -74,6 +74,7 @@ A complaint linked to a case follows that case. An unlinked one is open to DG, A
 | `GET /api/figures/options` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/figures/overview` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/figures` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/figures/shown` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/figures/cases` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/figures/download` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 

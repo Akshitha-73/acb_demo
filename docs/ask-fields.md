@@ -1,6 +1,6 @@
 # Fields that can be asked about
 
-**Waiting for approval.** One shared list for AI search and AI analytics. The names come from the real forms. A star marks a Telugu name that is new: a Telugu reader should check it.
+One shared list for AI search and AI analytics. The names come from the real forms. A star marks a Telugu name that is new: a Telugu reader should check it.
 
 - **AI search** can answer about every field here, for a case the user can open.
 - **AI analytics** can do what the third column says. A dash means AI search only, because the field is free text or names a private person.
@@ -137,6 +137,15 @@
 | Sent to the supervisor | పర్యవేక్షణ అధికారికి పంపినవి * | filter, count | 103 of 121 |
 | Officer changed | అధికారి మార్పు * | filter, count | 48 of 121 |
 | Linked cases | అనుసంధానించిన కేసులు * | – | 0 of 121 |
+
+## Worked out from other fields (AI analytics)
+
+| English | How |
+|---|---|
+| Days since registration | Pending cases only |
+| Days without activity | Pending cases only |
+| Witness statement | A document of type Statement, or an evidence item of type Witness statement |
+| Unfinished tasks | Any task that is not completed |
 
 ## Amounts
 

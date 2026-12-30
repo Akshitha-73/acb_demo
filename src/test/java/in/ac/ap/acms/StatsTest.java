@@ -66,7 +66,7 @@ class StatsTest extends RegistrationForms {
         for (String login : List.of("demo.dg", "demo.range.a", "demo.io1")) {
             Browser browser = signedInAs(login);
             for (String measure : List.of("registered", "pending", "disposed", "overdue", "stage_days", "escalated", "reassigned", "judged", "quiet"))
-                for (String group : List.of("none", "month", "year", "case_type", "unit", "district", "department", "stage", "officer")) {
+                for (String group : List.of("none", "month", "year", "case_type", "unit", "district", "department", "stage", "officer", "priority", "outcome", "source", "section", "evidence_type", "document_type", "task_status", "accused_department", "designation")) {
                     String figure = "{\"measure\":\"" + measure + "\",\"group\":\"" + group + "\"}", body = browser.post("/api/figures", figure).body();
                     int total = JsonPath.read(body, "$.cases");
                     assertThat(list(browser, figure, null)).as(login + figure).hasSize(total);
@@ -100,13 +100,13 @@ class StatsTest extends RegistrationForms {
     @Test
     void whatCannotBeAnsweredIsSaid() throws Exception {
         Browser dg = signedInAs("demo.dg");
-        assertThat(outcome(ask(dg, "How many sanctions are waiting?"))).isEqualTo("unsupported");
-        assertThat(outcome(ask(dg, "Which officer is guilty?"))).isEqualTo("unsupported");
+        assertThat(outcome(ask(dg, "How many sanctions are waiting?"))).isEqualTo("not_recorded");
+        assertThat(outcome(ask(dg, "Which officer is guilty?"))).isEqualTo("judges");
         assertThat(outcome(ask(dg, "Good morning"))).isEqualTo("unclear");
         assertThat(outcome(ask(dg, "Trap or Surprise Check cases pending?"))).isEqualTo("one_type");
         assertThat(ask(dg, "How many cases are pending in Range Q?")).contains("unknown_name", "Range Q");
         assertThat(ai.prompts).isEmpty();
-        assertThat(outcome(ask(dg, "Tell me something about cases"))).isEqualTo("unclear");
+        assertThat(outcome(ask(dg, "Tell me something about cases"))).isEqualTo("not_understood");
         assertThat(ai.prompts).hasSize(1);
     }
 
@@ -114,10 +114,13 @@ class StatsTest extends RegistrationForms {
     void theAiMayOnlyChooseFromTheLists() throws Exception {
         Browser dg = signedInAs("demo.dg");
         ai.answer = List.of("{\"measure\": \"pending\", ", "\"group\": \"officer\"}");
-        assertThat((String) JsonPath.read(ask(dg, "Share of cases on each desk"), "$.result.figure.group")).isEqualTo("OFFICER");
+        String guess = ask(dg, "Share of cases on each desk");
+        assertThat((String) JsonPath.read(guess, "$.figure.group")).isEqualTo("OFFICER");
+        assertThat(outcome(guess)).as("the person says first whether the AI is right").isEqualTo("confirm");
+        assertThat(guess).doesNotContain("\"result\"");
         for (String bad : List.of("{\"measure\":\"drop table\"}", "Sorry, 42", "{\"measure\":", "{\"measure\":\"PENDING' or 1=1\"}")) {
             ai.answer = List.of(bad);
-            assertThat(outcome(ask(dg, "Share of cases on each desk"))).as(bad).isEqualTo("unclear");
+            assertThat(outcome(ask(dg, "Share of cases on each desk"))).as(bad).isEqualTo("not_understood");
         }
         ai.chatDown = true;
         assertThat(outcome(ask(dg, "Share of cases on each desk"))).isEqualTo("ai_unavailable");
@@ -130,7 +133,7 @@ class StatsTest extends RegistrationForms {
     void anUnknownWordOrPlaceIsNeverPassedOver() throws Exception {
         Browser dg = signedInAs("demo.dg");
         ai.answer = List.of("{\"measure\": \"disposed\", \"group\": \"year\"}");
-        assertThat((String) JsonPath.read(ask(dg, "How many files did we wrap up every year?"), "$.result.figure.measure")).isEqualTo("DISPOSED");
+        assertThat((String) JsonPath.read(ask(dg, "How many files did we wrap up every year?"), "$.figure.measure")).isEqualTo("DISPOSED");
         ai.chatDown = true;
         assertThat(outcome(ask(dg, "How many files did we wrap up every year?"))).isEqualTo("ai_unavailable");
         assertThat(ask(dg, "How many cases are pending in Paris?")).contains("unknown_name", "Paris");

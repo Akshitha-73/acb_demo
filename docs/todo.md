@@ -13,7 +13,8 @@ The short list of what is done and what comes next. Details are in `docs/backlog
 
 ## Next, one at a time
 
-1. **ask-fixes**, on the branch `feature/ask-fixes`. The list of case fields is written first and waits for approval.
+1. **ask-fixes, AI analytics.** Built on the branch `feature/ask-fixes`. Waits for approval to merge.
+2. **ask-fixes, AI search.** "Explain this case" shows the case summary, and every stored field can be asked about. Test with 40 questions.
 
 ## Waiting for a decision
 
