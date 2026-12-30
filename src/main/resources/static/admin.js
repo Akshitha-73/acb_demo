@@ -27,7 +27,7 @@ async function usersPage() {
   showUsers();
 }
 
-const limitsPage = async () => drawAdmin('limits', limitsPanel(await api('/time-limits')));
+const limitsPage = async () => drawAdmin('limits', limitsPanel(await api('/time-limits')) + await patternLimitsPanel());
 const sectionsPage = async () => drawAdmin('sections', await legalSectionsPanel());
 
 async function indexPage() {

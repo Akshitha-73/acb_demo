@@ -25,6 +25,7 @@ async function checkSameUser() {
   if (now.id !== me.id) {
     me = now;
     cache = {};
+    asking = null;
     resetChat();
     showUser();
     return false;
