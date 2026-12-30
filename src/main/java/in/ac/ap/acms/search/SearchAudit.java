@@ -23,9 +23,16 @@ public class SearchAudit {
                         insert into audit.events(actor_user_id, action, resource_type, reason, result, after_data)
                         values (?, 'document_search', 'document_search', 'AI document search', ?,
                                 jsonb_build_object('question', ?::text, 'filters', jsonb_strip_nulls(jsonb_build_object(
-                                    'caseType', ?::text, 'stage', ?::text, 'unitId', ?::text, 'from', ?::text, 'to', ?::text, 'documentId', ?::text)),
+                                    'caseType', ?::text, 'stage', ?::text, 'unitId', ?::text, 'from', ?::text, 'to', ?::text, 'documentId', ?::text, 'caseId', ?::text, 'documentType', ?::text)),
                                     'documentIds', to_jsonb(coalesce(string_to_array(nullif(?, ''), ','), '{}'))))""",
-                userId, outcome, question, filters.caseType(), filters.stage(), text(filters.unitId()), text(filters.from()), text(filters.to()), text(filters.documentId()), documentIds);
+                userId, outcome, question, filters.caseType(), filters.stage(), text(filters.unitId()), text(filters.from()), text(filters.to()), text(filters.documentId()), text(filters.caseId()), filters.documentType(), documentIds);
+    }
+
+    /** The note is kept as the reason, which the audit page shows only to people who can open the case. */
+    public void reportWrong(UUID userId, String question, UUID documentId, UUID caseId, String note) {
+        jdbc.update("""
+                insert into audit.events(actor_user_id, action, resource_type, resource_id, case_id, reason, result, after_data)
+                values (?, 'wrong_answer_reported', 'ai_answer', ?, ?, ?, 'success', jsonb_build_object('question', ?::text))""", userId, documentId, caseId, note, question);
     }
 
     private static String text(Object value) {

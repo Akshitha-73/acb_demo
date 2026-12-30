@@ -16,6 +16,8 @@ Requires Docker Desktop.
 A new, empty database loads the schema and demo data from `db/init`. AI features need Ollama running on the host with
 `qwen3:1.7b` and `qwen3-embedding:0.6b`.
 
+To move the app and its data to another computer, see `docs/run-on-another-laptop.md`.
+
 Stop with `docker compose down`. Do not add `-v`: it deletes the database and the evidence files.
 
 ### Run the tests

@@ -23,8 +23,8 @@ public class PassageSearch {
     private static final Pattern CASE_NUMBER = Pattern.compile("\\b(?:ACB/\\d{4}/\\d+|ACB-\\d{4}-[0-9A-F]{8}|DEMO-\\d+)\\b", Pattern.CASE_INSENSITIVE);
 
     /** With a documentId, only that document is searched. The access rules still apply to it. */
-    public record Filters(String caseType, String stage, UUID unitId, LocalDate from, LocalDate to, UUID documentId) {
-        public static final Filters NONE = new Filters(null, null, null, null, null, null);
+    public record Filters(String caseType, String stage, UUID unitId, LocalDate from, LocalDate to, UUID documentId, UUID caseId, String documentType) {
+        public static final Filters NONE = new Filters(null, null, null, null, null, null, null, null);
     }
 
     /** "highlighted" marks matching words with the characters U+0001 and U+0002. */
@@ -57,6 +57,8 @@ public class PassageSearch {
                 join docs.documents d on d.case_id = c.case_id and d.status = 'active'
                 join docs.search_passages p on p.document_id = d.document_id and p.document_version_id = d.current_version_id
                 where (cast(:documentId as uuid) is null or d.document_id = cast(:documentId as uuid))
+                  and (cast(:caseId as uuid) is null or c.case_id = cast(:caseId as uuid))
+                  and (cast(:documentType as text) is null or d.document_type = :documentType)
                   and (cast(:caseType as text) is null or c.case_type_id = (select case_type_id from ref.case_types where code = :caseType))
                   and (cast(:stage as text) is null or c.current_stage_id = (select stage_id from ref.lifecycle_stages where code = :stage))
                   and (cast(:unitId as uuid) is null or c.primary_unit_id in (
@@ -135,6 +137,7 @@ public class PassageSearch {
                 .addValue("caseType", filters.caseType(), Types.VARCHAR).addValue("stage", filters.stage(), Types.VARCHAR)
                 .addValue("unitId", filters.unitId() == null ? null : filters.unitId().toString(), Types.VARCHAR)
                 .addValue("documentId", filters.documentId() == null ? null : filters.documentId().toString(), Types.VARCHAR)
+                .addValue("caseId", filters.caseId() == null ? null : filters.caseId().toString(), Types.VARCHAR).addValue("documentType", filters.documentType(), Types.VARCHAR)
                 .addValue("from", filters.from(), Types.DATE).addValue("to", filters.to(), Types.DATE)
                 .addValue("minSimilarity", minSimilarity).addValue("limit", maxResults), (rs, i) -> new Result(
                 rs.getObject("document_id", UUID.class), rs.getString("title"), rs.getString("document_type"),
@@ -171,6 +174,12 @@ public class PassageSearch {
         return WholeDocument.of(passages, places);
     }
 
+    /** The case of a document, or nothing if this user cannot open it. */
+    public Optional<UUID> caseOf(UUID userId, UUID documentId) {
+        return jdbc.queryForList(CaseAccess.WITH_VISIBLE_CASES + "select d.case_id from docs.documents d join visible_cases using (case_id) where d.document_id = :documentId and d.status = 'active'",
+                Map.of("userId", userId, "documentId", documentId), UUID.class).stream().findFirst();
+    }
+
     /** Filter choices, limited to cases the user can read. */
     public Map<String, Object> filterChoices(UUID userId) {
         String cases = CaseAccess.WITH_VISIBLE_CASES + """
@@ -179,6 +188,7 @@ public class PassageSearch {
                 """;
         Map<String, Object> params = Map.of("userId", userId);
         return Map.of(
+                "documentTypes", jdbc.queryForList(cases + "select distinct d.document_type from docs.documents d join searchable using (case_id) where d.status = 'active' order by 1", params, String.class),
                 "caseTypes", jdbc.queryForList(cases + "select code, name from ref.case_types where case_type_id in (select case_type_id from searchable) order by name", params),
                 "stages", jdbc.queryForList(cases + "select code, name from ref.lifecycle_stages where stage_id in (select current_stage_id from searchable) order by sequence_no", params),
                 "units", jdbc.queryForList(cases + "select unit_id::text id, unit_name name, unit_type type from org.units where unit_id in (select primary_unit_id from searchable) order by unit_name", params));
