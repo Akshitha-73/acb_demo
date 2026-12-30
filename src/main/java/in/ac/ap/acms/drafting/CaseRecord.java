@@ -1,5 +1,6 @@
 package in.ac.ap.acms.drafting;
 
+import in.ac.ap.acms.search.Mentions;
 import in.ac.ap.acms.registration.FieldReader;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
@@ -163,17 +164,14 @@ class CaseRecord {
             case null -> null;
             case java.sql.Date date -> DAY.format(date.toLocalDate());
             case Timestamp time -> (code.endsWith("On") ? DAY : TIME).format(time.toInstant().atZone(FieldReader.INDIA));
-            default -> value.toString().isBlank() ? null : value.toString().strip();
+            default -> value.toString().isBlank() ? null : Mentions.rupees(value.toString().strip());
         };
         facts.add(new Fact(code, label, text));
     }
 
     static String money(BigDecimal amount) {
-        // 1,50,000: the last three digits, then groups of two.
-        String whole = amount.toBigInteger().toString(), end = whole.length() > 3 ? whole.substring(whole.length() - 3) : whole, start = whole.length() > 3 ? whole.substring(0, whole.length() - 3) : "";
-        String grouped = start.isEmpty() ? end : start.replaceAll("(?<=\\d)(?=(\\d\\d)+$)", ",") + "," + end;
         BigDecimal paise = amount.remainder(BigDecimal.ONE);
-        return "Rs " + grouped + (paise.signum() == 0 ? "" : new DecimalFormat(".00", DecimalFormatSymbols.getInstance(Locale.ENGLISH)).format(paise));
+        return "₹" + Mentions.indian(amount.toBigInteger().toString()) + (paise.signum() == 0 ? "" : new DecimalFormat(".00", DecimalFormatSymbols.getInstance(Locale.ENGLISH)).format(paise));
     }
 
     static String day(LocalDate date) {

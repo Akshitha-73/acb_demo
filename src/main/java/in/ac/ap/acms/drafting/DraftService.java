@@ -30,7 +30,7 @@ import java.util.stream.Collectors;
 
 /**
  * Writing a document from a case: starting it, saving it, its versions, and the help of the AI. DraftReview does the rest.
- * A draft is seen by its author, by the reviewer once it was sent, and by the investigating officer if its author can no longer change the case.
+ * A draft is seen by its author, by the reviewer and the signatory once it was sent, and by the investigating officer if its author can no longer change the case.
  * An approved document is seen by everyone who can open the case.
  */
 @Service
@@ -41,7 +41,8 @@ public class DraftService {
     private static final Duration AUTOSAVE_VERSION = Duration.ofMinutes(10);
 
     record Draft(UUID id, UUID caseId, DraftType type, String title, String request, String status, List<Map<String, Object>> content, int revision, Map<String, Object> seen,
-                 UUID author, UUID sentBy, UUID reviewer, UUID decidedBy, UUID documentId, String documentNo, OffsetDateTime createdAt) {
+                 UUID author, UUID sentBy, UUID reviewer, UUID decidedBy, UUID documentId, String documentNo, OffsetDateTime createdAt,
+                 UUID signatory, UUID signatoryOfficer, boolean signatoryConfirmed, String signatoryLine) {
         boolean open() {
             return status.equals("draft") || status.equals("returned");
         }
@@ -96,7 +97,7 @@ public class DraftService {
     Draft open(UUID userId, UUID draftId) {
         Problem missing = new Problem(HttpStatus.NOT_FOUND, "draft_not_found", "Draft not found");
         Draft d = find(draftId, false).orElseThrow(() -> missing);
-        boolean reviews = !d.status().equals("draft") && userId.equals(d.reviewer()) || d.status().equals("in_review") && isReviewer(userId, d);
+        boolean reviews = !d.status().equals("draft") && userId.equals(d.reviewer()) || d.status().equals("in_review") && (isReviewer(userId, d) || userId.equals(d.signatory()));
         if (!access.canReadCase(userId, d.caseId()) || !d.status().equals("approved") && !isWriter(userId, d) && !reviews) throw missing;
         return d;
     }
@@ -142,7 +143,8 @@ public class DraftService {
     Optional<Draft> find(UUID draftId, boolean lock) {
         return jdbc.query("select * from docs.drafts where draft_id = :id and set_aside_at is null" + (lock ? " for update" : ""), Map.of("id", draftId), (r, i) -> new Draft(draftId, r.getObject("case_id", UUID.class), DraftType.of(r.getString("draft_type")).orElseThrow(),
                 r.getString("title"), r.getString("request"), r.getString("status"), json.readValue(r.getString("content"), List.class), r.getInt("revision"), json.readValue(r.getString("case_seen"), Map.class), r.getObject("author_id", UUID.class),
-                r.getObject("sent_by", UUID.class), r.getObject("reviewer_id", UUID.class), r.getObject("decided_by", UUID.class), r.getObject("document_id", UUID.class), r.getString("document_no"), r.getObject("created_at", OffsetDateTime.class))).stream().findFirst();
+                r.getObject("sent_by", UUID.class), r.getObject("reviewer_id", UUID.class), r.getObject("decided_by", UUID.class), r.getObject("document_id", UUID.class), r.getString("document_no"), r.getObject("created_at", OffsetDateTime.class),
+                r.getObject("signatory_id", UUID.class), r.getObject("signatory_officer_id", UUID.class), r.getObject("signatory_confirmed_at") != null, r.getString("signatory_line"))).stream().findFirst();
     }
 
     /** The documents part of the case page. The caller has checked that the user can open the case. */
@@ -172,6 +174,7 @@ public class DraftService {
                 Map<String, Object> row = summary(d);
                 row.put("canEdit", mayEdit(userId, d));
                 row.put("canDecide", d.status().equals("in_review") && isReviewer(userId, d));
+                row.put("canConfirm", awaitsSignatory(userId, d));
                 items.add(row);
             } catch (Problem e) {
                 // Somebody else's draft: it is not listed.
@@ -306,11 +309,8 @@ public class DraftService {
         List<Item> items = c.evidence().stream().filter(e -> evidence.contains(e.id())).toList();
         // Something of another case, or withdrawn in the meantime.
         if (titles.size() != documents.size() || items.size() != evidence.size()) throw new Problem(HttpStatus.BAD_REQUEST, "source_not_available", "A document or evidence item you chose is no longer available. Choose again.");
-        Map<String, Object> me = jdbc.queryForMap("""
-                select u.display_name, n.unit_name, (select r.name from iam.user_roles ur join iam.roles r using (role_id) where ur.user_id = u.user_id and ur.valid_from <= now() and (ur.valid_to is null or ur.valid_to > now()) order by r.name limit 1) rank
-                from iam.users u left join org.units n on n.unit_id = u.home_unit_id where u.user_id = :id""", Map.of("id", userId));
         LocalDate today = LocalDate.now(clock.withZone(FieldReader.INDIA));
-        List<Map<String, Object>> content = DraftText.build(type, title, c, items, titles, new DraftText.Writer((String) me.get("display_name"), (String) me.get("rank"), (String) me.get("unit_name")), today);
+        List<Map<String, Object>> content = DraftText.build(type, title, c, items, titles, today);
         UUID id = jdbc.queryForObject("insert into docs.drafts(case_id, draft_type, title, request, content, case_seen, author_id) values (:case, :type, :title, :request, cast(:content as jsonb), cast(:seen as jsonb), :user) returning draft_id",
                 new MapSqlParameterSource("case", caseId).addValue("type", type.code).addValue("title", title).addValue("request", request, Types.VARCHAR).addValue("content", json.writeValueAsString(content)).addValue("seen", json.writeValueAsString(c.seen())).addValue("user", userId), UUID.class);
         documents.forEach(d -> jdbc.update("insert into docs.draft_documents values (:draft, :id)", Map.of("draft", id, "id", d)));
@@ -528,7 +528,22 @@ public class DraftService {
                     documents.merge(r.getString(1), r.getString(2), (a, b) -> a + "\n" + b);
                 });
         List<String> people = jdbc.queryForList("select display_name from iam.users where user_id in (:ids)", Map.of("ids", java.util.stream.Stream.of(userId, d.author(), d.sentBy(), d.reviewer()).filter(Objects::nonNull).toList()), String.class);
-        return check.run(d.type(), d.content(), records.read(d.caseId()), d.seen(), documents, people, List.of(CaseRecord.day(d.createdAt().atZoneSameInstant(FieldReader.INDIA).toLocalDate()), CaseRecord.day(LocalDate.now(clock.withZone(FieldReader.INDIA)))));
+        List<DraftCheck.Finding> found = new ArrayList<>(check.run(d.type(), d.content(), records.read(d.caseId()), d.seen(), documents, people, List.of(CaseRecord.day(d.createdAt().atZoneSameInstant(FieldReader.INDIA).toLocalDate()), CaseRecord.day(LocalDate.now(clock.withZone(FieldReader.INDIA))))));
+        signatureInText(d).ifPresent(block -> found.add(new DraftCheck.Finding("signature_in_text", (String) block.get("id"), Blocks.plain(block).lines().findFirst().orElse(""), null, "send")));
+        return found;
+    }
+
+    /** A last paragraph that begins with the name of a user. Names are printed only after that person has agreed, see DraftSigning. */
+    private Optional<Map<String, Object>> signatureInText(Draft d) {
+        if (d.content().isEmpty() || !"paragraph".equals(d.content().getLast().get("type"))) return Optional.empty();
+        String first = Blocks.plain(d.content().getLast()).strip().lines().findFirst().orElse("").strip().replaceAll("[.,]+$", "");
+        return first.isEmpty() || jdbc.queryForList("select 1 from iam.users where lower(display_name) = lower(:name) limit 1", Map.of("name", first)).isEmpty() ? Optional.empty() : Optional.of(d.content().getLast());
+    }
+
+    /** Older drafts have the name of the author as their last paragraph. */
+    void dropOldSignature(Draft d) {
+        signatureInText(d).ifPresent(block -> jdbc.update("update docs.drafts set content = cast(:content as jsonb), revision = revision + 1, updated_at = now() where draft_id = :id",
+                Map.of("id", d.id(), "content", json.writeValueAsString(d.content().subList(0, d.content().size() - 1)))));
     }
 
     public List<DraftCheck.Finding> check(UUID userId, UUID draftId) {
@@ -544,7 +559,16 @@ public class DraftService {
         audit.record(userId, "draft_case_seen", "document_draft", draftId, d.caseId(), d.seen(), now, "The writer has read what changed in the case");
     }
 
-    byte[] word(Draft d, String documentNo) {
-        return word.write(d.content(), documentNo);
+    /** The signatory neither wrote this document nor decides about it, and has not agreed yet. */
+    boolean awaitsSignatory(UUID userId, Draft d) {
+        return d.status().equals("in_review") && userId.equals(d.signatory()) && !d.signatoryConfirmed() && !userId.equals(d.author()) && !isReviewer(userId, d);
+    }
+
+    /** signature: name and rank, or null as long as the signatory has not agreed. */
+    byte[] word(Draft d, String documentNo, String signature) {
+        List<Map<String, Object>> content = new ArrayList<>(d.content());
+        // Documents approved before there was a signatory have the name in their text.
+        if (signature != null || documentNo == null) content.add(Blocks.text("paragraph", signature == null ? "Signatory: not confirmed yet" : signature));
+        return word.write(content, documentNo);
     }
 }

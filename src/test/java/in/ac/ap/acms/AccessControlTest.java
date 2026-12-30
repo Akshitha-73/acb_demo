@@ -22,7 +22,7 @@ class AccessControlTest extends ApiTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/actuator", "/actuator/health", "/actuator/info", "/api/not-a-route", "/not-a-page", "/error", "/", "/index.html", "/app.js", "/labels.js", "/styles.css", "/login.html"})
+    @ValueSource(strings = {"/actuator", "/actuator/health", "/actuator/info", "/api/not-a-route", "/not-a-page", "/error", "/", "/index.html", "/app.js", "/labels.js", "/icons.js", "/styles.css", "/login.html"})
     void anythingNotListedIsBlockedBeforeSignIn(String path) throws Exception {
         HttpResponse<String> blocked = new Browser().get(path);
         if (path.startsWith("/api/")) assertThat(blocked.statusCode()).isEqualTo(401);

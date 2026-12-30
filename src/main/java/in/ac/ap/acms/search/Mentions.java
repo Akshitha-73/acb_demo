@@ -49,6 +49,19 @@ public final class Mentions {
     }
 
     /** Lower case letters, vowel signs and digits, with single spaces. Hidden characters are removed, so they cannot split a name. */
+    private static final Pattern RUPEES = Pattern.compile("(?i)(?:₹|\\bRs\\b\\.?|\\bINR\\b)\\s*(\\d+(?:,\\d+)*)|(?<![\\d.,₹])(\\d+(?:,\\d+)*)\\s*rupees?\\b");
+
+    /** Amounts as they are written in India: ₹1,50,000 for Rs 150000, 1,50,000 rupees and INR 150,000. */
+    public static String rupees(String text) {
+        return RUPEES.matcher(text).replaceAll(m -> Matcher.quoteReplacement("₹" + indian((m.group(1) == null ? m.group(2) : m.group(1)).replace(",", ""))));
+    }
+
+    /** The last three digits, then groups of two. */
+    public static String indian(String digits) {
+        int end = digits.length() - 3;
+        return end <= 0 ? digits : digits.substring(0, end).replaceAll("(?<=\\d)(?=(\\d\\d)+$)", ",") + "," + digits.substring(end);
+    }
+
     public static String normal(String text) {
         return Normalizer.normalize(text, Normalizer.Form.NFKC).replaceAll("\\p{Cf}", "").toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{M}\\p{Nd}]+", " ").strip();
     }

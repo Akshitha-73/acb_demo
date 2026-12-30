@@ -16,7 +16,7 @@ import java.util.*;
 @Service
 public class NotificationService {
     /** The codes with wording under 'notice.' in labels.js. */
-    public enum Code { ASSIGNED, TASK_NEW, DUE_SOON, OVERDUE, ESCALATED, DATE_CHANGED, INSTRUCTIONS, CLOSURE_REQUESTED, CLOSURE_APPROVED, CLOSURE_RETURNED, CASE_REOPENED, REGISTER_CASE, DOCUMENT_SENT, DOCUMENT_RETURNED, DOCUMENT_APPROVED }
+    public enum Code { ASSIGNED, TASK_NEW, DUE_SOON, OVERDUE, ESCALATED, DATE_CHANGED, INSTRUCTIONS, CLOSURE_REQUESTED, CLOSURE_APPROVED, CLOSURE_RETURNED, CASE_REOPENED, REGISTER_CASE, DOCUMENT_SENT, DOCUMENT_SIGN, DOCUMENT_RETURNED, DOCUMENT_APPROVED }
 
     /** What a user may switch off in General settings. Everything else asks somebody to act, so it always arrives. */
     public static final Map<String, Set<Code>> CHOICES = Map.of("reminders", Set.of(Code.DUE_SOON), "updates", Set.of(Code.DATE_CHANGED, Code.CLOSURE_APPROVED, Code.CASE_REOPENED, Code.DOCUMENT_APPROVED));

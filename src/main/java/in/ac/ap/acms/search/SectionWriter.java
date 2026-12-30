@@ -157,7 +157,7 @@ public class SectionWriter {
             }
             if (!seen.add(Mentions.normal(text))) return;
             count[0]++;
-            onSentence.accept(new Sentence(text, places.stream().map(place -> {
+            onSentence.accept(new Sentence(Mentions.rupees(text), places.stream().map(place -> {
                 Source s = sources.get(place.getKey());
                 return new Found(s.documentId(), s.title(), s.page(), place.getValue().isEmpty() ? checker.closestLine(text, place.getKey() + 1) : place.getValue(), false);
             }).toList()));
@@ -193,7 +193,7 @@ public class SectionWriter {
             Optional<Found> place = text.length() > 200 || (" " + Mentions.normal(blank) + " ").contains(" " + words + " ") || !fits.test(text) || !allowed.test(text) ? Optional.empty()
                     : sources.stream().flatMap(s -> s.text().lines().filter(l -> (" " + Mentions.normal(l) + " ").contains(" " + words + " ")).limit(1).map(l -> new Found(s.documentId(), s.title(), s.page(), l.strip().length() > 400 ? l.strip().substring(0, 399) + "…" : l.strip(), false))).findFirst();
             if (place.isEmpty()) removed++;
-            else if (seen.size() - removed <= 3) onFound.accept(new Sentence(text, List.of(place.get())));
+            else if (seen.size() - removed <= 3) onFound.accept(new Sentence(Mentions.rupees(text), List.of(place.get())));
         }
         return new Result(seen.size() > removed ? "written" : "nothing_supported", Math.min(3, seen.size() - removed), removed);
     }

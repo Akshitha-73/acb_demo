@@ -3,7 +3,7 @@
 function closurePart(c) {
   const x = c.closure;
   if (!x.investigating && !x.requests.length && !x.reopenTo) return '';
-  const check = (done, label, items) => `<li class="${done ? 'ok' : ''}"><i aria-hidden="true">${done ? '✓' : '!'}</i><div><b>${t(label)}</b>${items.length ? `<small>${items.map(esc).join('<br>')}</small>` : ''}</div></li>`;
+  const check = (done, label, items) => `<li class="${done ? 'ok' : ''}"><i aria-hidden="true">${done ? icon('check') : '!'}</i><div><b>${t(label)}</b>${items.length ? `<small>${items.map(esc).join('<br>')}</small>` : ''}</div></li>`;
   const list = x.investigating ? `<ul class="checklist">${check(!x.openTasks.length, x.openTasks.length ? 'closure.tasks.open' : 'closure.tasks.done', x.openTasks)}${check(!x.evidence.length, x.evidence.length ? 'closure.evidence.open' : 'closure.evidence.done', x.evidence)}
     ${x.outside.length ? check(false, 'closure.outside', x.outside) : ''}${x.requestId ? check(true, 'closure.report.done', []) : check(false, 'closure.report.open', [])}</ul>` : '';
   const request = q => `<section class="review-part closure-request"><p><b>${t('closure.outcome.' + q.outcome)}</b> <span class="pill ${q.reopenedAt ? '' : {pending: 'warn', returned: 'red', approved: ''}[q.status]}">${t(q.reopenedAt ? 'closure.status.reopened' : 'closure.status.' + q.status)}</span></p>${outsideWarning(q)}

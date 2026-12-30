@@ -90,13 +90,13 @@ These did nothing, or showed the same sample figures, so they are not on the scr
 
 | Hidden | Where it was | What it needs first |
 |---|---|---|
-| "Add document" | Documents & AI search | Upload of documents that are not evidence. Evidence files are added on the case page |
-| Classification filter | Documents & AI search | A filter in `GET /api/documents` |
+| "Add document" | AI search | Upload of documents that are not evidence. Evidence files are added on the case page |
+| Classification filter | AI search | A filter in `GET /api/documents` |
 | Chart period | Overview | A period in `GET /api/dashboard` |
-| Rule cards | Investigation workflow | Rules that really run. Nothing ran from the sample cards: see `docs/backlog.md`, 4.1.9 |
+| Rule cards | My work | Rules that really run. Nothing ran from the sample cards: see `docs/backlog.md`, 4.1.9 |
 | "View migration runbook" | Data migration | The runbook |
 | "Open training plan" | Training & handover | The training plan |
-| 100 reports, "Run report" | Analytics | A query for each report, and a file to download. Every one gave the same totals. The rows are still in `reporting.report_definitions` |
+| 100 reports, "Run report" | AI analytics | A query for each report, and a file to download. Every one gave the same totals. The rows are still in `reporting.report_definitions` |
 
 Data migration is marked **Sample preview**: its figures come from the demo data and nothing is imported.
 
@@ -119,7 +119,7 @@ docker exec -it acms-app java -jar app.jar set-password meera.joshi
 ```
 
 The same command rescues an administrator who is locked out, disabled or has forgotten the password. Nobody else can sign in until an
-administrator issues a temporary password in Access & audit. It works for 24 hours and must be changed at the first sign-in.
+administrator issues a temporary password under Users. It works for 24 hours and must be changed at the first sign-in.
 
 - **Passwords:** at least 12 characters, stored only as bcrypt hashes. Never put one in code, Git or this file. `PASSWORD_MIN_LENGTH=6` in
   `.env` allows shorter ones for the demo.
@@ -136,7 +136,7 @@ administrator issues a temporary password in Access & audit. It works for 24 hou
 - **Not built yet:** one-time codes (OTP), single sign-on (SSO) and Aadhaar. Another way to sign in is another class like
   `PasswordLogin.java`. The access rules do not depend on how a user signed in.
 
-- **Adding a user:** an administrator does it in Access & audit. The app shows a temporary password once.
+- **Adding a user:** an administrator does it under Users. The app shows a temporary password once.
 - **Your own menu,** at the top right: profile, photo, contact details, text size, light or dark theme, notifications and password.
 
 ### Prepare the demo
@@ -182,7 +182,7 @@ confirmed by ACB.
   does not open. Lists are not recorded. Entries that came with the demo data are marked "Demo data".
 - **Audit protection:** the app's database user can only add and read entries, and the database sets the time. Someone with the
   `acms_owner` or `postgres` password could still remove the protection. The app has neither.
-- **Supervisors:** an administrator sets one per officer in Access & audit. That person can then open the officer's Discreet
+- **Supervisors:** an administrator sets one per officer under Users. That person can then open the officer's Discreet
   Enquiries, so every change is audited for DG and ADG to see.
 - **AI agents:** only administrators create them. An agent is given no case data.
 
@@ -214,7 +214,7 @@ The rules are **demo assumptions**, written down in `docs/decisions.md`.
 
 - **Stages:** one at a time, in `WorkflowService.java`. The stages a case type skips are in `workflow.stages_not_used`.
 - **Investigating officer:** suggested at registration, confirmed or changed by a senior officer, in `AssignmentService.java`. The officer
-  needs a recorded supervisor. An administrator records it in Access & audit.
+  needs a recorded supervisor. An administrator records it under Users.
 - **Evidence:** in `EvidenceService.java`. Files are in the Docker volume `evidence_files`, outside the web folder. The app's database user
   cannot delete an item or change a stored fingerprint. Transfers to offices without an account are in `OutsideTransferService.java`.
 - **Tasks and progress notes:** in `TaskService.java`.
@@ -223,7 +223,7 @@ The rules are **demo assumptions**, written down in `docs/decisions.md`.
   workflow page. It is off by default.
 - **The bell:** `NotificationService.java`. It keeps no case details, and makes the wording when somebody reads it.
 - **Closure and reopening:** in `ClosureService.java`. A closed case is read-only: `CaseAccess.requireOpen`.
-- **Time limits:** an administrator changes them in Access & audit. They are in `workflow.time_limits` for the steps and `workflow.definition_steps` for the stages.
+- **Time limits:** an administrator changes them under Time limits. They are in `workflow.time_limits` for the steps and `workflow.definition_steps` for the stages.
 
 **Required before real use: virus scanning.** Uploaded files are not checked for viruses. The app checks what kind of file it is, never
 opens it in the browser except plain images, and refuses Word files with macros. A PDF or Word file can still carry an attack on
@@ -238,14 +238,31 @@ Not built yet:
 
 Known faults of the AI summaries are in `docs/backlog.md`.
 
+## The menu
+
+| Menu | What is there | Where it was |
+|---|---|---|
+| Overview | Figures of the cases you can open | Overview |
+| Cases | Case register, new case, case page | Case registration |
+| My work | Stages, work waiting for a supervisor, cases in progress | Investigation workflow |
+| Audit log | Who did what (DG, ADG, administrator) | Access & audit |
+| AI search | Document list, questions about documents. "Ask AI" at the top opens the same page | AI search |
+| AI document creation | Documents written with AI | Creation AI |
+| AI analytics | Charts, questions about figures | Analytics |
+| Users, Time limits, Legal sections, Search index | Administration | Access & audit |
+| Your name, at the bottom | Profile, settings, password, sign out | Top right |
+
+Reports, AI agents & rules, Data migration, and Training & handover are hidden until they are built: `docs/backlog.md`.
+
 ## Documents written in the app
 
 "Create document" on the case page starts a press note, witness notice, enquiry report, letter to Government, chargesheet draft or other document.
-The **Creation AI** menu does the same after you choose a case, and lists the documents you may open and those waiting for your review.
+The **AI document creation** menu does the same after you choose a case, and lists the documents you may open and those waiting for your review.
 
 - **Case details** come from the database. The AI writes only the paragraphs, one section at a time, and each AI sentence shows its source.
 - **Missing details** appear as `[To be completed: ...]`. Without Ollama everything works except the AI paragraphs.
-- **Review:** Draft, Sent for review, Returned, Approved. After approval the document is locked and gets a number and SHA-256 fingerprints.
+- **Signatory:** chosen from the officers who may sign. Name and rank only, not a digital signature.
+- **Review:** Every blank must be filled first. Draft, Sent for review, Returned, Approved. After approval the document is locked and gets a number and SHA-256 fingerprints.
 - **Real AI results:** the texts, mistakes and times are in `docs/ai-drafting-real-ai.md`.
 - **PDF files** are made by LibreOffice inside the app image, which makes the image about 600 MB larger. `PDF_PROGRAM` names another program.
 
@@ -256,7 +273,7 @@ The rules are in `docs/decisions.md`.
 Most important first:
 
 - **Telugu:** no translations yet. Older screens have wording outside `labels.js`, 20 older server messages have no code, the lists have
-  only English labels, and the language selector is hidden on phones.
+  only English labels, and the language selector is hidden until there are translations.
 - **HTTPS and field devices:** the app opens only on this computer.
 - **ACB decisions:** access rules, legal sections, confidentiality levels and the district list, whose 13 names come from sample data.
 - **Complaints after registration:** a complaint cannot be added to a case, or linked to another one, once the case is registered.
@@ -272,18 +289,18 @@ Most important first:
 |----------------------------------------|-----------------------------------------------------------------|----------------------------------------------------|
 | 1 Case registration                    | Case register, four-step form for six case types, drafts, record detail, complaint page | `/api/registration/*`, `GET /api/cases`, `GET/PATCH /api/cases/{caseId}`, `PUT /api/cases/{caseId}/registration`, `GET/PUT /api/complaints/{id}` |
 | 2 Investigation workflow               | Stages, officer, tasks, notes, evidence, escalation and closure on the case page; bell; escalations and case counts by stage | `GET /api/workflow`, `/api/cases/{caseId}/*`, `/api/tasks/{id}`, `/api/evidence/{id}/*`, `/api/escalations/{id}/answer`, `/api/notifications` |
-| 3 Real-time MIS                        | Overview and report catalogue                                   | `GET /api/dashboard`, `GET/POST /api/reports`      |
+| 3 Real-time MIS                        | Overview. The report catalogue has no screen                    | `GET /api/dashboard`, `GET/POST /api/reports`      |
 | 4 Decision dashboards                  | Case trends, categories, unit distribution                      | `GET /api/dashboard`                               |
 | 5 AI document search                   | Document repository and search answer with source references    | `GET /api/documents`, `POST /api/ai/search`        |
 | 6 AI data analytics                    | Question and database-derived demo metrics                      | `POST /api/ai/analytics`                           |
-| 7 Unique and periodical reporting      | Weekly, monthly, quarterly templates                            | `GET /api/reports`, `POST /api/reports/run`        |
-| 8 Data migration                       | Mapping and validation preview                                  | `POST /api/migration/validate`                     |
+| 7 Unique and periodical reporting      | None yet: hidden from the menu                                  | `GET /api/reports`, `POST /api/reports/run`        |
+| 8 Data migration                       | None yet: hidden from the menu                                  | `POST /api/migration/validate`                     |
 | 9 Crime, SB, Reporting, RPC sections   | Case categories, discreet enquiry, reports and RPC template     | `GET /api/cases`, `GET /api/reports`               |
 | 10 Procedural digitization             | Full complaint-to-judgement stage path                          | `GET /api/workflow`, `POST /api/cases/{caseId}/stage`  |
-| 11 Cross-cutting capabilities          | Sign-in, locale selector, responsive screens, access view   | `POST /api/auth/login`, `/api/admin/users`     |
+| 11 Cross-cutting capabilities          | Sign-in, responsive screens, access view   | `POST /api/auth/login`, `/api/admin/users`     |
 | 12 Deployment, security and compliance | Security-control status and audit view                          | `GET /api/audit`, `GET /api/health`                |
-| 13 Training and support                | Training plan and handover checklist                            | `GET /api/training`                                |
-| 14 Deliverables                        | Handover checklist and source project                           | `GET /api/training`                                |
+| 13 Training and support                | None yet: hidden from the menu                                  | `GET /api/training`                                |
+| 14 Deliverables                        | Source project                                                  | `GET /api/training`                                |
 
 ## Demo boundaries
 

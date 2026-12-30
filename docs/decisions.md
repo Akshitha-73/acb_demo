@@ -31,7 +31,7 @@ Every rule below is a demo assumption, to be confirmed by ACB.
   only senior officer is the investigating officer. Nobody assigns a case to themselves.
 - An officer chosen at registration is a suggestion. It stays pending until a senior officer confirms it. The suggested officer can open the case.
 - The workflow starts when the officer is confirmed. Before that the stage cannot move and no evidence can be added.
-- The officer must have a recorded supervisor first. An administrator records it in Access & audit.
+- The officer must have a recorded supervisor first. An administrator records it under Users.
 - Reassignment needs a reason and a handover note. The old officer loses access at once, unless another rule gives it.
   Evidence the old officer holds is sent to the new officer, who confirms each item. Unfinished tasks go to the new officer.
 
@@ -61,7 +61,7 @@ Every rule below is a demo assumption, to be confirmed by ACB.
 | Enquiry | 60 | 3 days | The start of the Investigation stage |
 | Closure review | 7 | 3 days | The request |
 
-An administrator can change them in Access & audit. They are kept in `workflow.time_limits`. A change also moves the dates of cases in
+An administrator can change them under Time limits. They are kept in `workflow.time_limits`. A change also moves the dates of cases in
 progress, except dates that a supervisor has set.
 
 ### Reminders and escalation
@@ -165,8 +165,37 @@ These are demo assumptions. The formats are not the official formats of the ACB.
 - The AI does not use Telugu papers for a paragraph, because their sentences cannot be compared line by line with English ones.
 - If a document says something else than the case, the case wins and the final check lists the difference.
 - An AI sentence that the user changes becomes the user's own text. The user confirms having compared the AI sentences before sending.
-- Differences are a warning. Two things stop a document: "[To be completed]" stops approval, and private details stop a press note at sending and
-  at approval. Nobody can override that.
+- Differences are a warning. These stop a document at sending and at approval, and nobody can override them: a part that still says
+  "[To be completed]" (the page lists every one), private details in a press note, details of the case in a witness notice, and a name at the end
+  of the text in place of a chosen signatory.
+- Amounts are written with ₹ and Indian commas, such as ₹1,50,000, also in AI sentences. The original papers and documents that were approved
+  earlier stay as they are.
+
+### Witness notices
+
+- The reason is always "Your statement is needed in this case." **Wording to be confirmed by ACB.** The AI writes nothing in a witness notice.
+- The server refuses money, the trap or incident (words, date, place), evidence, the accused, the complainant and other witnesses, whoever typed
+  it. The one witness named after "To:" may be named. The check knows these words in English and the main ones in Telugu, and the names in the
+  case. It can miss other wording, so the reviewer must still read the notice.
+
+### Who signs
+
+Demo assumptions, to be confirmed by ACB.
+
+| Document | May sign |
+|---|---|
+| Witness notice, enquiry report, chargesheet draft | The officer assigned to the case |
+| Press note | A DSP who can open the case by rank, or the DG |
+| Letter to Government | The DG |
+| Other | The assigned officer, or a DSP who can open the case by rank |
+
+- **It is not a digital signature.** The app prints a name and a rank, nothing more. It proves nothing outside the app.
+- The signatory must be an active user who can open the case, and must be chosen before the document is sent.
+- An author may sign their own document, and an approver may sign by approving. Anyone else gets a bell message and must confirm in the app first.
+  Until then the document cannot be approved, and files say "Signatory: not confirmed yet".
+- If the document is returned and sent again, that person confirms again, because the text may have changed.
+- After a reassignment, or if the person may no longer sign, a signatory must be chosen again. The author or the reviewer can do it.
+- The old rule stays: nobody approves a document they wrote.
 
 ### Press notes
 
@@ -180,3 +209,11 @@ These are demo assumptions. The formats are not the official formats of the ACB.
 - Numbers look like ACB/DOC/2026/00001 and are counted separately for each year.
 - An approved enquiry report, chargesheet draft or other document can be the final report for closure.
 - "Put DEMO-013 back" also puts the practice documents away. Nothing is deleted.
+
+## Menu and look
+
+- The design is `docs/design/acms-full-app-mockup.html`. All colours and fonts are in `static/theme.css` and all icons in `static/icons.js`. The
+  fonts come from this app, so it also looks right without internet. The sign-in page needs them too, so `/theme.css` and `/fonts/*.woff2` open
+  without signing in. They hold no data.
+- The menu shows only what the user may open, and only what works. Hidden pages are listed in `docs/backlog.md`.
+- The language switch of the design is left out until there are translations.

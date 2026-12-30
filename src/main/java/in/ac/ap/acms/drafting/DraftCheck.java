@@ -17,13 +17,13 @@ import java.util.stream.Collectors;
 class DraftCheck {
     /**
      * code ends the label code check.*. expected: what the case says, or the document that says it.
-     * blocks: "send" stops sending and approval, "approve" stops only approval, null is a warning.
+     * blocks: "send" stops sending and approval, null is a warning.
      */
     record Finding(String code, String blockId, String text, String expected, String blocks) {
     }
 
     /** Words of names that say nothing about a person. */
-    private static final Set<String> GENERIC = Set.of("fictional", "sample", "demo", "test", "complainant", "witness", "witnesses", "mediator", "officer", "person", "subject", "accused", "one", "two", "three", "four", "five", "the", "and", "sri", "smt", "shri", "mrs");
+    static final Set<String> GENERIC = Set.of("fictional", "sample", "demo", "test", "complainant", "witness", "witnesses", "mediator", "officer", "person", "subject", "accused", "one", "two", "three", "four", "five", "the", "and", "sri", "smt", "shri", "mrs");
     private static final Set<String> SMALL = Set.of("the", "a", "an", "on", "in", "at", "by", "to", "of", "from", "with", "when", "after", "before", "then", "he", "she", "it", "they", "his", "her", "their", "this", "that", "these", "those", "and", "but", "as", "during", "no", "not", "if", "for", "there", "later", "next", "also", "soon", "finally", "again", "therefore", "however", "meanwhile", "thereafter", "while", "both", "all", "some", "every", "each", "our", "we", "i", "you", "your", "its", "who", "since", "until", "under", "here", "now", "yesterday", "today", "accused", "witness", "complainant");
     private static final Pattern NUMBERED_WITNESS = Pattern.compile("(?i)\\b(?:witness|complainant)\\s*(?:no\\.?\\s*)?\\d+\\b|సాక్షి\\s*\\d+");
     private static final Pattern DISCREET = Pattern.compile("(?i)\\bdiscreet\\s+enquir(?:y|ies)\\b"), LONG_NUMBER = Pattern.compile("(?<!\\d)(?:\\+?91[\\s-]?)?[6-9]\\d{4}[\\s-]?\\d{5}(?!\\d)");
@@ -52,7 +52,7 @@ class DraftCheck {
             List<String> lines = Blocks.lines(block);
             for (int i = 0; i < parts.size(); i++) {
                 String text = Blocks.plain(parts.get(i)), line = lines.get(i);
-                Blocks.unfinished(text).forEach(u -> here.add(new Finding("unfinished", id, u, null, "approve")));
+                Blocks.unfinished(text).forEach(u -> here.add(new Finding("unfinished", id, u, null, "send")));
                 String rest = Blocks.UNFINISHED.matcher(text).replaceAll(" ");
                 for (Mention m : Mentions.facts(rest)) fact(m, line, id, c, record, documents, here);
                 // The words of a title or heading all have capital letters, so names are only looked for in the text.
@@ -64,9 +64,10 @@ class DraftCheck {
         }
         if (secrets != null && found.stream().noneMatch(f -> f.code().startsWith("privacy")))
             secrets.find(Blocks.all(blocks)).forEach((code, text) -> found.add(new Finding(code, null, text, null, "send")));
+        if (type == DraftType.WITNESS_NOTICE) found.addAll(NoticeCheck.of(c, blocks).run(blocks));
         c.seen().forEach((code, now) -> {
             Object before = seen.get(code);
-            if (before != null && !before.equals(now)) found.add(new Finding("case_changed", null, code, before + " → " + now, null));
+            if (before != null && !Mentions.rupees(before.toString()).equals(now)) found.add(new Finding("case_changed", null, code, before + " → " + now, null));
         });
         return found;
     }
@@ -103,7 +104,8 @@ class DraftCheck {
     /** For a sentence from the AI: the case wins over a document, nobody is called guilty, and a press note gives nothing away. */
     java.util.function.Predicate<String> allowed(DraftType type, Details c) {
         Secrets secrets = type == DraftType.PRESS_NOTE ? secrets(c) : null;
-        return sentence -> !GUILT.matcher(sentence).find() && Mentions.facts(sentence).stream().allMatch(m -> conflict(sentence, m, c) == null) && (secrets == null || secrets.find(sentence).isEmpty());
+        NoticeCheck notice = type == DraftType.WITNESS_NOTICE ? NoticeCheck.of(c, List.of()) : null;
+        return sentence -> !GUILT.matcher(sentence).find() && Mentions.facts(sentence).stream().allMatch(m -> conflict(sentence, m, c) == null) && (secrets == null || secrets.find(sentence).isEmpty()) && (notice == null || notice.find(sentence).isEmpty());
     }
 
     // ---------- Names ----------
@@ -178,14 +180,14 @@ class DraftCheck {
         return row[b.length()];
     }
 
-    private static Set<String> words(String text) {
+    static Set<String> words(String text) {
         return new HashSet<>(Arrays.asList(Mentions.normal(text).split(" ")));
     }
 
     // ---------- Press notes ----------
 
     /** hiddenNames: complainants and witnesses of this case. others: anything about any Discreet Enquiry. What was found of those is never shown, because that would reveal the enquiry. */
-    private record Secrets(List<String> hiddenNames, Set<String> hiddenWords, List<String> places, List<String> others) {
+    record Secrets(List<String> hiddenNames, Set<String> hiddenWords, List<String> places, List<String> others) {
         Map<String, String> find(String text) {
             Map<String, String> found = new LinkedHashMap<>();
             String normal = " " + Mentions.normal(text) + " ", squeezed = normal.replace(" ", "");
@@ -201,7 +203,7 @@ class DraftCheck {
         }
 
         /** Also with the letters pulled apart or run together. */
-        private static boolean contains(String normal, String squeezed, String secret) {
+        static boolean contains(String normal, String squeezed, String secret) {
             String wanted = Mentions.normal(secret), tight = wanted.replace(" ", "");
             return !wanted.isEmpty() && (normal.contains(" " + wanted + " ") || tight.length() >= 8 && squeezed.contains(tight));
         }

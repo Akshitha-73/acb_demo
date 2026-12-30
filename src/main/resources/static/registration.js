@@ -421,7 +421,7 @@ async function submitForm() {
     const done = await api(`/registration/drafts/${reg.draftId}/submit`, {method: 'POST', body: JSON.stringify({version: reg.version, acknowledged})});
     reg = null;
     $('#content').onclick = null;
-    $('#content').innerHTML = head(t('done.title'), '') + `<div class="panel reg-done"><div class="done-mark">✓</div><p>${t('done.sub')}</p><h2 id="newCaseNo">${esc(done.caseNo)}</h2>${done.canOpen ? '' : `<p class="reg-note">${t('done.closed')}</p>`}<div class="head-actions">${done.canOpen ? button(t('done.open'), `showCase('${esc(done.caseId)}')`, 'btn primary') : ''}${button(t('done.list'), "setView('cases')")}</div></div>`;
+    $('#content').innerHTML = head(t('done.title'), '') + `<div class="panel reg-done"><div class="done-mark">${icon('check')}</div><p>${t('done.sub')}</p><h2 id="newCaseNo">${esc(done.caseNo)}</h2>${done.canOpen ? '' : `<p class="reg-note">${t('done.closed')}</p>`}<div class="head-actions">${done.canOpen ? button(t('done.open'), `showCase('${esc(done.caseId)}')`, 'btn primary') : ''}${button(t('done.list'), "setView('cases')")}</div></div>`;
     window.scrollTo(0, 0);
   } catch (e) {
     if (reg !== mine) return;

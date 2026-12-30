@@ -33,8 +33,9 @@ public class DraftReview {
     private final Numbers numbers;
     private final CaseFiles files;
     private final PdfMaker pdf;
+    private final DraftSigning signing;
 
-    DraftReview(NamedParameterJdbcTemplate jdbc, CaseAccess access, AuditLog audit, Clock clock, DraftService drafts, NotificationService notifications, Numbers numbers, CaseFiles files, PdfMaker pdf) {
+    DraftReview(NamedParameterJdbcTemplate jdbc, CaseAccess access, AuditLog audit, Clock clock, DraftService drafts, NotificationService notifications, Numbers numbers, CaseFiles files, PdfMaker pdf, DraftSigning signing) {
         this.jdbc = jdbc;
         this.access = access;
         this.audit = audit;
@@ -44,6 +45,7 @@ public class DraftReview {
         this.numbers = numbers;
         this.files = files;
         this.pdf = pdf;
+        this.signing = signing;
     }
 
     /** data: revision, and compared: the writer has compared the AI sentences with their sources. */
@@ -55,17 +57,31 @@ public class DraftReview {
         if (!Blocks.aiSentences(d.content()).isEmpty() && !Boolean.TRUE.equals(data.get("compared")))
             throw new Problem(HttpStatus.BAD_REQUEST, "compare_ai_first", "First compare the AI sentences with their sources, and confirm it");
         List<DraftCheck.Finding> findings = drafts.findings(userId, d);
-        if (findings.stream().anyMatch(f -> "send".equals(f.blocks()))) throw privacy();
+        requireSendable(d, findings);
         Person reviewer = drafts.reviewerFor(userId, d.caseId()).orElseThrow(() -> new Problem(HttpStatus.CONFLICT, "no_reviewer", "There is nobody who can review this document. An active ADG is needed for a document of the DG."));
-        jdbc.update("update docs.drafts set status = 'in_review', sent_by = :user, sent_at = now(), reviewer_id = :reviewer, decided_by = null, decided_at = null, decision_comments = null, updated_at = now() where draft_id = :id",
+        requireSignatory(d);
+        // Whoever confirmed an earlier text must see this one too.
+        jdbc.update("update docs.drafts set status = 'in_review', signatory_confirmed_at = case when signatory_id = :user then now() end, sent_by = :user, sent_at = now(), reviewer_id = :reviewer, decided_by = null, decided_at = null, decision_comments = null, updated_at = now() where draft_id = :id",
                 Map.of("id", draftId, "user", userId, "reviewer", reviewer.userId()));
         drafts.addVersion(userId, draftId, "sent");
         audit.record(userId, "send_draft", "document_draft", draftId, d.caseId(), Map.of("status", d.status()), Map.of("status", "in_review", "reviewer", reviewer.name(), "warnings", findings.size(), "aiComparedWithSources", Boolean.TRUE.equals(data.get("compared"))), "Document sent for review");
         notifications.tell(userId, reviewer.userId(), d.caseId(), null, Code.DOCUMENT_SENT);
+        signing.askToConfirm(userId, drafts.find(draftId, false).orElseThrow());
     }
 
-    private static Problem privacy() {
-        return new Problem(HttpStatus.CONFLICT, "press_note_reveals", "This press note gives away something that must stay private. Run the final check and correct it.");
+    /** Private details, a name in place of the signatory, and unfinished parts stop a document, whoever sends or approves it. */
+    private static void requireSendable(Draft d, List<DraftCheck.Finding> findings) {
+        List<DraftCheck.Finding> stops = findings.stream().filter(f -> f.blocks() != null).toList();
+        if (stops.stream().anyMatch(f -> f.code().startsWith("privacy"))) throw new Problem(HttpStatus.CONFLICT, "press_note_reveals", "This press note gives away something that must stay private. Run the final check and correct it.");
+        if (stops.stream().anyMatch(f -> f.code().startsWith("notice"))) throw new Problem(HttpStatus.CONFLICT, "notice_reveals", "This notice tells the witness something about the case. Run the final check and correct it.");
+        if (stops.stream().anyMatch(f -> f.code().equals("signature_in_text"))) throw new Problem(HttpStatus.CONFLICT, "signature_in_text", "Remove the name at the end of the text and choose a signatory instead.");
+        List<String> missing = stops.stream().map(DraftCheck.Finding::text).distinct().toList();
+        if (!missing.isEmpty()) throw new Problem(HttpStatus.CONFLICT, "document_unfinished", "Complete these parts first: " + String.join("; ", missing), Map.of("list", String.join("; ", missing)));
+    }
+
+    private void requireSignatory(Draft d) {
+        if (d.signatory() == null) throw new Problem(HttpStatus.CONFLICT, "choose_signatory", "Choose who signs this document");
+        if (!signing.isChosen(d)) throw new Problem(HttpStatus.CONFLICT, "signatory_again", "The officer of the case has changed, or the signatory may no longer sign. Choose the signatory again.");
     }
 
     /** The text that the user was looking at, locked until the end of the transaction. */
@@ -119,14 +135,15 @@ public class DraftReview {
         Map<String, Object> after = new LinkedHashMap<>();
         if (approve) {
             access.requireNotAwaitingClosure(d.caseId());
-            List<DraftCheck.Finding> findings = drafts.findings(userId, d);
-            if (findings.stream().anyMatch(f -> "send".equals(f.blocks()))) throw privacy();
-            if (findings.stream().anyMatch(f -> "approve".equals(f.blocks()))) throw new Problem(HttpStatus.CONFLICT, "document_unfinished", "Parts of this document still say [To be completed]. Return it with comments.");
+            requireSendable(d, drafts.findings(userId, d));
+            requireSignatory(d);
+            String signature = signing.printed(d, userId);
+            if (signature == null) throw new Problem(HttpStatus.CONFLICT, "signatory_not_confirmed", "The signatory has not confirmed yet that their name may be printed");
             String no = numbers.next(Numbers.Series.DOCUMENT, LocalDate.now(clock.withZone(FieldReader.INDIA)).getYear());
-            byte[] word = drafts.word(d, no), made = pdf.pdf(word);
-            CaseFiles.Approved stored = files.recordApproved(userId, d.caseId(), d.type().code, no + " · " + d.title(), fileName(d), word, made, Blocks.all(d.content()));
-            values.addValue("no", no).addValue("document", stored.documentId());
-            jdbc.update("update docs.drafts set status = 'approved', decided_by = :user, decided_at = now(), decision_comments = :comments, document_no = :no, document_id = :document, updated_at = now() where draft_id = :id", values);
+            byte[] word = drafts.word(d, no, signature), made = pdf.pdf(word);
+            CaseFiles.Approved stored = files.recordApproved(userId, d.caseId(), d.type().code, no + " · " + d.title(), fileName(d), word, made, Blocks.all(d.content()) + "\n" + signature);
+            values.addValue("no", no).addValue("document", stored.documentId()).addValue("signature", signature);
+            jdbc.update("update docs.drafts set status = 'approved', decided_by = :user, decided_at = now(), decision_comments = :comments, document_no = :no, document_id = :document, signatory_line = :signature, updated_at = now() where draft_id = :id", values);
             after.putAll(Map.of("status", "approved", "documentNo", no, "pdfSha256", stored.pdfSha256(), "wordSha256", stored.wordSha256()));
         } else {
             jdbc.update("update docs.drafts set status = 'returned', decided_by = :user, decided_at = now(), decision_comments = :comments, updated_at = now() where draft_id = :id", values);
@@ -155,7 +172,7 @@ public class DraftReview {
         byte[] content;
         if (d.documentId() != null) content = files.approvedFile(userId, d.documentId(), mime);
         else {
-            content = drafts.word(d, null);
+            content = drafts.word(d, null, signing.printed(d, null));
             if (!word) content = pdf.pdf(content);
         }
         audit.record(userId, "download_draft", "document_draft", draftId, d.caseId(), null, Map.of("format", format, "status", d.status(), "revision", d.revision()), "Document downloaded");

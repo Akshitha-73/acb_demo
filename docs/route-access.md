@@ -90,6 +90,8 @@ Who can change the case can write a document for it. The DG can too, and an ADG 
 | `POST /api/drafts/{id}/case-seen` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/drafts/{id}/sections/{key}/write` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/drafts/{id}/suggest` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `PUT /api/drafts/{id}/signatory` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/drafts/{id}/signatory/confirm` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/drafts/{id}/change` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/drafts/{id}/comments` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/drafts/{id}/comments/{commentId}/resolve` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
