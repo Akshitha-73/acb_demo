@@ -5,7 +5,7 @@ let chat = newChat();
 
 /** turns: the questions of this visit. shown: the place of the one on screen. viewing: the document on the right, or null for the list of documents. */
 function newChat() {
-  return {mode: 'all', case: null, doc: null, filters: {}, choices: null, turns: [], shown: -1, running: null, viewing: null, language: 'en', draft: ''};
+  return {mode: 'all', case: null, doc: null, filters: {}, choices: null, turns: [], shown: -1, running: null, viewing: null, draft: ''};
 }
 
 /** Forgets everything on screen. Called when the user changes, so one officer never sees another's questions. */
@@ -33,8 +33,7 @@ async function checkSameUser() {
 }
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-/** The words of this page, in the language chosen at the top right. The rest of the app has no Telugu yet. */
-const say = (key, values) => labelIn(chat.language, key, values);
+const say = t;
 const documentType = code => LABELS.en['search.type.' + code] ? say('search.type.' + code) : String(code || '').replaceAll('_', ' ');
 
 /* ---------- The page ---------- */
@@ -50,8 +49,8 @@ async function documents() {
 
 function drawSearch() {
   const typed = $('#searchInput')?.value ?? chat.draft;
-  $('#content').innerHTML = head(say('search.title'), say('search.sub'), [['en', 'English'], ['te', 'తెలుగు']].map(([code, name]) => `<button class="btn chip" lang="${code}" aria-pressed="${chat.language === code}" onclick="setSearchLanguage('${code}')">${name}</button>`).join(''))
-    + `<div class="ai-search" id="documentsPage" lang="${chat.language}">
+  $('#content').innerHTML = head(say('search.title'), say('search.sub'))
+    + `<div class="ai-search" id="documentsPage">
       <form class="panel search-box" onsubmit="event.preventDefault();sendQuestion()">
         <div class="search-line"><input class="input" id="searchInput" maxlength="500" autocomplete="off" aria-label="${say('search.question')}" oninput="chat.draft=this.value"><button class="btn primary" id="searchSend"></button></div>
         <div id="searchScope"></div>
@@ -62,12 +61,6 @@ function drawSearch() {
   showSendButton();
   drawAnswer();
   drawViewer();
-}
-
-function setSearchLanguage(code) {
-  chat.language = code;
-  drawSearch();
-  document.querySelector(`.chip[lang=${code}]`)?.focus();
 }
 
 /** Where to search, and the filters. */
@@ -127,7 +120,7 @@ async function loadFilters() {
   const box = $('#filterFields');
   try {
     const c = chat.choices ||= await api('/ai/search/filters');
-    const select = (key, items, value) => `<label>${say('search.filter.' + key)}<select class="input" onchange="setFilter('${key}',this.value)"><option value="">${say('search.any')}</option>${items.map(i => `<option value="${esc(i[value])}" ${chat.filters[key] === i[value] ? 'selected' : ''}>${esc(i.name)}</option>`).join('')}</select></label>`;
+    const select = (key, items, value) => `<label>${say('search.filter.' + key)}<select class="input" onchange="setFilter('${key}',this.value)"><option value="">${say('search.any')}</option>${items.map(i => `<option value="${esc(i[value])}" ${chat.filters[key] === i[value] ? 'selected' : ''}>${esc(named(i.name))}</option>`).join('')}</select></label>`;
     box.innerHTML = select('caseType', c.caseTypes, 'code') + select('stage', c.stages, 'code') + select('unitId', c.units, 'id');
   } catch (e) {
     box.textContent = say('search.filters.failed') + ' ' + e.message;
@@ -195,7 +188,7 @@ async function ask(question, scope) {
       resetChat();
       return goToLogin('expired');
     }
-    if (!response.ok) throw Error((await response.json().catch(() => ({}))).message || say('search.failed'));
+    if (!response.ok) throw Error(named((await response.json().catch(() => ({}))).message) || say('search.failed'));
     for await (const event of jsonLines(response.body)) {
       if (mine !== chat) return;
       if (event.type === 'passages') {
@@ -362,7 +355,7 @@ function drawViewer() {
     return box.innerHTML = `<div class="view-head"><h2>${say('search.yourDocuments')}</h2><span>${cache.documents.length}</span></div>${cache.documents.length ? `<ul class="view-list">${cache.documents.map(d => `<li><div><b>${esc(d.name)}</b><small>${esc([documentType(d.type), d.caseId].join(' · '))}</small></div><button type="button" class="text-link" onclick="viewDocument('${esc(d.id)}')" aria-label="${say('search.view')}: ${esc(d.name)}, ${esc(d.caseId)}">${say('search.view')}</button><button type="button" class="text-link" onclick="askAboutDocument('${esc(d.id)}')" aria-label="${say('search.ask')}: ${esc(d.name)}, ${esc(d.caseId)}">${say('search.ask')}</button></li>`).join('')}</ul>` : `<p>${say('search.noDocuments')}</p>`}`;
   }
   const d = v.document, page = v.pages[v.index], secret = /restricted|confidential|secret/i.test(d.classification);
-  box.innerHTML = `<div class="view-head"><h2>${esc(d.name)}</h2>${d.classification ? `<span class="view-class ${secret ? 'secret' : ''}">${esc(d.classification.charAt(0).toUpperCase() + d.classification.slice(1))}</span>` : ''}<span id="viewPage" role="status">${v.pages.length ? say('search.pageOf', {n: v.index + 1, all: v.pages.length}) : ''}</span></div>
+  box.innerHTML = `<div class="view-head"><h2>${esc(d.name)}</h2>${d.classification ? `<span class="view-class ${secret ? 'secret' : ''}">${esc(named(d.classification.charAt(0).toUpperCase() + d.classification.slice(1)))}</span>` : ''}<span id="viewPage" role="status">${v.pages.length ? say('search.pageOf', {n: v.index + 1, all: v.pages.length}) : ''}</span></div>
     <p class="view-from"><button type="button" class="text-link" onclick="openCase('${esc(d.caseUuid)}')">${esc(d.caseId)}</button> · ${esc(documentType(d.type))}<button type="button" class="text-link view-all" onclick="chat.viewing=null;drawAnswer();drawViewer()">${say('search.yourDocuments')}</button></p>
     <div class="view-desk" tabindex="0" role="region" aria-label="${esc(d.name)}"><div class="view-paper">${page ? markedText(page.text, v.lines) : say('search.noText')}</div></div>
     <div class="view-foot"><button type="button" class="btn" id="viewBack" onclick="turnPage(-1)" ${v.index > 0 ? '' : 'disabled'}>‹ ${say('search.previous')}</button><button type="button" class="btn" id="viewNext" onclick="turnPage(1)" ${v.index < v.pages.length - 1 ? '' : 'disabled'}>${say('search.next')} ›</button><button type="button" class="btn view-open" onclick="openDocument('${esc(d.id)}',${Number(page?.page) || 0})">${say('search.openFull')}</button></div>`;
@@ -398,7 +391,7 @@ async function copyAnswer() {
 /** The lines behind the answer, word for word from the documents of one case. The AI's own sentences are not used: a document may only hold AI text that was written and checked there. */
 function draftLines(caseNo) {
   const turn = chat.turns[chat.shown];
-  return Object.entries(turn.lines).filter(([n]) => turn.results[n - 1].caseNo === caseNo).flatMap(([n, lines]) => lines.map(line => `${[turn.results[n - 1].title, pagesOf(turn.results[n - 1])].filter(Boolean).join(', ')}: “${line}”`));
+  return Object.entries(turn.lines).filter(([n]) => turn.results[n - 1].caseNo === caseNo).flatMap(([n, lines]) => lines.map(line => `${[turn.results[n - 1].title, turn.results[n - 1].pageFrom && labelIn('en', 'search.page', {n: turn.results[n - 1].pageFrom})].filter(Boolean).join(', ')}: “${line}”`));
 }
 
 async function useInDraft() {
@@ -445,12 +438,12 @@ async function sendReport(at) {
 async function openDocument(id, page) {
   try {
     const d = await api('/documents/' + encodeURIComponent(id));
-    dialog(esc(d.name), `<p class="doc-meta">${esc(d.caseId)} · ${esc(d.type)} · ${esc(d.classification)}</p>
-      <div class="doc-text">${d.pages.length ? d.pages.map(p => `<section class="${page && p.page === page ? 'here' : ''}">${p.page ? `<small>Page ${esc(p.page)}</small>` : ''}<p>${esc(p.text)}</p></section>`).join('') : '<p>This document has no readable text.</p>'}</div>`,
-      `<button class="btn" onclick="closeDialog()">Close</button>${me.canReadDocuments ? `<button class="btn primary" onclick="askAboutDocument('${esc(d.id)}')">Ask about this document</button>` : ''}`);
+    dialog(esc(d.name), `<p class="doc-meta">${esc(d.caseId)} · ${esc(documentType(d.type))} · ${esc(named(d.classification.charAt(0).toUpperCase() + d.classification.slice(1)))}</p>
+      <div class="doc-text">${d.pages.length ? d.pages.map(p => `<section class="${page && p.page === page ? 'here' : ''}">${p.page ? `<small>${t('document.page', {n: esc(p.page)})}</small>` : ''}<p>${esc(p.text)}</p></section>`).join('') : `<p>${t('search.noText')}</p>`}</div>`,
+      `<button class="btn" onclick="closeDialog()">${t('action.close')}</button>${me.canReadDocuments ? `<button class="btn primary" onclick="askAboutDocument('${esc(d.id)}')">${t('document.ask')}</button>` : ''}`);
     $('.doc-text .here')?.scrollIntoView({block: 'nearest'});
   } catch (e) {
-    toast(e.status === 401 ? 'Please sign in again' : 'The document could not be opened: ' + e.message);
+    toast(t('document.failed', {why: e.message}));
   }
 }
 
@@ -458,7 +451,7 @@ async function openCase(id) {
   try {
     await showCase(id);
   } catch (e) {
-    toast('The case could not be opened: ' + e.message);
+    toast(t('document.caseFailed', {why: e.message}));
   }
 }
 
@@ -468,7 +461,7 @@ async function startIndexing() {
   try {
     await api('/admin/search-index', {method: 'POST'});
   } catch (e) {
-    if (e.status !== 409) return toast('Indexing could not start: ' + e.message);
+    if (e.status !== 409) return toast(t('index.notStarted', {why: e.message}));
   }
   watchIndexing();
 }
@@ -481,10 +474,10 @@ async function watchIndexing() {
     if (!box.isConnected) return;
     button.disabled = p.running;
     box.innerHTML = p.running
-      ? `<b>Updating the search index</b><progress max="${p.total || 1}" value="${finished}"></progress><span>${finished} of ${p.total} documents</span>`
-      : `<b>Search index</b><span>${s.indexedDocuments} of ${s.documents} documents ready${s.failedDocuments ? `, ${s.failedDocuments} failed` : ''}${p.error ? `. Last update stopped: ${esc(p.error)}` : ''}</span>`;
+      ? `<b>${t('index.updating')}</b><progress max="${p.total || 1}" value="${finished}"></progress><span>${t('index.progress', {done: finished, all: p.total})}</span>`
+      : `<b>${t('menu.index')}</b><span>${[t('index.ready', {done: s.indexedDocuments, all: s.documents}), s.failedDocuments && t('index.failed', {n: s.failedDocuments}), p.error && t('index.stopped', {why: esc(p.error)})].filter(Boolean).join(', ')}</span>`;
     if (p.running) setTimeout(watchIndexing, 1500);
   } catch (e) {
-    box.textContent = 'The index status could not be read: ' + e.message;
+    box.textContent = t('index.unread', {why: e.message});
   }
 }

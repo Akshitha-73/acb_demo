@@ -314,32 +314,36 @@ const LABELS = {
     'search.report.send': 'Send report', 'search.report.empty': 'Say what is wrong first.', 'search.report.sent': 'Thank you. The report was sent.', 'search.type.office_note': 'Office note', 'search.type.statement': 'Statement',
     'search.type.enquiry_report': 'Enquiry report', 'search.type.correspondence': 'Letter', 'search.type.complaint_copy': 'Complaint copy', 'search.type.inspection_memo': 'Inspection memo', 'search.type.evidence': 'Evidence',
     'message.report_question': 'The question is missing or too long', 'message.report_note': 'Say what is wrong, in at most 500 characters',
-  },
-  // Only the AI search page is in Telugu so far. TO BE CHECKED by a Telugu reader of ACB.
-  te: {
-    'search.title': 'AI శోధన', 'search.sub': 'మీ కేసు పత్రాల గురించి అడగండి. ప్రతి సమాధానం దాని ఆధారాన్ని చూపిస్తుంది.', 'search.question': 'మీ ప్రశ్న', 'search.answer': 'సమాధానం', 'search.document': 'పత్రం',
-    'search.button': 'వెతుకు', 'search.stop': 'ఆపు', 'search.in': 'ఎక్కడ వెతకాలి', 'search.thisCase': 'ఈ కేసు', 'search.thisCaseNo': 'ఈ కేసు: {no}',
-    'search.thisDocument': 'ఈ పత్రం', 'search.all': 'నా పత్రాలన్నీ', 'search.whichCase': 'ఏ కేసు?', 'search.whichDocument': 'ఏ పత్రం?', 'search.choose': 'ఎంచుకోండి…',
-    'search.type': 'పత్రం రకం', 'search.type.all': 'పత్రం రకం: అన్నీ', 'search.date.any': 'తేదీ: ఏదైనా', 'search.date.on': 'తేదీ: ఎంచుకున్నది', 'search.from': 'కేసు నమోదు తేదీ నుండి',
-    'search.to': 'కేసు నమోదు తేదీ వరకు', 'search.more': 'మరిన్ని ఫిల్టర్లు', 'search.loading': 'లోడ్ అవుతోంది…', 'search.clear': 'ఫిల్టర్లు తీసివేయి', 'search.any': 'ఏదైనా',
-    'search.filter.caseType': 'కేసు రకం', 'search.filter.stage': 'దశ', 'search.filter.unitId': 'యూనిట్', 'search.filters.failed': 'ఫిల్టర్లు లోడ్ కాలేదు.', 'search.example': 'ఇంగ్లీష్ లేదా తెలుగులో అడగండి',
-    'search.example.doc': 'ఈ పత్రం గురించి అడగండి', 'search.typeFirst': 'ముందుగా ప్రశ్న రాయండి', 'search.caseFirst': 'ముందుగా కేసును ఎంచుకోండి', 'search.documentFirst': 'ముందుగా పత్రాన్ని ఎంచుకోండి', 'search.userChanged': 'సైన్ ఇన్ చేసిన వ్యక్తి మారారు. మళ్ళీ అడగండి.',
-    'search.failed': 'ప్రశ్న పంపడం కుదరలేదు.', 'search.lost': 'సమాధానం పూర్తి కాకముందే కనెక్షన్ పోయింది.', 'search.stopped': 'ఆపబడింది.', 'search.offline': 'సర్వర్ అందుబాటులో లేదు.', 'search.start': 'మీ కేసుల గురించి ప్రశ్న అడగండి',
-    'search.start.text': 'మీరు తెరవగల పత్రాల నుండి మాత్రమే సమాధానాలు వస్తాయి. ప్రతి ప్రశ్న వేరుగా ఉంటుంది, కాబట్టి అవసరమైన వివరాలు రాయండి.', 'search.searching': 'మీ పత్రాల్లో వెతుకుతోంది…', 'search.checking': 'ఆధారాలను సరిచూస్తోంది…', 'search.askedIn': 'ఎక్కడ: {where}', 'search.none': 'మీరు తెరవగల పత్రాల్లో సరిపోయే సమాచారం లేదు.',
-    'search.none.noAi': 'AI సేవ అందుబాటులో లేదు. ఈ పదాలు ఏ పత్రంలోనూ లేవు.', 'search.notReliable': 'నమ్మదగిన సమాధానం రాయలేకపోయాను. కింద ఉన్న భాగాలను చదవండి.', 'search.keywordsOnly': 'AI సేవ అందుబాటులో లేదు, కాబట్టి సమాధానం లేదు. కింద ఉన్న భాగాలను చదవండి.', 'search.tryWider': 'వేరే పదాలు వాడండి, లేదా ఫిల్టర్లు లేకుండా అన్ని పత్రాల్లో వెతకండి.', 'search.tryOther': 'వేరే పదాలు వాడండి.',
-    'search.again': 'మళ్ళీ అడగండి', 'search.showSource': 'ఆధారం {n} చూపించు', 'search.check': 'దయచేసి సరిచూడండి:', 'search.differ.time': 'పత్రాల్లో వేర్వేరు సమయాలు ఉన్నాయి,', 'search.differ.amount': 'పత్రాల్లో వేర్వేరు మొత్తాలు ఉన్నాయి,',
-    'search.differ.note': 'అవి వేర్వేరు సంఘటనల గురించి కావచ్చు.', 'search.and': 'మరియు', 'search.sources': 'ఆధారాలు', 'search.passages': 'సరిపోయే భాగాలు', 'search.others': 'ఇతర సరిపోయే భాగాలు ({n})',
-    'search.page': 'పేజీ {n}', 'search.view': 'చూడండి', 'search.viewing': 'చూస్తున్నారు', 'search.ask': 'అడగండి', 'search.copy': 'ఆధారాలతో కాపీ చేయి',
-    'search.copied': 'ఆధారాలతో కాపీ అయింది', 'search.copyByHand': 'కాపీ చేయడానికి Ctrl+C నొక్కండి.', 'search.use': 'పత్రంలో వాడండి', 'search.report': 'తప్పు సమాధానం తెలియజేయండి', 'search.care': 'AI రాసినది. కేసు ఫైల్‌లో వాడే ముందు ఆధారంతో సరిచూడండి.',
-    'search.earlier': 'ముందటి ప్రశ్నలు', 'search.notOpened': 'పత్రాన్ని తెరవడం కుదరలేదు.', 'search.yourDocuments': 'మీ పత్రాలు', 'search.noDocuments': 'మీరు తెరవగల పత్రాలు లేవు.', 'search.pageOf': 'పేజీ {n} / {all}',
-    'search.noText': 'ఈ పత్రంలో చదవగల వచనం లేదు.', 'search.previous': 'ముందు పేజీ', 'search.next': 'తర్వాతి పేజీ', 'search.openFull': 'పూర్తి పత్రం తెరవండి', 'search.close': 'మూసివేయి',
-    'search.use.text': 'ఈ వాక్యాలు, వాటి ఆధారంతో, ఉన్నవి ఉన్నట్లుగా కేసు {no} పత్రంలో చేరతాయి. AI రాసిన మాటలు చేరవు.', 'search.use.which': 'ఏ పత్రంలో చేర్చాలి', 'search.use.none': 'ఈ కేసుకు మీ దగ్గర తెరిచి ఉన్న పత్రం లేదు. ముందు ఒకటి ప్రారంభించి, తిరిగి వచ్చి ఈ వాక్యాలను చేర్చండి.', 'search.use.cannot': 'ఈ కేసుకు మీరు పత్రాలు రాయలేరు.', 'search.use.new': 'పత్రం తయారు చేయి',
-    'search.use.add': 'పత్రంలో చేర్చు', 'search.use.added': 'పత్రం చివర చేరింది', 'search.use.noLines': 'ఈ సమాధానానికి పత్రంలో వాక్యం దొరకలేదు.', 'search.report.text': 'మీ ప్రశ్న, వివరణ ఆడిట్ లాగ్‌కు వెళ్తాయి. ఈ కేసును తెరవగల వారు మాత్రమే చదవగలరు. సమాధానం భద్రపరచబడదు.', 'search.report.what': 'సమాధానంలో తప్పు ఏమిటి?',
-    'search.report.send': 'పంపండి', 'search.report.empty': 'ముందుగా తప్పు ఏమిటో రాయండి.', 'search.report.sent': 'ధన్యవాదాలు. మీ నివేదిక పంపబడింది.', 'search.type.office_note': 'కార్యాలయ నోట్', 'search.type.statement': 'వాంగ్మూలం',
-    'search.type.enquiry_report': 'విచారణ నివేదిక', 'search.type.correspondence': 'లేఖ', 'search.type.complaint_copy': 'ఫిర్యాదు ప్రతి', 'search.type.inspection_memo': 'తనిఖీ మెమో', 'search.type.evidence': 'సాక్ష్యం',
-    'chat.summary': 'AI సారాంశం. కొన్ని వివరాలు లేకపోవచ్చు, కాబట్టి పత్రాన్ని సరిచూడండి.', 'chat.long': 'పెద్ద పత్రానికి ఒక నిమిషం లేదా ఎక్కువ పడుతుంది. సారాంశం భాగాలుగా కనిపిస్తుంది.', 'chat.reading': 'పూర్తి పత్రం చదువుతోంది: భాగం {part} / {parts}…',
+    'app.language': 'Language', 'app.name': 'Case Management System', 'app.bureau': 'Anti-Corruption Bureau, Andhra Pradesh', 'app.dev': 'Development mode.', 'app.dev.note': 'Anyone can sign in here without a password. Never use this with real data.', 'app.loading': 'Loading…',
+    'app.pageFailed': 'This page could not be loaded.', 'app.requestFailed': 'Request failed',
+    'dash.sub': 'The cases you can open', 'dash.register': 'Register case', 'dash.analytics': 'View analytics', 'dash.total': 'Total registered', 'dash.total.sub': 'Across all six case categories', 'dash.active': 'Active cases', 'dash.active.sub': 'In progress across all units',
+    'dash.disposed': 'Disposed', 'dash.disposed.sub': 'Closed or judged', 'dash.watch': 'Escalation watch', 'dash.watch.sub': 'Active cases beyond 60 days', 'dash.trend': 'Registration & disposal trend', 'dash.trend.sub': 'Monthly case movement · Synthetic demonstration',
+    'dash.registered': 'Registered', 'dash.categories': 'Case categories', 'dash.categories.sub': 'Current register distribution', 'dash.viewRegister': 'View register', 'dash.recent': 'Recent case activity', 'dash.recent.sub': 'Latest updates across the bureau', 'dash.allCases': 'All cases',
+    'dash.lifecycle': 'Lifecycle status', 'dash.lifecycle.sub': 'Active cases by current stage', 'dash.openWorkflow': 'Open workflow',
+    'cases.sub': 'Structured registration · Six case categories · Complaint and receipt linkage', 'cases.id': 'Case ID', 'cases.category': 'Category', 'cases.none': 'No matching records.', 'cases.allCategories': 'All categories', 'cases.cleared': 'Filters cleared',
+    'cases.reset': 'Reset', 'cases.count': '{n} records · Synthetic demo',
+    'flow.page.sub': 'Procedural lifecycle from complaint receipt to judgement · Stage-wise accountability', 'flow.page.steps': 'Ten-step procedural lifecycle', 'flow.page.cases': 'Cases in progress',
+    'stats.sub': 'Figures from the cases you can open', 'stats.age': 'Average case age', 'stats.movement': 'Case movement', 'stats.movement.sub': 'Registered and disposed · Synthetic trend', 'stats.units': 'Cases by unit', 'stats.units.sub': 'Current database records',
+    'stats.ask': 'Ask about case statistics', 'stats.ask.sub': 'PostgreSQL calculates the figures. The local model explains only those aggregates.', 'stats.ask.example': 'Which categories have the most active cases?', 'stats.analyse': 'Analyze', 'stats.enter': 'Enter a question',
+    'stats.source': 'Source: {source}',
+    'audit.time': 'Time', 'audit.actor': 'Actor', 'audit.action': 'Action', 'audit.detail': 'Detail', 'audit.result': 'Result',
+    'index.updating': 'Updating the search index', 'index.progress': '{done} of {all} documents', 'index.ready': '{done} of {all} documents ready', 'index.failed': '{n} failed', 'index.stopped': 'Last update stopped: {why}', 'index.unread': 'The index status could not be read: {why}',
+    'index.notStarted': 'Indexing could not start: {why}',
+    'document.page': 'Page {n}', 'document.ask': 'Ask about this document', 'document.failed': 'The document could not be opened: {why}', 'document.caseFailed': 'The case could not be opened: {why}',
+    'search.noWords': 'The AI service is not available, so your question could not be compared with the text. This is the document you chose. Read it, or ask again in a minute.',
   },
 };
 
+/** The language of every screen, chosen in the top bar or on the sign-in page and kept in this browser. Telugu is in telugu.js. */
+let language = localStorage.getItem('acms.language') === 'te' ? 'te' : 'en';
+
 const labelIn = (language, key, values = {}) => (LABELS[language]?.[key] ?? LABELS.en[key] ?? key).replace(/\{(\w+)}/g, (_, name) => values[name] ?? '');
-const t = (key, values) => labelIn('en', key, values);
+const t = (key, values) => labelIn(language, key, values);
+
+/** A name that the server sends in English: a case type, stage, rank, unit or fixed message. Anything unknown, such as a person's name, stays as it is.
+    "Guntur Range 004" is looked up without its number, and "A · B" part by part. Never use this for what a user has written. */
+function named(text) {
+  if (language === 'en' || text == null) return text;
+  const one = part => WORDS[part] ?? part.replace(/^(.+?)( \d{3}| [A-Z])$/, (all, name, number) => WORDS[name] ? WORDS[name] + number : all);
+  return String(text).split(' · ').map(one).join(' · ');
+}

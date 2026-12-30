@@ -46,7 +46,7 @@ function usersPanel() {
 function showUsers() {
   const words = $('#userSearch').value.toLowerCase().trim();
   $('#userRows').innerHTML = cache.users.filter(u => [u.name, u.login, u.role, u.unit].join(' ').toLowerCase().includes(words)).map(u => `<tr>
-    <td><b>${esc(u.name)}</b><small class="login-name">${esc(u.login)}</small></td><td>${esc(u.role)}</td><td>${esc(u.unit)}</td><td>${pill(u.status)}</td><td>${esc(u.signIn)}</td>
+    <td><b>${esc(u.name)}</b><small class="login-name">${esc(u.login)}</small></td><td>${esc(named(u.role))}</td><td>${esc(named(u.unit))}</td><td>${pill(u.status)}</td><td>${esc(named(u.signIn))}</td>
     <td>${hasRank(u) ? esc(u.supervisor || t('users.noSupervisor')) : '–'}${u.rank > 1 ? ` <button class="text-link" onclick="chooseSupervisor('${esc(u.id)}')">${t('users.change')}</button>` : ''}</td>
     <td>${userActions(u)}</td></tr>`).join('') || `<tr><td colspan="7">${t('users.none')}</td></tr>`;
 }
@@ -105,7 +105,7 @@ async function copyTemporaryPassword() {
 async function addUser() {
   let options;
   try { options = await api('/admin/new-user-options'); } catch (e) { return toast(e.message); }
-  const RANKS = options.ranks.map(r => r.code), choices = list => list.map(x => [x.code, x.name]);
+  const RANKS = options.ranks.map(r => r.code), choices = list => list.map(x => [x.code, named(x.name)]);
   askForm({title: t('users.add'), save: t('users.add.save'), done: t('users.added'), note: `<p class="field-hint">${t('users.add.note')}</p>`, send: values => postJson('/admin/users', values).then(answer => ({...answer, name: values.name})),
     after: answer => { showTemporaryPassword(answer.name, answer.password); refreshUsers(); },
     fields: [{name: 'name', label: 'users.fullName', max: 100}, {name: 'username', label: 'session.username', max: 50, hint: 'users.username.hint'}, {name: 'rank', label: 'session.rank', type: 'select', options: choices(options.ranks)},
@@ -115,7 +115,7 @@ async function addUser() {
   const show = () => {
     const rank = $('#f-rank').value, at = RANKS.indexOf(rank), seniors = cache.users.filter(u => hasRank(u) && u.status === 'Active' && u.rank <= at).sort((a, b) => b.rank - a.rank || a.name.localeCompare(b.name));
     $('#fw-supervisorId').hidden = rank === 'DG' || rank === 'ADMINISTRATOR';
-    $('#f-supervisorId').innerHTML = `<option value="">${t('hint.choose')}</option>` + seniors.map(s => `<option value="${esc(s.id)}">${esc([s.name, s.role, s.unit].join(' · '))}</option>`).join('');
+    $('#f-supervisorId').innerHTML = `<option value="">${t('hint.choose')}</option>` + seniors.map(s => `<option value="${esc(s.id)}">${esc(named([s.name, s.role, s.unit].join(' · ')))}</option>`).join('');
   };
   $('#f-rank').onchange = show;
   show();
@@ -131,7 +131,7 @@ function chooseSupervisor(id) {
   const u = cache.users.find(x => x.id === id);
   const seniors = cache.users.filter(x => hasRank(x) && x.rank < u.rank && x.status === 'Active').sort((a, b) => b.rank - a.rank || a.name.localeCompare(b.name));
   dialog(esc(t('supervisor.title', {name: u.name})), `<div class="field"><label for="supervisor">${t('supervisor.label')}</label><select class="input" id="supervisor"><option value="">${t('users.noSupervisor')}</option>
-    ${seniors.map(s => `<option value="${esc(s.id)}" ${s.id === u.supervisorId ? 'selected' : ''}>${esc([s.name, s.role, s.unit].join(' · '))}</option>`).join('')}</select></div><div class="demo-warning">${t('supervisor.warning')}</div>`,
+    ${seniors.map(s => `<option value="${esc(s.id)}" ${s.id === u.supervisorId ? 'selected' : ''}>${esc(named([s.name, s.role, s.unit].join(' · ')))}</option>`).join('')}</select></div><div class="demo-warning">${t('supervisor.warning')}</div>`,
     button(t('action.cancel'), 'closeDialog()') + button(t('supervisor.save'), `saveSupervisor('${esc(id)}')`, 'btn primary'));
 }
 
@@ -172,7 +172,7 @@ function indexPanel() {
 }
 
 function auditPanel(entries) {
-  return `<div class="panel"><div class="panel-head"><div><h2>${t('audit.title')}</h2><p>${t(can('case:read') ? 'audit.sub.cases' : 'audit.sub.system')}</p></div><select aria-label="${t('audit.kind')}" onchange="auditKind=this.value;render()">${['', ...(can('case:read') ? ['cases', 'views'] : []), 'settings', 'sign-in'].map(k => `<option value="${k}" ${k === auditKind ? 'selected' : ''}>${t('audit.kind.' + (k || 'all'))}</option>`).join('')}</select></div><div class="table-wrap"><table><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Detail</th><th>Result</th><th></th></tr></thead><tbody>${entries.slice(0, 50).map((x, i) => `<tr>
-    <td>${esc(x.time?.replace('T', ' ').slice(0, 19))}</td><td>${esc(x.actor)}</td><td>${esc(x.action)}</td><td>${esc(x.detail)}${x.demo ? ` <span class="pill">${t('audit.demo')}</span>` : ''}</td><td>${pill(x.integrity)}</td>
+  return `<div class="panel"><div class="panel-head"><div><h2>${t('audit.title')}</h2><p>${t(can('case:read') ? 'audit.sub.cases' : 'audit.sub.system')}</p></div><select aria-label="${t('audit.kind')}" onchange="auditKind=this.value;render()">${['', ...(can('case:read') ? ['cases', 'views'] : []), 'settings', 'sign-in'].map(k => `<option value="${k}" ${k === auditKind ? 'selected' : ''}>${t('audit.kind.' + (k || 'all'))}</option>`).join('')}</select></div><div class="table-wrap"><table><thead><tr>${['time', 'actor', 'action', 'detail', 'result'].map(x => `<th>${t('audit.' + x)}</th>`).join('')}<th></th></tr></thead><tbody>${entries.slice(0, 50).map((x, i) => `<tr>
+    <td>${esc(x.time?.replace('T', ' ').slice(0, 19))}</td><td>${esc(named(x.actor))}</td><td>${esc(named(x.action))}</td><td>${esc(named(x.detail))}${x.demo ? ` <span class="pill">${t('audit.demo')}</span>` : ''}</td><td>${pill(x.integrity)}</td>
     <td>${x.before || x.after || x.reason && x.action !== 'view' ? `<button class="text-link" onclick="showChanges(${i})">${t('audit.changes')}</button>` : ''}</td></tr>`).join('') || `<tr><td colspan="6">${t('record.none')}</td></tr>`}</tbody></table></div></div>`;
 }

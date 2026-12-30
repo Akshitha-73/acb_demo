@@ -20,6 +20,9 @@ function toggleProfileMenu(open = $('#profileMenu').hidden) {
 function startProfileMenu() {
   $('#profileMenu').innerHTML = [['profile.title', 'showProfile'], ['settings.title', 'showSettings'], ['session.password', 'showPasswordForm'], ['session.signOut', 'signOut']]
     .map(([label, action]) => `<button role="menuitem" onclick="toggleProfileMenu(false);${action}()">${t(label)}</button>`).join('');
+}
+
+function listenProfileMenu() {
   $('#profile').addEventListener('click', () => toggleProfileMenu());
   document.addEventListener('click', event => { if (!event.target.closest('.profile-area')) toggleProfileMenu(false); });
   $('.profile-area').addEventListener('keydown', event => {
@@ -40,7 +43,7 @@ async function showProfile() {
   const none = `<i>${t('record.none')}</i>`, value = (label, text) => `<div class="detail"><small>${t(label)}</small><b>${esc(text) || none}</b></div>`;
   dialog(t('profile.title'), `<div class="photo-row"><span class="avatar big">${picture(p)}</span><div class="head-actions"><label class="btn" for="photoFile">${t('profile.photo.choose')}</label><input type="file" id="photoFile" accept="image/jpeg,image/png" onchange="savePhoto(this.files[0])">
       ${p.hasPhoto ? button(t('profile.photo.remove'), 'removePhoto()') : ''}</div></div><p class="field-hint">${t('profile.photo.hint')}</p><p class="field-error" id="photoError" role="alert"></p>
-    <div class="detail-grid">${value('users.fullName', p.name)}${value('session.username', p.username)}${value('session.rank', p.rank)}${value('session.unit', p.unit)}${value('users.supervisor', p.supervisor)}${value('profile.lastSignIn', p.lastSignIn)}${value('profile.email', p.email)}${value('profile.phone', p.phone)}</div>
+    <div class="detail-grid">${value('users.fullName', p.name)}${value('session.username', p.username)}${value('session.rank', named(p.rank))}${value('session.unit', named(p.unit))}${value('users.supervisor', p.supervisor)}${value('profile.lastSignIn', p.lastSignIn)}${value('profile.email', p.email)}${value('profile.phone', p.phone)}</div>
     <p class="field-hint">${t('profile.fixed')}</p>`, button(t('action.close'), 'closeDialog()') + button(t('profile.contact.change'), 'changeContact()', 'btn primary'));
   $('#modal').profile = p;
 }
