@@ -34,7 +34,7 @@ public class SearchController {
     static final String KEYWORDS_ONLY = "The AI service is not available. These are keyword matches only.";
     private static final int MAX_QUESTION = 500, MAX_DOCUMENTS = 2000;
 
-    public record SearchRequest(String question, String caseType, String stage, UUID unitId, LocalDate from, LocalDate to, UUID documentId, UUID caseId, String documentType) {
+    public record SearchRequest(String question, String caseType, String stage, UUID unitId, LocalDate from, LocalDate to, UUID documentId, UUID caseId, String documentType, Boolean documentsOnly) {
     }
 
     public record WrongAnswer(String question, UUID documentId, UUID caseId, String note) {
@@ -48,15 +48,17 @@ public class SearchController {
     private final AnswerWriter writer;
     private final DocumentIndexer indexer;
     private final CaseAccess access;
+    private final RecordAnswers records;
     private final ObjectMapper json;
     private final CurrentUser currentUser;
 
-    public SearchController(PassageSearch search, SearchAudit audit, AnswerWriter writer, DocumentIndexer indexer, CaseAccess access, ObjectMapper json, CurrentUser currentUser) {
+    public SearchController(PassageSearch search, SearchAudit audit, AnswerWriter writer, DocumentIndexer indexer, CaseAccess access, RecordAnswers records, ObjectMapper json, CurrentUser currentUser) {
         this.search = search;
         this.audit = audit;
         this.writer = writer;
         this.indexer = indexer;
         this.access = access;
+        this.records = records;
         this.json = json;
         this.currentUser = currentUser;
     }
@@ -83,6 +85,7 @@ public class SearchController {
     /**
      * Sends one JSON object per line: first "passages", then each "sentence" as soon as it has been checked
      * against the passages, then "done" with the whole answer. A question about one whole document also sends "progress".
+     * A question about the recorded details of one case gets only one object, "record", with values from the database. The AI and the documents are not used.
      */
     @PostMapping(value = "/answer", produces = "application/x-ndjson")
     @Needs("document:read")
@@ -90,6 +93,15 @@ public class SearchController {
         UUID userId = currentUser.requireId();
         String question = questionFrom(request);
         Filters filters = filtersFrom(request);
+        // A filter on documents or a chosen document means that the user wants to read documents.
+        RecordAnswers.Answer record = Boolean.TRUE.equals(request.documentsOnly()) || filters.documentId() != null || filters.documentType() != null ? null : records.of(userId, question, filters.caseId()).orElse(null);
+        if (record != null) {
+            audit.record(userId, question, filters, record.caseId(), record.outcome());
+            Map<String, Object> line = new LinkedHashMap<>();
+            line.put("type", "record");
+            line.put("record", record);
+            return ResponseEntity.ok().header("Cache-Control", "no-store").contentType(MediaType.parseMediaType("application/x-ndjson")).body(out -> send(out, servletResponse, line));
+        }
         WholeDocument document = filters.documentId() == null ? null : search.wholeDocument(userId, filters.documentId());
         boolean whole = document != null && !document.passages().isEmpty() && WholeDocument.isAsked(question, document.passages().getFirst().title());
         Arranged arranged = whole ? new Arranged(new Results(document.passages(), true, Set.of()), 0) : writer.arrange(search.search(userId, question, filters));

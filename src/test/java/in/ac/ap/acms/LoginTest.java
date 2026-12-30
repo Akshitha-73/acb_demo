@@ -110,7 +110,7 @@ class LoginTest extends ApiTest {
     @Test
     void nothingOpensBeforeLoginExceptTheLoginPage() throws Exception {
         Browser visitor = new Browser();
-        for (String open : List.of("/login", "/login.js", "/login.css", "/theme.css", "/fonts/dm-sans.woff2", "/api/health", "/api/auth/me")) assertThat(visitor.get(open).statusCode()).as(open).isEqualTo(200);
+        for (String open : List.of("/login", "/login.js", "/login.css", "/theme.css", "/acb-logo.png", "/fonts/dm-sans.woff2", "/api/health", "/api/auth/me")) assertThat(visitor.get(open).statusCode()).as(open).isEqualTo(200);
         for (String api : List.of("/api/meta", "/api/cases", "/api/dashboard", "/api/admin/users", "/api/audit")) assertThat(visitor.get(api).statusCode()).as(api).isEqualTo(401);
         assertThat(visitor.post("/api/auth/password", change(PASSWORD, NEW)).statusCode()).isEqualTo(401);
         assertThat(visitor.get("/").headers().firstValue("Location").orElse("")).endsWith("/login");

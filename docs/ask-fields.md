@@ -1,6 +1,6 @@
 # Fields that can be asked about
 
-One shared list for AI search and AI analytics. The names come from the real forms. A star marks a Telugu name that is new: a Telugu reader should check it.
+The list is approved. One shared list for AI search and AI analytics. The names come from the real forms. A star marks a Telugu name that is new: a Telugu reader should check it.
 
 - **AI search** can answer about every field here, for a case the user can open.
 - **AI analytics** can do what the third column says. A dash means AI search only, because the field is free text or names a private person.
@@ -16,6 +16,8 @@ One shared list for AI search and AI analytics. The names come from the real for
 | District | జిల్లా | filter, count, group | 109 of 121 |
 | Department | శాఖ * | filter, count, group | 106 of 121 |
 | Investigating officer | దర్యాప్తు అధికారి | filter, count, group | 121 of 121 |
+| Supervisor | పర్యవేక్షణ అధికారి | filter, count, group | 56 of 121 |
+| Days in each stage | ప్రతి దశలో రోజులు * | average by stage | 121 of 121 |
 | Priority | ప్రాధాన్యత | filter, count, group | 121 of 121 |
 | Current stage | ప్రస్తుత దశ | filter, count, group | 121 of 121 |
 | Status | స్థితి | filter, count, group | 121 of 121 |
@@ -57,13 +59,13 @@ One shared list for AI search and AI analytics. The names come from the real for
 
 | English | Telugu | AI analytics | Recorded |
 |---|---|---|---|
-| Complainant | ఫిర్యాదుదారు | – | 3 of 25 |
+| Complainant | ఫిర్యాదుదారు | never | 3 of 25 |
 | Amount demanded (₹) | డిమాండ్ చేసిన మొత్తం (₹) | filter, count, **total, average** | 3 of 25 |
 | Amount recovered (₹) | స్వాధీనం చేసుకున్న మొత్తం (₹) | filter, count, **total, average** | 2 of 25 |
 | Purpose of the demand | డిమాండ్ ఎందుకు చేశారు | – | 3 of 25 |
 | Trap date and time | ట్రాప్ తేదీ, సమయం | filter, count, group by month or year | 2 of 25 |
 | Trap place | ట్రాప్ స్థలం | filter, count | 2 of 25 |
-| Witnesses | సాక్షులు | – | 2 of 25 |
+| Witnesses | సాక్షులు | never | 2 of 25 |
 | Chemical test result | రసాయన పరీక్ష ఫలితం | – | 2 of 25 |
 
 ## Disproportionate Assets
@@ -127,7 +129,7 @@ One shared list for AI search and AI analytics. The names come from the real for
 | Evidence: description | సాక్ష్యం: వివరణ * | – | 103 of 121 |
 | Evidence: collected on | సాక్ష్యం: సేకరించిన తేదీ * | filter, count, group by month or year | 103 of 121 |
 | Evidence: collected at | సాక్ష్యం: సేకరించిన స్థలం * | – | 2 of 121 |
-| Evidence: holder | సాక్ష్యం: ఎవరి వద్ద ఉంది * | – | 102 of 121 |
+| Evidence: holder | సాక్ష్యం: ఎవరి వద్ద ఉంది * | filter, count, group | 102 of 121 |
 | Evidence: status | సాక్ష్యం: స్థితి * | filter, count, group | 103 of 121 |
 | Number of documents | పత్రాల సంఖ్య * | filter, count, **total, average** | 104 of 121 |
 | Documents: type | పత్రాలు: రకం * | filter, count, group | 104 of 121 |
@@ -154,9 +156,18 @@ Each is totalled and averaged alone. Different kinds are never added together. I
 
 Every total and average says how many cases it is based on, such as "3 of 25 Trap cases. 22 not recorded". A missing amount is not counted as 0.
 
+## Rules
+
+1. **Highest and lowest** show the case number, the type and the amount, and every case if several have the same. ACMS also says for how many cases no amount is recorded.
+2. **Complainants and witnesses** are never counted, grouped, filtered or listed by name. AI search shows the name for one case, to somebody who can open it.
+3. **People who are accused** can be searched among the cases the user can open. They are never ranked, scored or compared.
+4. **Cases the user cannot open** never appear in a highest or lowest result, and never change it. A question about one is answered as if the case does not exist.
+5. **AI search shows recorded details directly from the database.** The AI does not write them. "Not recorded" means the form was left empty. "Not on the form of this case type" means the form has no such field.
+
 ## Left out on purpose
 
 - **Passwords, sign-ins, file fingerprints, internal ids and the audit log.** They are not facts about a case.
 - **Phone numbers and addresses of people.** The forms do not ask for them and none are stored.
-- **Counting or grouping by the name of a complainant or a witness.** AI search can still show the name inside a case the user can open, as the case page does.
+- **Counting, grouping, filtering or listing by the name of a complainant or a witness**, also in CSV files. AI search shows the name for one case, to somebody who can open that case.
+- **Ranking or scoring people who are accused.** Their names can be searched among the cases the user can open.
 - **Text of drafts that are not approved.** Only the people working on a draft can see it.

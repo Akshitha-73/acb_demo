@@ -6,6 +6,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /** Records who searched, when, the question, which documents and case details came back and how it ended. The AI's answer is not stored. */
@@ -19,7 +20,15 @@ public class SearchAudit {
 
     public void record(UUID userId, String question, Filters filters, List<Result> results, String outcome) {
         String documentIds = String.join(",", results.stream().filter(r -> !r.caseRecord()).map(r -> r.documentId().toString()).distinct().toList());
-        String caseIds = String.join(",", results.stream().filter(Result::caseRecord).map(r -> r.caseUuid().toString()).toList());
+        write(userId, question, filters, documentIds, String.join(",", results.stream().filter(Result::caseRecord).map(r -> r.caseUuid().toString()).toList()), outcome);
+    }
+
+    /** An answer from the recorded details of one case. The values are not in the audit log. */
+    public void record(UUID userId, String question, Filters filters, UUID caseId, String outcome) {
+        write(userId, question, filters, "", Objects.toString(caseId, ""), outcome);
+    }
+
+    private void write(UUID userId, String question, Filters filters, String documentIds, String caseIds, String outcome) {
         jdbc.update("""
                         insert into audit.events(actor_user_id, action, resource_type, reason, result, after_data)
                         values (?, 'document_search', 'document_search', 'AI document search', ?,

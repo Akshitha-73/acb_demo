@@ -2,7 +2,7 @@
    postJson from workflow.js, casePage from registration.js, csrf from session.js, and t and named from labels.js.
    Every number comes from the server, which counts only the cases this user can open. Nothing is calculated here except percentages of two shown numbers. */
 const PERIODS = ['this_year', 'last_year', 'last_12_months', 'last_6_months', 'last_3_months', 'this_month', 'last_month'];
-const MEASURES = ['pending', 'registered', 'disposed', 'overdue', 'stage_days', 'escalated', 'reassigned', 'judged', 'quiet'], GROUPS = ['none', 'month', 'year', 'case_type', 'unit', 'district', 'department', 'stage', 'officer', 'priority', 'status', 'outcome', 'source', 'section', 'evidence_type', 'evidence_status', 'document_type', 'task_status', 'accused_department', 'designation', 'enquiry_officer', 'confidentiality'];
+const MEASURES = ['pending', 'registered', 'disposed', 'overdue', 'stage_days', 'escalated', 'reassigned', 'judged', 'quiet'], GROUPS = ['none', 'month', 'year', 'case_type', 'unit', 'district', 'department', 'stage', 'officer', 'priority', 'status', 'outcome', 'source', 'section', 'evidence_type', 'evidence_status', 'document_type', 'task_status', 'accused_department', 'designation', 'enquiry_officer', 'confidentiality', 'supervisor', 'evidence_holder'];
 const CALCS = ['count', 'total', 'average', 'highest', 'lowest'];
 /** Measures of the state now. The others happened on a day, so a period belongs to them. */
 const NOW = ['pending', 'overdue', 'quiet'];
@@ -261,10 +261,13 @@ async function askFigure(question, amount) {
   } finally { if ($('#figureAsk')) $('#figureAsk').disabled = false; }
 }
 
+/** Highest and lowest are about single cases, so their cases are always listed: all of them if several have the same amount. */
+const extreme = f => ['highest', 'lowest'].includes(lower(f.calc));
+
 /** A figure without groups, and "show as a list", show the cases themselves. */
 async function keepFigure(mine, answer, list) {
   const f = answer.result.figure;
-  const cases = answer.result.cases && (list || lower(f.group) === 'none') ? await postJson('/figures/cases', {figure: {...f, group: 'none'}, key: null}) : null;
+  const cases = answer.result.cases && (list || extreme(f) || lower(f.group) === 'none') ? await postJson('/figures/cases', {figure: extreme(f) ? f : {...f, group: 'none'}, key: null}) : null;
   Object.assign(mine, {result: answer.result, insight: answer.insight || [], figure: f, cases});
 }
 
@@ -350,6 +353,7 @@ function figureSentence(r, turn) {
   if (turn?.rise) return t('figures.rise.' + turn.rise, {...turn.riseValues, name: named(turn.riseValues?.name)});
   if (!r.cases) return t(r.missing ? 'figures.nothing.missing' : 'figures.nothing');
   const cases = t(r.cases === 1 ? 'figures.total.one' : 'figures.total', {n: r.cases});
+  if (extreme(f)) return t(r.cases === 1 ? 'figures.extreme' : 'figures.extreme.tie', {what: calcName(f), value: amountText(f.field, r.value), n: r.cases, name: r.cases === 1 && asking.cases?.[0] ? `${asking.cases[0].id}, ${named(asking.cases[0].category)}` : ''});
   if (calculates(f)) return t('figures.value', {what: calcName(f), value: amountText(f.field, r.value), cases});
   if (lower(f.group) === 'year' && !days && r.rows.filter(x => x.key != null).length < 2) return cases + '. ' + t('figures.oneYear');
   return days ? t('figures.days', {n: r.days}) : cases;
@@ -379,8 +383,8 @@ const byHand = () => `<details class="figure-change" ${asking.open ? 'open' : ''
 
 /** Single cases, the ones that matter most first. */
 function caseList(f, cases, total) {
-  const code = calculates(f) ? f.field : f.where.find(c => ['more', 'at_least', 'less', 'at_most'].includes(lower(c.op)))?.field, shown = cases.slice(0, 10);
-  return `<div class="table-wrap"><table class="figure-cases"><thead><tr><th>${t('case.title')}</th><th>${t('dash.type')}</th>${code ? `<th class="right">${esc(fieldName(code))}</th>` : ''}<th>${t('dash.stage')}</th><th>${t('figures.officer')}</th></tr></thead><tbody>${shown.map(c => `<tr><td><button class="text-link case-id" onclick="showCase('${esc(c.caseId)}')">${esc(c.id)}</button></td><td>${esc(named(c.category))}</td>${code ? `<td class="right">${c.amount == null ? t('figures.notRecorded') : amountText(code, c.amount)}</td>` : ''}<td>${esc(named(c.status === 'Disposed' ? c.status : c.stage))}</td><td>${esc(named(c.officer))}</td></tr>`).join('')}</tbody></table></div>${total > shown.length ? `<p>${numberButton(t('figures.allCases', {n: total}), {...f, group: 'none'}, null, 'text-link')}</p>` : ''}`;
+  const code = calculates(f) ? f.field : f.where.find(c => ['more', 'at_least', 'less', 'at_most'].includes(lower(c.op)) || lower(c.op) === 'has' && ['MONEY', 'NUMBER', 'PERCENT'].includes(fieldOf(c.field).kind))?.field, shown = extreme(f) ? cases : cases.slice(0, 10);
+  return `<div class="table-wrap figure-table"><table class="figure-cases"><thead><tr><th>${t('case.title')}</th><th>${t('dash.type')}</th>${code ? `<th class="right">${esc(fieldName(code))}</th>` : ''}<th>${t('dash.stage')}</th><th>${t('figures.officer')}</th></tr></thead><tbody>${shown.map(c => `<tr><td><button class="text-link case-id" onclick="showCase('${esc(c.caseId)}')">${esc(c.id)}</button></td><td>${esc(named(c.category))}</td>${code ? `<td class="right">${c.amount == null ? t('figures.notRecorded') : amountText(code, c.amount)}</td>` : ''}<td>${esc(named(c.status === 'Disposed' ? c.status : c.stage))}</td><td>${esc(named(c.officer))}</td></tr>`).join('')}</tbody></table></div>${total > shown.length ? `<p>${numberButton(t('figures.allCases', {n: total}), extreme(f) ? f : {...f, group: 'none'}, null, 'text-link')}</p>` : ''}`;
 }
 
 function drawFigure() {
@@ -399,9 +403,10 @@ function drawFigure() {
   const insight = !turn?.rise && asking.insight?.length ? `<p class="figure-insight"><b>${t('insight.title')}</b> ${esc(insightText(r, asking.insight))}</p>` : '';
   const missing = r.missing && r.missing.n ? `<p class="figure-missing">${t('figures.missing', {field: esc(fieldName(r.missing.field)), of: r.missing.of, n: numberButton(r.missing.n, {...f, group: 'none', calc: null, field: null, where: [...f.where.filter(c => c.field !== r.missing.field), {field: r.missing.field, op: 'MISSING'}]}, null)})}</p>` : '';
   const table = listed ? (asking.cases?.length ? caseList(f, asking.cases, r.cases) : '') : r.rows.length ? `<div class="table-wrap figure-table"><table><thead><tr><th>${t('group.name.' + group)}</th><th class="right">${t('dash.cases')}</th>${days ? `<th class="right">${t('figures.averageDays')}</th>` : ''}${calc ? `<th class="right">${esc(calcName(f))}</th>` : ''}</tr></thead><tbody>${r.rows.map(x => { const place = remember(look, x.key ?? 'none'); behind[place].name = rowName(group, x); return `<tr><td>${esc(rowName(group, x))}</td><td class="right">${x.cases ? `<button type="button" class="number" onclick="seeCases(${place})">${x.cases}</button>` : 0}</td>${days ? `<td class="right">${x.days}</td>` : ''}${calc ? `<td class="right">${x.value == null ? '–' : text(x)}</td>` : ''}</tr>`; }).join('')}</tbody></table></div>` : '';
+  const single = !listed && extreme(f) && asking.cases?.length ? `<h3>${t('figures.extreme.cases')}</h3>${caseList(f, asking.cases, r.cases)}` : '';
   box.innerHTML = `<h2 tabindex="-1">${esc(asked || figureName(f))}</h2>${readAs}${filterLabels(f)}
-    <p class="figure-line">${esc(figureSentence(r, turn))} ${r.cases && !(listed && r.cases <= 10) ? numberButton(t('dash.see'), {...f, group: 'none'}, null, 'text-link') : ''}</p>${missing}
-    ${chart ? `<div class="as-chart">${chart}</div>` : ''}${insight}${table}${byHand()}
+    <p class="figure-line">${esc(figureSentence(r, turn))} ${r.cases && !extreme(f) && !(listed && r.cases <= 10) ? numberButton(t('dash.see'), {...f, group: 'none'}, null, 'text-link') : ''}</p>${missing}
+    ${chart ? `<div class="as-chart">${chart}</div>` : ''}${insight}${table}${single}${byHand()}
     <div class="figure-foot"><p>${t('figures.source', {date: r.today})}</p>${r.cases ? button(t('figures.download'), 'downloadFigure()', 'btn small') : ''}</div>`;
 }
 

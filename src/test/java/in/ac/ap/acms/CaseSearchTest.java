@@ -51,7 +51,7 @@ class CaseSearchTest extends RegistrationForms {
     void theAnswerRestsOnTheCaseDetails() throws Exception {
         String id = json(register(signedInAs(IO), form("TRAP", IO)), "$.caseId"), no = caseNo(id);
         ai.answer = List.of("The amount demanded was ₹5,000 [1]. ", "The minister took ₹9,000 [1].");
-        String answer = signedInAs(IO).post("/api/ai/search/answer", mapper.writeValueAsString(map("question", "What amount was demanded in " + no + "?"))).body();
+        String answer = signedInAs(IO).post("/api/ai/search/answer", mapper.writeValueAsString(map("question", "What amount was demanded in " + no + "?", "documentsOnly", true))).body();
         assertThat(ai.lastPrompt).contains("Amount demanded: ₹5,000");
         assertThat(answer).contains("The amount demanded was ₹5,000 [1]").doesNotContain("minister");
         String logged = jdbc.queryForObject("select after_data::text from audit.events where action='document_search' order by occurred_at desc limit 1", String.class);

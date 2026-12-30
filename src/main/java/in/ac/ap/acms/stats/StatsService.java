@@ -22,6 +22,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.*;
+import java.util.stream.Stream;
 import java.util.stream.Collectors;
 
 /**
@@ -177,6 +178,12 @@ public class StatsService {
     }
 
     /** The chosen cases with k, the group each belongs to. With a field that can have several values, a case has a row for each. */
+    private static String grouped(Figure f) {
+        if (!f.isExtreme()) return grouped(f.group());
+        String amount = "(select max(q.v) from (" + CaseField.of(f.field()).orElseThrow().query("candidate.case_id") + ") q)";
+        return "select * from (select candidate.*, rank() over (partition by k order by " + amount + (f.calc() == Calc.HIGHEST ? " desc" : "") + ") place from (" + grouped(f.group()) + ") candidate) ranked where place = 1";
+    }
+
     private static String grouped(Group group) {
         if (group.field == null) return "select chosen.*, " + key(group) + " k from chosen";
         return "select chosen.*, g.k from chosen left join lateral (select distinct q.v::text k from (" + group.field.query("chosen.case_id") + ") q where q.v is not null) g on true";
@@ -184,7 +191,7 @@ public class StatsService {
 
     /** The amount of each case that the figure calculates with, or that a condition compares. */
     private static Optional<CaseField> amount(Figure f) {
-        return f.calc() != Calc.COUNT ? CaseField.of(f.field()) : f.where().stream().filter(Condition::compares).map(Condition::of).findFirst();
+        return f.calc() != Calc.COUNT ? CaseField.of(f.field()) : f.where().stream().filter(c -> c.compares() || c.op() == Op.HAS && c.of().kind().isNumber()).map(Condition::of).findFirst();
     }
 
     private static String calculated(Calc calc) {
@@ -211,7 +218,7 @@ public class StatsService {
     public Result count(UUID userId, Figure f) {
         MapSqlParameterSource values = values(userId, f);
         String amount = amount(f).filter(x -> f.calc() != Calc.COUNT).map(x -> "(select max(q.v) from (" + x.query("grouped.case_id") + ") q)").orElse("null::numeric");
-        String chosen = FACTS + ", chosen as (" + chosen(f) + "), grouped as (" + grouped(f.group()) + "), counts as (select k, count(distinct case_id)::int cases, round(avg(days), 1) days from grouped group by k)"
+        String chosen = FACTS + ", chosen as (" + chosen(f) + "), grouped as (" + grouped(f) + "), counts as (select k, count(distinct case_id)::int cases, round(avg(days), 1) days from grouped group by k)"
                 + ", amounts as (select k, " + calculated(f.calc()) + " value from (select distinct case_id, k, " + amount + " v from grouped) x group by k) ";
         String order = switch (f.group()) {
             case MONTH, YEAR -> "k";
@@ -224,7 +231,7 @@ public class StatsService {
         if (f.group() == Group.MONTH) rows = everyMonth(rows, days);
         List<Row> shown = rows;
         String single = amount.replace("grouped.case_id", "chosen_case.case_id");
-        return jdbc.queryForObject(FACTS + ", chosen as (" + chosen(f) + ") select count(distinct case_id)::int cases, round(avg(days), 1) days, (select " + calculated(f.calc()) + " from (select distinct chosen_case.case_id, " + single + " v from chosen chosen_case) y) value from chosen", values,
+        return jdbc.queryForObject(FACTS + ", chosen as (" + chosen(f) + "), grouped as (" + grouped(f) + ") select count(distinct case_id)::int cases, round(avg(days), 1) days, (select " + calculated(f.calc()) + " from (select distinct chosen_case.case_id, " + single + " v from grouped chosen_case) y) value from grouped", values,
                 (r, i) -> new Result(f, r.getInt("cases"), r.getBigDecimal("days"), shown, days[0], days[1], today(), r.getBigDecimal("value"), missing(userId, f)));
     }
 
@@ -237,7 +244,7 @@ public class StatsService {
         CaseField field = amount(f).orElse(null);
         // Every case has a number of documents, and only an overdue case has days overdue. Neither is "not recorded".
         if (field == null || field.kind() == CaseField.Kind.NUMBER) return null;
-        List<Condition> others = new ArrayList<>(f.where().stream().filter(c -> !(c.compares() && c.field().equals(field.code()))).toList());
+        List<Condition> others = new ArrayList<>(f.where().stream().filter(c -> !((c.compares() || c.op() == Op.HAS) && c.field().equals(field.code()))).toList());
         // Without the amount, its case type would be lost.
         Figure all = new Figure(f.measure(), Group.NONE, f.caseType(), f.unitId(), f.district(), f.stage(), f.officerId(), f.period(), null, null, f.on(), others);
         others.add(new Condition(field.code(), Op.MISSING, null));
@@ -261,7 +268,7 @@ public class StatsService {
     public List<Map<String, Object>> cases(UUID userId, Figure f, String key) {
         String amount = amount(f).map(x -> "(select max(q.v) from (" + x.query("f.case_id") + ") q)").orElse("null::numeric");
         String order = amount(f).isEmpty() ? "" : f.calc() == Calc.LOWEST ? "amount nulls last, " : "amount desc nulls last, ";
-        return jdbc.queryForList(FACTS + ", chosen as (" + chosen(f) + "), grouped as (" + grouped(f.group()) + "), listed as (select distinct case_id from grouped where cast(:key as text) is null or coalesce(k, 'none') = :key)" + """
+        return jdbc.queryForList(FACTS + ", chosen as (" + chosen(f) + "), grouped as (" + grouped(f) + "), listed as (select distinct case_id from grouped where cast(:key as text) is null or coalesce(k, 'none') = :key)" + """
                 select f.case_id::text "caseId", f.case_no id, t.name category, coalesce(u.unit_name, 'Unassigned') unit, coalesce(o.display_name, 'Unassigned') officer, o.is_active is false and f.pending "officerInactive", s.name stage,
                        case when f.pending then 'Active' else 'Disposed' end status, case when f.overdue then :today - f.due end "daysLate",\s""" + amount + """ 
                  amount
@@ -284,7 +291,7 @@ public class StatsService {
                 "units", jdbc.queryForList(FACTS + "select unit_id::text code, unit_name name from org.units where unit_id in (select unit_id from facts) order by unit_name", values),
                 "officers", jdbc.queryForList(FACTS + "select user_id::text code, display_name name from iam.users where user_id in (select officer_id from facts) order by display_name", values),
                 "today", today().toString(),
-                "fields", CaseField.all().stream().filter(f -> f.types().isEmpty() || types.stream().anyMatch(t -> f.types().contains((String) t.get("code")))).map(f -> Map.of("code", f.code(), "kind", f.kind(), "types", f.types())).toList(),
+                "fields", CaseField.all().stream().filter(f -> !f.isPrivate()).filter(f -> f.types().isEmpty() || types.stream().anyMatch(t -> f.types().contains((String) t.get("code")))).map(f -> Map.of("code", f.code(), "kind", f.kind(), "types", f.types())).toList(),
                 "choices", choices(userId));
     }
 
@@ -309,7 +316,10 @@ public class StatsService {
     public List<Map<String, Object>> insight(UUID userId, Result r) {
         Figure f = r.figure();
         if (r.cases() == 0) return List.of();
-        if (r.cases() < ENOUGH) return List.of(fact("few", Map.of("n", r.cases())));
+        // The highest amount is often of one case, among many that have an amount.
+        int counted = f.isExtreme() ? number(userId, f.counted(Stream.concat(f.where().stream(), Stream.of(new Condition(f.field(), Op.HAS, null))).limit(5).toList())) : r.cases();
+        if (counted < ENOUGH) return List.of(fact("few", Map.of("n", counted)));
+        if (f.isExtreme() && f.group() == Group.NONE) return r.cases() == 1 ? List.of() : List.of(fact("same_value", Map.of("n", r.cases(), "total", counted)));
         List<Map<String, Object>> facts = new ArrayList<>();
         List<Row> rows = r.rows().stream().filter(x -> x.key() != null).toList();
         if (f.group() == Group.MONTH || f.group() == Group.YEAR) {

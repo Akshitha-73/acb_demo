@@ -171,10 +171,6 @@ function askAgain() {
 
 async function ask(question, scope) {
   const mine = chat, controller = new AbortController();
-  let whole = null;
-  try { whole = scope.doc ? null : await caseToSummarise(question); } catch { /* Asking the ordinary way shows what is wrong. */ }
-  if (mine !== chat || chat.running) return;
-  if (whole) return askSummary(question, whole);
   const turn = {question, scope, state: 'searching', results: [], sentences: [], citations: [], lines: {}, differences: [], message: null};
   chat.running = controller;
   chat.shown = chat.turns.push(turn) - 1;
@@ -197,7 +193,11 @@ async function ask(question, scope) {
     if (!response.ok) throw Error(named((await response.json().catch(() => ({}))).message) || say('search.failed'));
     for await (const event of jsonLines(response.body)) {
       if (mine !== chat) return;
-      if (event.type === 'passages') {
+      if (event.type === 'record') {
+        if (event.record.outcome === 'summary') return askSummary(turn, event.record);
+        turn.record = event.record;
+        turn.state = event.record.outcome;
+      } else if (event.type === 'passages') {
         turn.results = event.results;
         turn.state = event.results.length && event.aiAvailable ? 'checking' : 'searching';
       } else if (event.type === 'sentence') {
@@ -228,12 +228,62 @@ async function ask(question, scope) {
 }
 
 /** The same summary as on the case page, in place of an answer. */
-function askSummary(question, found) {
-  chat.shown = chat.turns.push({question, scope: {case: found, filters: {}}, summary: found.id, state: 'summary', results: [], sentences: [], citations: [], lines: {}, differences: []}) - 1;
-  chat.viewing = chat.wanted = null;
+function askSummary(turn, found) {
+  Object.assign(turn, {scope: {case: {id: found.caseId, caseNo: found.caseNo}, filters: {}}, summary: found.caseId, state: 'summary'});
+  if (chat.turns[chat.shown] !== turn) return;
   drawAnswer();
   drawViewer();
-  openSummary(found.id);
+  openSummary(found.caseId);
+}
+
+/* ---------- Recorded details of one case ---------- */
+
+/** One piece of a value, in the language of the user. What people wrote stays as it is. */
+function recordPart({kind, value}) {
+  if (kind === 'date' || kind === 'time') return dayText(value);
+  if (kind === 'due') return say('record.due', {date: dayText(value)});
+  if (kind === 'collected') return say('record.collected', {date: dayText(value)});
+  if (kind === 'holder') return say('record.holder', {name: value});
+  if (kind === 'state') return say('record.' + value);
+  if (kind === 'stage') return say('stage.' + value);
+  if (kind === 'days') return say(value === '1' ? 'record.day' : 'record.days', {n: value});
+  if (kind === 'name') return named(value);
+  if (kind === 'excessPercentage') return Number(value) + '%';
+  if (CASE_AMOUNTS.includes(kind)) return rupees(value);
+  return ['priority', 'status', 'outcome', 'documentType', 'evidenceStatus', 'taskStatus', 'source', 'sections', 'confidentiality'].includes(kind) ? valueName(kind, value) : value;
+}
+const CASE_AMOUNTS = ['amountDemanded', 'amountRecovered', 'openingAssets', 'closingAssets', 'income', 'expenditure', 'excess', 'estimatedLoss', 'unaccountedCash'];
+
+/** 2026-12-22 11:15 as "22 Dec 2026, 11:15". */
+function dayText(value) {
+  const [day, time] = value.split(/[ T]/), [y, m, d] = day.split('-');
+  return `${Number(d)} ${named(MONTH_NAMES[m - 1])} ${y}${time ? ', ' + time.slice(0, 5) : ''}`;
+}
+
+/** One row of values. Two dates next to each other are a period. */
+const recordRow = row => row.map((p, n) => (!n ? '' : p.kind === 'date' && row[n - 1].kind === 'date' ? ' – ' : ', ') + recordPart(p)).join('');
+
+function recordHtml(record) {
+  const value = l => l.state === 'other_type' ? `<span class="record-none">${say('record.otherType')}</span>` : l.state === 'missing' ? `<span class="record-none">${say('figures.notRecorded')}</span>`
+    : l.rows.length === 1 ? esc(recordRow(l.rows[0])) : `<ul>${l.rows.map(r => `<li>${esc(recordRow(r))}</li>`).join('')}</ul>`;
+  return `<dl class="record">${record.lines.map(l => `<div><dt>${esc(fieldName(l.field))}</dt><dd>${value(l)}</dd></div>`).join('')}</dl><p class="answer-care">${say('record.from', {no: esc(record.caseNo)})}</p>
+    <div class="search-actions"><button type="button" class="btn" onclick="openCase('${esc(record.caseId)}')">${say('record.open_case')}</button><button type="button" class="btn" onclick="askDocuments()">${say('record.documents')}</button></div>`;
+}
+
+/** One short question: which case? */
+const whichCase = () => `<label class="which-case">${say('record.which')}<select class="input" onchange="if(this.value)askInCase(this.value)"><option value="">${say('record.choose')}</option>${cache.cases.map(c => `<option value="${esc(c.caseId)}">${esc(c.id)}, ${esc(named(c.category))}</option>`).join('')}</select></label>`;
+
+function askInCase(id) {
+  const found = cache.cases.find(c => c.caseId === id), turn = chat.turns[chat.shown];
+  chat.mode = 'case';
+  chooseSearchCase(id);
+  ask(turn.question, {case: {id, caseNo: found.id}, filters: {...turn.scope.filters, caseId: id}});
+}
+
+/** The same question again, answered from the documents of the case. */
+function askDocuments() {
+  const turn = chat.turns[chat.shown];
+  ask(turn.question, {...turn.scope, case: {id: turn.record.caseId, caseNo: turn.record.caseNo}, filters: {...turn.scope.filters, caseId: turn.record.caseId, documentsOnly: true}});
 }
 
 /** Reads one JSON object per line. A Telugu letter can be split between two network packets, so decode as a stream. */
@@ -283,9 +333,13 @@ function drawAnswer() {
     box.innerHTML = `<p class="search-asked">${esc(turn.question)}</p>${summaryBox(turn.summary)}${earlier}`;
     return drawSummary(turn.summary);
   }
+  if (turn.record) {
+    const read = turn.record.corrected ? `<p class="answer-care">${esc(say('figures.corrected', {question: turn.record.corrected}))}</p>` : '';
+    return box.innerHTML = `<h2>${say('search.answer')}</h2><p class="search-asked">${esc(turn.question)} ${turn.record.caseNo ? `<small>${esc(turn.record.caseNo)}</small>` : ''}</p>${read}<div aria-live="polite">${turn.state === 'which_case' ? whichCase() : recordHtml(turn.record)}</div>${earlier}`;
+  }
   const waiting = turn.state === 'searching' ? say('search.searching') : turn.state === 'checking' ? turn.progress ? say('chat.reading', turn.progress) : say('search.checking') : '';
   const part = turn.progress, text = esc(turn.sentences.join('')).replace(/\[(\d+)\]/g, (all, n) => turn.results[n - 1] ? citeButton(n) : '');
-  const filtered = Object.keys(turn.scope.filters).some(k => turn.scope.filters[k]);
+  const filtered = Object.keys(turn.scope.filters).some(k => k !== 'documentsOnly' && turn.scope.filters[k]);
   const hint = !turn.results.length && ['not_found', 'ai_unavailable'].includes(turn.state) ? ' ' + say(filtered ? 'search.tryWider' : 'search.tryOther') : '';
   const again = ['error', 'stopped', 'ai_unavailable'].includes(turn.state) ? ` <button type="button" class="text-link" onclick="askAgain()">${say('search.again')}</button>` : '';
   const note = waiting ? '' : outcomeText(turn);
