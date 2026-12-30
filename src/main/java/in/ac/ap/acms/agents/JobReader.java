@@ -85,6 +85,8 @@ class JobReader {
         NUMBERS.putAll(Map.of("fifteen", 15, "twenty", 20, "thirty", 30, "sixty", 60, "ninety", 90, "పదిహేను", 15, "ఇరవై", 20, "ముప్పై", 30, "అరవై", 60, "తొంభై", 90));
         NUMBERS.putAll(Map.of("a", 1, "the last", 1, "the past", 1));
     }
+    /** A number of days or weeks, in figures or in words: the number is the first group and the unit the second. */
+    static final String SOME_DAYS = "(\\d{1,3}|" + NUMBERS.keySet().stream().filter(n -> !n.startsWith("the ")).sorted(Comparator.comparing(String::length).reversed()).collect(Collectors.joining("|")) + ")[\\s-]*(days?|weeks?|రోజు[\\p{L}\\p{M}\\u200c]*|వారా?[\\p{L}\\p{M}\\u200c]*)";
     static final Pattern DAYS = p("(?:\\b(more than|over|older than|longer than|exceeding|at least|for|by|in|within|since)\\s+)?(?:the (?:last|past)\\s+(?=\\d))?(?<![\\p{L}\\p{M}\\d])(\\d{1,4}|" + NUMBERS.keySet().stream().sorted(Comparator.comparing(String::length).reversed()).collect(Collectors.joining("|")) + ")[\\s-]*(days?|weeks?|months?|రోజు[\\p{L}\\p{M}\\u200c]*|వారాల?[\\p{L}\\p{M}\\u200c]*|నెలల?[\\p{L}\\p{M}\\u200c]*)(?:\\s+(or more|కంటే ఎక్కువ|పైగా|మించి|దాటిన))?(?:\\s+(?:ago|old|late))?");
 
     // ---------- When ----------

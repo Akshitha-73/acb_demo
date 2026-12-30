@@ -107,10 +107,10 @@ public class TaskService {
         notifications.tell(recorded, owner, caseId, id, NotificationService.Code.TASK_NEW);
     }
 
-    /** A task from a workflow rule. The officer needs the same rights as for a task made by hand, but the rule is recorded and not the officer. */
+    /** A task from a workflow rule. The officer needs the same rights as for a task made by hand, but the rule is recorded and not the officer. rule: null for an own rule, whose name is private. */
     @Transactional
     public void createByRule(UUID officer, UUID caseId, String rule, Map<String, Object> data) {
-        create(new Actor(officer, null, "Workflow rule: " + rule), caseId, data);
+        create(new Actor(officer, null, rule == null ? "Own workflow rule" : "Workflow rule: " + rule), caseId, data);
     }
 
     /**

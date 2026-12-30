@@ -14,6 +14,7 @@ The short list of what is done and what comes next. Details are in `docs/backlog
 | 2026-12-30 | AI search answers questions about every recorded field and explains a case. Highest and lowest show the case. 40 questions tested | demo-v16 |
 | 2026-12-30 | ACB logo on the login page and in the side panel | demo-v16 |
 | 2026-12-30 | AI search as a chat: earlier chats, remembers the case, only for its owner. See `docs/ai-chat.md` | demo-v17 |
+| 2026-12-30 | Officers' own workflow rules: private, only for the owner, up to 10 for each person. See `docs/ai-rules.md` | on `feature/own-rules`, waits for approval |
 
 ## Next, one at a time
 

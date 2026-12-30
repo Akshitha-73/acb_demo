@@ -6,7 +6,7 @@ function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show'
 // The menu, and the permission each page needs. A page that the user may not open is not shown. The server checks every request itself, so this is only for convenience.
 // Not in the menu until they are built: Reports, Data migration, and Training & handover. See docs/backlog.md.
 const MENU=[['dashboard','home'],['cases','case','case:read'],['workflow','work','workflow:read'],['admin','log','audit:read'],
-  'ai',['documents','search','document:read'],['summary','report','document:read'],['creation','pen','document:read'],['analytics','chart','analytics:read'],['agents','spark','agent:read|configuration:read'],['rules','rules','configuration:read|director'],
+  'ai',['documents','search','document:read'],['summary','report','document:read'],['creation','pen','document:read'],['analytics','chart','analytics:read'],['agents','spark','agent:read|configuration:read'],['rules','rules','configuration:read|director|own-agent'],
   'admin',['users','users','user:read'],['limits','calendar','configuration:read'],['sections','book','configuration:update'],['index','gear','user:read']];
 const PAGES=MENU.filter(Array.isArray),titleMap={},VIEW_NEEDS=Object.fromEntries(PAGES.map(([v,,need])=>[v,need]));
 const can=permission=>!!me.permissions?.includes(permission),canOpen=v=>!!titleMap[v]&&(!me.signedIn||!VIEW_NEEDS[v]||VIEW_NEEDS[v].split('|').some(can));

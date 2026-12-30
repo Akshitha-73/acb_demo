@@ -193,6 +193,8 @@ The `mine` routes are for an officer's own agents. Another person's own agent lo
 
 Only the DG sees which cases a rule fits and decides about it. The administrator sees no case and no number of cases.
 
+An own rule (`/api/rules/mine`) is found only by its owner. For everybody else, also for the DG and the administrator, it does not exist (404). The administrator gets the number of own rules of each person, and can change the limit.
+
 | Route | DG | ADG | IG | DIG | SP | ADDITIONAL_SP | DSP | INSPECTOR | SUB_INSPECTOR | ADMINISTRATOR | Signed out |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | `GET /api/rules/setup` | no| no| no| no| no| no| no| no| no | yes | no |
@@ -205,6 +207,14 @@ Only the DG sees which cases a rule fits and decides about it. The administrator
 | `GET /api/rules/{id}/runs` | yes | no | no | no | no | no | no | no | no | no | no |
 | `POST /api/rules/{id}/decision` | yes | no | no | no | no | no | no | no | no | no | no |
 | `PUT /api/rules/{id}/director-on` | yes | no | no | no | no | no | no | no | no | no | no |
+| `PUT /api/rules/limit` | no| no| no| no| no| no| no| no| no | yes | no |
+| `GET /api/rules/mine` | yes | no | no | no | no | no | yes | yes | no | no | no |
+| `POST /api/rules/mine/describe` | yes | no | no | no | no | no | yes | yes | no | no | no |
+| `POST /api/rules/mine` | yes | no | no | no | no | no | yes | yes | no | no | no |
+| `PUT /api/rules/mine/{id}` | yes | no | no | no | no | no | yes | yes | no | no | no |
+| `PUT /api/rules/mine/{id}/on` | yes | no | no | no | no | no | yes | yes | no | no | no |
+| `DELETE /api/rules/mine/{id}` | yes | no | no | no | no | no | yes | yes | no | no | no |
+| `GET /api/rules/mine/{id}/runs` | yes | no | no | no | no | no | yes | yes | no | no | no |
 
 ## Audit
 

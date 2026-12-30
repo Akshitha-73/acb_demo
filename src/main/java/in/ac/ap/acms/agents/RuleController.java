@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** Workflow rules. The administrator sets them up and gets no case. The DG sees the cases, and decides. */
+/** Workflow rules. The administrator sets up those for everyone and gets no case. The DG sees the cases, and decides. Officers have their own ones, which nobody else can reach. */
 @RestController
 @RequestMapping("/api/rules")
 public class RuleController {
@@ -54,6 +54,60 @@ public class RuleController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void setOn(@PathVariable UUID id, @RequestBody Map<String, Object> body) {
         rules.setOn(currentUser.requireId(), id, Boolean.TRUE.equals(body.get("on")), false);
+    }
+
+    /** How many rules of their own a person may have. */
+    @PutMapping("/limit")
+    @Needs("configuration:update")
+    public Map<String, Object> changeLimit(@RequestBody Map<String, Object> body) {
+        return Map.of("limit", rules.changeOwnLimit(currentUser.requireId(), body.get("limit")));
+    }
+
+    // ---------- An officer's own rules ----------
+
+    @GetMapping("/mine")
+    @Needs(Needs.OWN_AGENT)
+    public Map<String, Object> mine() {
+        return rules.mine(currentUser.requireId());
+    }
+
+    @PostMapping("/mine/describe")
+    @Needs(Needs.OWN_AGENT)
+    public RuleReader.Reading describeMine(@RequestBody Map<String, Object> body) {
+        return rules.readOwn(currentUser.requireId(), body.get("description"));
+    }
+
+    @PostMapping("/mine")
+    @Needs(Needs.OWN_AGENT)
+    @ResponseStatus(HttpStatus.CREATED)
+    public Map<String, Object> createMine(@RequestBody Map<String, Object> body) {
+        return Map.of("id", rules.saveOwn(currentUser.requireId(), null, body).toString());
+    }
+
+    @PutMapping("/mine/{id}")
+    @Needs(Needs.OWN_AGENT)
+    public Map<String, Object> changeMine(@PathVariable UUID id, @RequestBody Map<String, Object> body) {
+        return Map.of("id", rules.saveOwn(currentUser.requireId(), id, body).toString());
+    }
+
+    @PutMapping("/mine/{id}/on")
+    @Needs(Needs.OWN_AGENT)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void setMineOn(@PathVariable UUID id, @RequestBody Map<String, Object> body) {
+        rules.setOwnOn(currentUser.requireId(), id, Boolean.TRUE.equals(body.get("on")));
+    }
+
+    @DeleteMapping("/mine/{id}")
+    @Needs(Needs.OWN_AGENT)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteMine(@PathVariable UUID id) {
+        rules.deleteOwn(currentUser.requireId(), id);
+    }
+
+    @GetMapping("/mine/{id}/runs")
+    @Needs(Needs.OWN_AGENT)
+    public List<Map<String, Object>> myRuns(@PathVariable UUID id) {
+        return engine.ownHistory(currentUser.requireId(), id);
     }
 
     // ---------- DG ----------

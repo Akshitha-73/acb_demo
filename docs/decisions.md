@@ -216,9 +216,25 @@ Demo assumptions, to be confirmed by ACB.
 - An own agent is private. Only its owner can see, run, edit, schedule or delete it, or see its results.
 - It uses the same fixed checks and refusals as an agent for everyone. It only reads, and finds only cases its owner can open at that moment.
 - Each person can have 10. The administrator can change this number, and sees only how many each person has.
-- A workflow rule can run only an agent for everyone.
+- A workflow rule for everyone can run only an agent for everyone. An own rule can also run an own agent of the same person.
 - If a user is disabled, their agents stop.
 - Details: `docs/ai-agents.md`.
+
+## AI workflow rules
+
+- **Rules for everyone:** the administrator makes them, and the DG approves each one and each change. This did not change.
+- **Changed on 2026-12-30: own rules.** The Inspector, the DSP and the DG can each make rules for themselves too.
+- An own rule can only remind its owner, add a task for its owner, or run an agent for its owner. It can never tell or give work to anyone else.
+- It needs no approval, because it affects only its owner. The owner checks the form and ticks the box, also after every change.
+- It works only on cases its owner can open when it runs. A case that the owner gets later does not bring old events along.
+- A task is added only while the case is assigned to the owner. A case is never assigned to the DG, so their form does not offer tasks.
+- Only its owner sees the rule, its text and its history. The administrator sees only how many each person has. The audit log says that an own rule was made, changed or has run, without its text or the case.
+- **A task is not private.** Everybody who can open the case sees it. The case history says "Own workflow rule", without the name of the rule.
+- An own rule also reminds its owner of what they did themselves, because they asked for it.
+- "The due date is near" counts from the due date of the present stage and from the date given to the officer. If the two dates differ, there is one reminder for each. If ACMS sends its own reminder for the same date on the same day, the rule does not repeat it.
+- If the owner is disabled or gets another rank, their rules are switched off. The owner has to switch them on again.
+- **DEMO ASSUMPTIONS, not confirmed by ACB:** each person can have 10 own rules, and the administrator can change this number. An own rule that fits more than 20 cases in one hour stops itself. Its owner is told and can switch it on again.
+- Details: `docs/ai-rules.md`.
 
 ## Menu and look
 

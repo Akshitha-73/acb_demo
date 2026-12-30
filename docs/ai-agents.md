@@ -10,7 +10,7 @@ There are two kinds:
 | Who can see, run, edit, schedule or delete it | Officers run it, and each one switches its schedule on for themselves. The administrator edits it | Only its owner. For everybody else it looks like a missing one, on every address |
 | Who sees the results | Only the person who ran it | Only its owner |
 | How many | No limit | 10 for each person. The administrator can change this |
-| Can a workflow rule run it? | Yes | Never |
+| Can a workflow rule run it? | Yes | Only an own rule of the same person |
 
 1. **Describe.** The administrator or the officer types a job in English or Telugu. Fixed rules read the usual words, and the AI reads the text too. The page shows the text beside the form, and marks what was guessed, missing, not possible or not used.
 2. **Check and save.** They correct the form and tick that it was checked. The server accepts only codes from its own lists.

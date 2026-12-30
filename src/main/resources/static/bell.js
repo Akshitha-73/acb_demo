@@ -12,7 +12,7 @@ async function refreshBell() {
   } catch { /* The bell keeps its last number. */ }
 }
 
-const newsText = n => n.runId || !n.caseId ? t('notice.' + n.code) : n.code === 'RULE' ? t('notice.RULE', {what: t('rule.when.' + n.ruleWhen), rule: n.rule}) : t('notice.' + n.code, {what: n.task ? t('deadline.task.named', {task: n.task}) : n.deadline ? deadlineName(n.deadline) : '', date: n.dueOn || '', task: n.task || ''});
+const newsText = n => n.runId || !n.caseId ? t('notice.' + n.code) : n.code === 'RULE' ? n.ruleWhen === 'due_in' && n.dueOn ? t('notice.RULE_DUE', {date: n.dueOn, rule: n.rule}) : t('notice.RULE', {what: t('rule.when.' + n.ruleWhen), rule: n.rule}) : t('notice.' + n.code, {what: n.task ? t('deadline.task.named', {task: n.task}) : n.deadline ? deadlineName(n.deadline) : '', date: n.dueOn || '', task: n.task || ''});
 
 async function showBell() {
   await refreshBell();

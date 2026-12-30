@@ -20,7 +20,7 @@ public @interface Needs {
     String REGISTRAR = "registrar";
     /** The DG only. */
     String DIRECTOR = "director";
-    /** The ranks that may make AI agents of their own: Inspector, DSP and DG. */
+    /** The ranks that may make AI agents and workflow rules of their own: Inspector, DSP and DG. */
     String OWN_AGENT = "own-agent";
 
     String value();

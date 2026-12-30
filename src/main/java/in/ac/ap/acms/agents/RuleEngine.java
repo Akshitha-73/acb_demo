@@ -3,6 +3,7 @@ package in.ac.ap.acms.agents;
 import in.ac.ap.acms.Problem;
 import in.ac.ap.acms.access.AuditLog;
 import in.ac.ap.acms.access.CaseAccess;
+import in.ac.ap.acms.access.Needs;
 import in.ac.ap.acms.agents.Rule.Action;
 import in.ac.ap.acms.agents.Rule.When;
 import in.ac.ap.acms.agents.RuleService.Saved;
@@ -28,15 +29,15 @@ import java.time.Instant;
 import java.util.*;
 
 /**
- * Runs the approved rules. It looks at the records that the app keeps anyway, so an action of a user never waits for a rule and never fails because of one.
+ * Runs the approved rules, and the own rules of officers. An own rule sees only what its owner can open at that moment, and acts only for its owner. It looks at the records that the app keeps anyway, so an action of a user never waits for a rule and never fails because of one.
  * <p>
  * Once for each event: the row in ai.rule_runs is made before anything is done, and only one can exist for a rule and an event.
- * No endless chains: what a rule does (news, a task, an agent that reads) is none of the six events. A case that is late only because of a task does not count as overdue here.
+ * No endless chains: what a rule does (news, a task, an agent that reads) is none of the events. A case that is late only because of a task does not count as overdue here.
  */
 @Service
 public class RuleEngine {
     private static final Logger log = LoggerFactory.getLogger(RuleEngine.class);
-    /** DEMO ASSUMPTION: a rule that fits more cases than this in one hour stops itself, and the DG is told. */
+    /** DEMO ASSUMPTION: a rule that fits more cases than this in one hour stops itself, and the DG is told, or the owner of an own rule. */
     static final int MOST_IN_AN_HOUR = 20;
     private static final int LISTED = 100;
 
@@ -73,6 +74,19 @@ public class RuleEngine {
     record Event(UUID caseId, String caseNo, String key, Timestamp at, UUID actor) {
     }
 
+    /**
+     * The running due dates of a case: of its present stage, and the one given to its confirmed officer until closure is asked for. Two different dates are two events.
+     * It happens on the day that is so many days before, or when the date was set, if that was later. Once the date has passed it is not "due soon" any more.
+     */
+    private static final String DUE_SOON = """
+            select c.case_id, 'due:' || cast(:late as int) || ':' || c.case_id || ':' || d.due, greatest((d.due - cast(:late as int))::timestamp at time zone 'Asia/Kolkata',
+                (select max(v.occurred_at) from workflow.events v where v.case_id = c.case_id and v.event_type in ('case_registered', 'stage_changed', 'stage_moved_back', 'officer_confirmed', 'officer_reassigned', 'date_extended'))), null::uuid, null
+            from casework.cases c cross join lateral (
+                select (g.due_at at time zone 'Asia/Kolkata')::date due from workflow.case_stages g where g.case_id = c.case_id and g.status = 'in_progress'
+                union select a.due_on from casework.case_assignments a where a.case_id = c.case_id and a.status = 'active' and a.effective_to is null and not a.is_suggestion
+                    and not exists (select 1 from workflow.closure_requests q where q.case_id = c.case_id and q.status = 'pending')) d
+            where d.due between :today and :today + cast(:late as int) and lower(c.status) not in ('closed', 'disposed', 'judgement')""";
+
     /** case_id, key, at, actor and to_stage. */
     private static String events(When when) {
         return switch (when) {
@@ -81,6 +95,7 @@ public class RuleEngine {
             case CLOSURE_REQUESTED -> "select case_id, event_id::text, occurred_at, actor_id, null from workflow.events where event_type = 'closure_requested'";
             case EVIDENCE_ADDED -> "select case_id, evidence_id::text, created_at, created_by, null from docs.evidence_items where custody_status <> 'withdrawn' and set_aside_at is null";
             case DOCUMENT_APPROVED -> "select case_id, draft_id::text, decided_at, decided_by, null from docs.drafts where status = 'approved' and set_aside_at is null";
+            case DUE_IN -> DUE_SOON;
             // The day on which the case is late by so many days. A new due date is a new event.
             case OVERDUE -> """
                     select c.case_id, c.case_id || ':' || d.due, (d.due + cast(:late as int))::timestamp at time zone 'Asia/Kolkata', null::uuid, null from casework.cases c cross join lateral (select least(
@@ -114,10 +129,18 @@ public class RuleEngine {
     /** Every rule that is on, for every new event. Safe to run twice at once. */
     public void runAll() {
         jdbc.update("update ai.rule_runs set status = 'failed' where status = 'running' and run_at < now() - interval '10 minutes'", Map.of());
-        for (Map<String, Object> on : jdbc.queryForList("select rule_id, active_from from ai.case_rules where is_on order by created_at", Map.of())) {
+        for (Map<String, Object> on : jdbc.queryForList("select rule_id, active_from, greatest(active_from, looked_at - interval '10 minutes') looked from ai.case_rules where is_on order by created_at", Map.of())) {
             UUID id = (UUID) on.get("rule_id");
             try {
-                run(rules.rule(id), (Timestamp) on.get("active_from"));
+                Saved rule = rules.any(id);
+                if (rule.owner() == null) run(rule, (Timestamp) on.get("active_from"), (Timestamp) on.get("active_from"));
+                else if (access.account(rule.owner()).filter(a -> a.permissions().contains(Needs.OWN_AGENT)).isEmpty()) stop(rule);
+                else {
+                    Instant looked = clock.instant();
+                    run(rule, (Timestamp) on.get("active_from"), (Timestamp) on.get("looked"));
+                    // A case that is given to the owner later does not bring its old events along. 10 minutes are left for an action that was still being saved.
+                    jdbc.update("update ai.case_rules set looked_at = :looked where rule_id = :id and version = :version and is_on", Map.of("looked", Timestamp.from(looked), "id", id, "version", rule.version()));
+                }
             } catch (RuntimeException e) {
                 log.error("Workflow rule {} could not be run", id, e);
             }
@@ -125,8 +148,15 @@ public class RuleEngine {
         finishWaiting();
     }
 
-    private void run(Saved rule, Timestamp since) {
-        List<Event> found = find(StatsService.FACTS_OF_ALL, null, rule.rule(), since, rule.id(), MOST_IN_AN_HOUR + 1);
+    /** The owner was disabled or has another rank now. They switch their rules on again themselves, and then for new events only. */
+    private void stop(Saved rule) {
+        if (jdbc.update("update ai.case_rules set is_on = false, updated_at = now() where rule_id = :id and is_on", Map.of("id", rule.id())) == 1)
+            audit.record(null, "rule_off", "own_rule", rule.id(), null, null, null, "Its owner may not have own rules now");
+    }
+
+    /** since: when the rule was switched on. from: the first moment of the events to look at. */
+    private void run(Saved rule, Timestamp since, Timestamp from) {
+        List<Event> found = find(rule.owner() == null ? StatsService.FACTS_OF_ALL : StatsService.FACTS, rule.owner(), rule.rule(), from, rule.id(), MOST_IN_AN_HOUR + 1);
         if (found.isEmpty()) return;
         int before = Objects.requireNonNull(jdbc.queryForObject("select count(*)::int from ai.rule_runs where rule_id = :id and run_at > greatest(now() - interval '1 hour', :since)", Map.of("id", rule.id(), "since", since), Integer.class));
         if (before + found.size() > MOST_IN_AN_HOUR) {
@@ -135,7 +165,7 @@ public class RuleEngine {
         }
         for (Event event : found) {
             // Switched off or changed while this was running: stop at once.
-            Saved now = rules.rule(rule.id());
+            Saved now = rules.any(rule.id());
             if (!now.on() || now.version() != rule.version()) return;
             handle(rule, event);
         }
@@ -144,6 +174,11 @@ public class RuleEngine {
     /** Nothing more is done, also not for a part of the cases. */
     private void pause(Saved rule) {
         if (jdbc.update("update ai.case_rules set is_on = false, paused_at = now(), updated_at = now() where rule_id = :id and is_on", Map.of("id", rule.id())) == 0) return;
+        if (rule.owner() != null) {
+            audit.record(null, "rule_paused", "own_rule", rule.id(), null, null, null, "Fitted more cases in one hour than allowed");
+            notifications.tellAboutRule(rule.owner(), rule.id(), Code.RULE_PAUSED, clock.instant().toString());
+            return;
+        }
         audit.record(null, "rule_paused", "workflow_rule", rule.id(), null, null, Map.of("name", rule.name(), "limit", MOST_IN_AN_HOUR), "Fitted more cases in one hour than allowed");
         access.directors().stream().filter(p -> access.hasRank(p.userId(), "DG")).forEach(p -> notifications.tellAboutRule(p.userId(), rule.id(), Code.RULE_PAUSED, clock.instant().toString()));
     }
@@ -161,7 +196,9 @@ public class RuleEngine {
     private void finish(UUID run, Saved rule, UUID caseId, List<Map<String, Object>> results) {
         String status = results.stream().anyMatch(r -> r.get("result").equals("waiting")) ? "waiting" : results.stream().anyMatch(r -> r.get("result").equals("failed")) ? "failed" : "done";
         jdbc.update("update ai.rule_runs set status = :status, results = cast(:results as jsonb) where rule_run_id = :run", Map.of("status", status, "results", json.writeValueAsString(results), "run", run));
-        audit.record(null, "rule_run", "rule_run", run, caseId, null, Map.of("rule", rule.name(), "status", status, "actions", results.stream().map(r -> r.get("do") + ": " + r.get("result")).toList()), "Workflow rule, approved by the DG");
+        // Other people read the audit log. The case would tell them what an own rule looks for.
+        if (rule.owner() != null) audit.record(null, "rule_run", "own_rule", rule.id(), null, null, null, "Own workflow rule has run");
+        else audit.record(null, "rule_run", "rule_run", run, caseId, null, Map.of("rule", rule.name(), "status", status, "actions", results.stream().map(r -> r.get("do") + ": " + r.get("result")).toList()), "Workflow rule, approved by the DG");
     }
 
     // ---------- The actions ----------
@@ -178,17 +215,19 @@ public class RuleEngine {
 
     private Map<String, Object> perform(Saved rule, Event event, Action action) {
         try {
+            if (rule.owner() != null) return performOwn(rule, event, action);
             AssignmentService.Officer officer = assignment.current(event.caseId()).orElse(null);
             boolean forSupervisor = action.does() == Rule.Do.NOTIFY_SUPERVISOR || "supervisor".equals(action.who());
             UUID to = forSupervisor ? deadlines.supervisorFor(event.caseId(), officer == null ? List.of() : List.of(officer.userId())) : officer == null ? null : officer.userId();
             if (to == null || !access.canReadCase(to, event.caseId())) return result(action, "skipped", "nobody", null);
             String name = jdbc.queryForObject("select display_name from iam.users where user_id = :id", Map.of("id", to), String.class);
             return switch (action.does()) {
+                case NOTIFY_ME -> throw new IllegalStateException("Only for own rules");
                 case NOTIFY_OFFICER, NOTIFY_SUPERVISOR -> {
                     // As everywhere in the app, nobody is told about what they did themselves.
                     if (to.equals(event.actor())) yield result(action, "skipped", "own_action", name);
                     if (alreadySent(to, rule, event)) yield result(action, "skipped", "already_sent", name);
-                    yield notifications.tellFromRule(to, event.caseId(), rule.id(), event.key()) ? result(action, "done", null, name) : result(action, "skipped", "already_sent", name);
+                    yield notifications.tellFromRule(to, event.caseId(), rule.id(), event.key(), null) ? result(action, "done", null, name) : result(action, "skipped", "already_sent", name);
                 }
                 case ADD_TASK -> {
                     if (access.isClosed(event.caseId())) yield result(action, "skipped", "closed", name);
@@ -214,10 +253,42 @@ public class RuleEngine {
         }
     }
 
+    /** Always for the owner, never for anybody else. Their access, the officer of the case and the agent are checked again now. */
+    private Map<String, Object> performOwn(Saved rule, Event event, Action action) {
+        UUID me = rule.owner();
+        if (access.account(me).filter(a -> a.permissions().contains(Needs.OWN_AGENT)).isEmpty() || !access.canReadCase(me, event.caseId())) return result(action, "skipped", "no_access", null);
+        return switch (action.does()) {
+            case NOTIFY_ME -> {
+                boolean sent = !alreadySent(me, rule, event) && notifications.tellFromRule(me, event.caseId(), rule.id(), event.key(), rule.rule().when() == Rule.When.DUE_IN ? dueOn(event) : null);
+                yield sent ? result(action, "done", null, null) : result(action, "skipped", "already_sent", null);
+            }
+            case ADD_TASK -> {
+                if (access.isClosed(event.caseId())) yield result(action, "skipped", "closed", null);
+                AssignmentService.Officer officer = assignment.current(event.caseId()).orElse(null);
+                if (officer == null || !officer.userId().equals(me)) yield result(action, "skipped", "not_mine", null);
+                if (officer.suggestion()) yield result(action, "waiting", "not_confirmed", null);
+                // Everybody who can open the case sees the task, so the name of the rule is not recorded with it.
+                tasks.createByRule(me, event.caseId(), null, Map.of("title", action.title(), "ownerId", me.toString(), "dueOn", stats.today().plusDays(action.dueDays()).toString(), "priority", "normal"));
+                yield result(action, "done", null, null);
+            }
+            case RUN_AGENT -> {
+                if (!agents.mayRun(me, action.agentId())) yield result(action, "skipped", "agent_off", null);
+                if (agents.ranLately(me, action.agentId(), clock.instant().minus(Duration.ofHours(1)))) yield result(action, "skipped", "just_ran", null);
+                yield agents.runAndTell(me, action.agentId()) ? result(action, "done", null, null) : result(action, "failed", null, null);
+            }
+            case NOTIFY_OFFICER, NOTIFY_SUPERVISOR -> throw new IllegalStateException("An own rule tells nobody else");
+        };
+    }
+
+    /** The key of such an event ends with the date. */
+    private static java.time.LocalDate dueOn(Event event) {
+        return java.time.LocalDate.parse(event.key().substring(event.key().length() - 10));
+    }
+
     /** Whether the app itself, or another rule, has told this person about the same event. A later reminder, such as after 3 days, is new. */
     private boolean alreadySent(UUID to, Saved rule, Event event) {
         MapSqlParameterSource values = new MapSqlParameterSource("to", to).addValue("case", event.caseId()).addValue("key", event.key()).addValue("at", event.at());
-        String sent = "select exists (select 1 from iam.notifications where user_id = :to and case_id = :case and source_key is not null and ", byRule = "source_key like 'rule:%:' || :key";
+        String sent = "select exists (select 1 from iam.notifications where user_id = :to and case_id = :case and source_key is not null and ", byRule = "source_key like 'rule:%:' || :key" + (rule.owner() == null ? " and not exists (select 1 from ai.case_rules o where o.rule_id = notifications.rule_id and o.owner_id is not null)" : "");
         String byApp = switch (rule.rule().when()) {
             case OVERDUE -> {
                 if (rule.rule().days() > 1) yield "false";
@@ -225,18 +296,23 @@ public class RuleEngine {
                 deadlines.checkCase(event.caseId());
                 yield "template_code in ('OVERDUE', 'ESCALATED') and task_id is null and due_on = cast(right(:key, 10) as date)";
             }
+            case DUE_IN -> {
+                deadlines.checkCase(event.caseId());
+                values.addValue("today", stats.today());
+                yield "template_code = 'DUE_SOON' and task_id is null and due_on = cast(right(:key, 10) as date) and (created_at at time zone 'Asia/Kolkata')::date = :today";
+            }
             case DOCUMENT_APPROVED -> "template_code = 'DOCUMENT_APPROVED' and created_at between cast(:at as timestamptz) - interval '1 minute' and cast(:at as timestamptz) + interval '1 minute'";
             case CLOSURE_REQUESTED -> "template_code = 'CLOSURE_REQUESTED' and created_at between cast(:at as timestamptz) - interval '1 minute' and cast(:at as timestamptz) + interval '1 minute'";
             case CASE_REGISTERED, STAGE_CHANGED, EVIDENCE_ADDED -> "false";
         };
-        return Boolean.TRUE.equals(jdbc.queryForObject(sent + "(" + byRule + " or " + byApp + "))", values, Boolean.class));
+        return Boolean.TRUE.equals(jdbc.queryForObject(sent + "((" + byRule + ") or " + byApp + "))", values, Boolean.class));
     }
 
     /** Tasks that waited until the officer was confirmed. If the rule was switched off or changed since, they are not made. */
     private void finishWaiting() {
         for (Map<String, Object> w : jdbc.queryForList("select r.rule_run_id, r.rule_id, r.version, r.case_id, r.event_key, r.event_at, r.results::text results, c.case_no from ai.rule_runs r join casework.cases c using (case_id) where r.status = 'waiting' order by r.run_at", Map.of())) {
             UUID run = (UUID) w.get("rule_run_id"), caseId = (UUID) w.get("case_id");
-            Saved rule = rules.rule((UUID) w.get("rule_id"));
+            Saved rule = rules.any((UUID) w.get("rule_id"));
             boolean off = !rule.on() || rule.version() != (Integer) w.get("version");
             if (!off && !access.isClosed(caseId) && !assignment.hasStarted(caseId)) continue;
             // Only one of two runs at the same time goes on.
@@ -252,10 +328,20 @@ public class RuleEngine {
         }
     }
 
-    // ---------- History, for the DG ----------
+    // ---------- History ----------
 
     List<Map<String, Object>> history(UUID userId, UUID ruleId) {
         rules.rule(ruleId);
+        return runs(userId, ruleId);
+    }
+
+    /** For the owner. A case they can no longer open is left out. */
+    List<Map<String, Object>> ownHistory(UUID userId, UUID ruleId) {
+        rules.own(userId, ruleId);
+        return runs(userId, ruleId);
+    }
+
+    private List<Map<String, Object>> runs(UUID userId, UUID ruleId) {
         return jdbc.query(CaseAccess.WITH_VISIBLE_CASES + """
                 select to_char(r.run_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI') "time", r.status, r.case_id::text case_id, c.case_no, r.results::text results
                 from ai.rule_runs r join visible_cases using (case_id) join casework.cases c using (case_id) where r.rule_id = :rule order by r.run_at desc limit\s""" + LISTED, Map.of("userId", userId, "rule", ruleId), (r, i) -> {

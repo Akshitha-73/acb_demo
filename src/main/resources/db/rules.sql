@@ -43,5 +43,12 @@ CREATE TABLE IF NOT EXISTS ai.rule_runs (
 );
 CREATE INDEX IF NOT EXISTS ix_rule_runs_time ON ai.rule_runs (rule_id, run_at DESC);
 
+-- An own rule has an owner and is private to that person. It needs no approval, because it can act only for its owner. A rule for everyone has no owner. A deleted rule is only put away.
+-- looked_at: when an own rule last looked for events. What happened before that, on a case its owner could not open then, is no news.
+ALTER TABLE ai.case_rules ADD COLUMN IF NOT EXISTS owner_id uuid REFERENCES iam.users(user_id);
+ALTER TABLE ai.case_rules ADD COLUMN IF NOT EXISTS deleted_at timestamptz;
+ALTER TABLE ai.case_rules ADD COLUMN IF NOT EXISTS looked_at timestamptz;
+CREATE INDEX IF NOT EXISTS ix_case_rules_owner ON ai.case_rules (owner_id) WHERE owner_id IS NOT NULL;
+
 -- For news about a rule. Without a case it is for the DG: a rule is waiting, or it stopped itself.
 ALTER TABLE iam.notifications ADD COLUMN IF NOT EXISTS rule_id uuid REFERENCES ai.case_rules(rule_id);

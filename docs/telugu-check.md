@@ -291,3 +291,47 @@ Words in {brackets} are filled in by the app and must stay as they are.
 | Saved | భద్రపరచబడింది | |
 | Investigating officer: rank | దర్యాప్తు అధికారి హోదా | |
 | Supervisor: rank | పర్యవేక్షణ అధికారి హోదా | |
+| My rules | నా నియమాలు | |
+| Rules that ACMS follows for you. | ACMS మీ కోసం పాటించే నియమాలు. | |
+| Only you can see or change these. They work on cases you can open, and act only for you. | వీటిని మీరు మాత్రమే చూడగలరు, మార్చగలరు. మీరు తెరవగల కేసులపైనే, మీ కోసమే పని చేస్తాయి. | |
+| Create rule | నియమం తయారు చేయండి | |
+| Rules for everyone | అందరి నియమాలు | |
+| You have the most rules allowed. Delete one to make another. | అనుమతించిన గరిష్ఠ నియమాలు మీకు ఉన్నాయి. మరొకటి కావాలంటే ఒకటి తొలగించండి. | |
+| You have no rule yet. For example: “Remind me 3 days before the due date”. | మీకు ఇంకా నియమం లేదు. ఉదాహరణ: “గడువుకు 3 రోజుల ముందు నాకు గుర్తు చేయండి”. | |
+| It fitted more than 20 cases in one hour. Make it narrower, or switch it on again for new events. | ఒక గంటలో 20 కంటే ఎక్కువ కేసులకు సరిపోయింది. తక్కువ కేసులకు సరిపోయేలా మార్చండి, లేదా కొత్తగా జరిగే వాటి కోసం మళ్లీ ఆన్ చేయండి. | |
+| Remind me 3 days before the due date | గడువుకు 3 రోజుల ముందు నాకు గుర్తు చేయండి | |
+| When evidence is added at Investigation, remind me | దర్యాప్తు దశలో సాక్ష్యం చేర్చినప్పుడు నాకు తెలియజేయండి | |
+| When a case moves to Investigation, add a task for me to prepare the plan | కొత్త ట్రాప్ కేసు నమోదైతే నాకు “FIR చదవాలి” అనే పని చేర్చండి | |
+| When a case is overdue by 3 days, remind me | కేసు గడువు 3 రోజులు దాటితే నాకు తెలియజేయండి | |
+| Add a task for me | నాకు పని చేర్చడం | |
+| Add a task for me: “{title}”, days to do it: {n} | నాకు పని: “{title}”, గడువు రోజులు: {n} | |
+| Remind me | నాకు గుర్తు చేయడం | |
+| Run the agent “{agent}” for me | నా కోసం “{agent}” ఏజెంట్‌ను నడపడం | |
+| The due date is near | గడువు దగ్గర పడినప్పుడు | |
+| days before: {n} | ముందు రోజులు: {n} | |
+| Days before the due date | గడువుకు ఎన్ని రోజుల ముందు | |
+| “{words}”: your own rule can only act for you. It cannot send a message or give work to anyone else. | “{words}”: మీ సొంత నియమం మీ కోసమే పని చేస్తుంది. ఇతరులకు సందేశం పంపదు, పని ఇవ్వదు. | |
+| “{words}”: your own rule can only remind you, add a task for you or run an agent for you. People decide everything else. | “{words}”: మీ సొంత నియమం మీకు గుర్తు చేయగలదు, మీకు పని చేర్చగలదు, మీ కోసం ఏజెంట్‌ను నడపగలదు. మిగతావన్నీ అధికారులే నిర్ణయిస్తారు. | |
+| “{words}”: only “The due date is near” and “A case is overdue” can have a number of days, and only one. | “{words}”: “గడువు దగ్గర పడినప్పుడు”, “కేసు గడువు దాటినప్పుడు” అనే వాటికి మాత్రమే, ఒకే రోజుల సంఖ్య ఇవ్వవచ్చు. | |
+| No case is assigned to you, so a rule cannot add a task for you. | మీకు ఏ కేసూ కేటాయించరు కాబట్టి నియమం మీకు పని చేర్చలేదు. | |
+| Your own rule can only act for you, not for anyone else. | మీ సొంత నియమం మీ కోసమే పని చేస్తుంది, ఇతరుల కోసం కాదు. | |
+| Everyone who can open the case sees this title. Do not name a person. | కేసు తెరవగల అందరికీ ఈ పేరు కనిపిస్తుంది. వ్యక్తి పేరు రాయకండి. | |
+| Change my rule | నా నియమాన్ని మార్చండి | |
+| Up to 3 actions, only for you. A task is added only while the case is assigned to you. The task is not private: everyone who can open the case sees it. | గరిష్ఠంగా 3 చర్యలు, మీ కోసం మాత్రమే. కేసు మీకు కేటాయించి ఉన్నప్పుడే పని చేరుతుంది. పని గోప్యం కాదు: కేసు తెరవగల అందరికీ కనిపిస్తుంది. | |
+| Up to 3 actions, only for you. | గరిష్ఠంగా 3 చర్యలు, మీ కోసం మాత్రమే. | |
+| Save and switch on | సేవ్ చేసి ఆన్ చేయండి | |
+| Saved. The rule is on for new events. | సేవ్ అయింది. కొత్తగా జరిగే వాటికి నియమం ఆన్‌లో ఉంది. | |
+| The change is saved. It counts for new events. | మార్పు సేవ్ అయింది. కొత్తగా జరిగే వాటికి వర్తిస్తుంది. | |
+| Delete the rule “{name}”? It never runs again. | “{name}” నియమాన్ని తొలగించాలా? అది మళ్లీ పని చేయదు. | |
+| Rule deleted | నియమం తొలగించబడింది | |
+| ACMS had already told you | ACMS ముందే మీకు తెలియజేసింది | |
+| The agent ran for you in the last hour | గత గంటలో మీ కోసం ఏజెంట్ నడిచింది | |
+| You cannot open the case now | ఈ కేసును మీరు ఇప్పుడు తెరవలేరు | |
+| The case is not assigned to you | ఈ కేసు మీకు కేటాయించలేదు | |
+| Officers' own rules | అధికారుల సొంత నియమాలు | |
+| You see how many each person has, and nothing about what they say or do. | ఒక్కొక్కరికి ఎన్ని ఉన్నాయో మాత్రమే మీకు కనిపిస్తుంది. వాటిలో ఏముందో, అవి ఏమి చేశాయో కనిపించదు. | |
+| Most rules for each person | ఒక్కొక్కరికి గరిష్ఠ నియమాలు | |
+| Own rules | సొంత నియమాలు | |
+| No officer has an own rule yet. | ఏ అధికారికీ ఇంకా సొంత నియమం లేదు. | |
+| Due on {date} (rule “{rule}”) | గడువు తేదీ {date} (నియమం “{rule}”) | |
+| You already have the most rules allowed. Delete one first. | అనుమతించిన గరిష్ఠ నియమాలు మీకు ఉన్నాయి. ముందు ఒకటి తొలగించండి. | |
