@@ -283,6 +283,7 @@ class DemoSetupTest extends RegistrationForms {
         List<String> drafts = new ArrayList<>();
         for (String title : List.of("Practice report", "Second practice report")) drafts.add(JsonPath.read(post(OFFICER, "/cases/" + id + "/drafts", "type", "enquiry_report", "title", title).body(), "$.id"));
         assertThat(as(OFFICER).send("PUT", "/api/drafts/" + drafts.getFirst(), "{\"revision\":1,\"content\":[{\"id\":\"p1\",\"type\":\"paragraph\",\"runs\":[{\"t\":\"Finished.\"}]}]}").statusCode()).isEqualTo(200);
+        assertThat(as(OFFICER).send("PUT", "/api/drafts/" + drafts.getFirst() + "/signatory", "{\"user\":\"" + userId(OFFICER) + "\"}").statusCode()).isEqualTo(204);
         assertThat(post(OFFICER, "/drafts/" + drafts.getFirst() + "/send", "revision", 2).statusCode()).isEqualTo(204);
         assertThat(post(DSP, "/drafts/" + drafts.getFirst() + "/decision", "revision", 2, "decision", "approve").statusCode()).isEqualTo(204);
         assertThat(askForClosure().statusCode()).isEqualTo(204);
