@@ -23,7 +23,7 @@ async function creation() {
     <div class="work-actions">${button(t('action.open'), `openPaper('${esc(i.id)}')`)}</div></li>`;
   const list = (title, items) => `<div class="panel page-part work"><h2>${t(title)} (${items.length})</h2>${items.length ? `<ul class="work-list">${items.map(row).join('')}</ul>` : `<p class="field-hint">${t('creation.none')}</p>`}</div>`;
   $('#content').innerHTML = head(t('creation.title'), t('creation.sub')) + `<div class="panel work"><h2 class="record-title">${t('creation.new')}</h2>${d.cases.length ? `<label class="field-hint" for="creationCase">${t('creation.case')}</label>
-    <form class="search-row" onsubmit="event.preventDefault();startPaper($('#creationCase').value)"><select class="input" id="creationCase" required><option value="">${t('hint.choose')}</option>${d.cases.map(c => `<option value="${esc(c.id)}">${esc([c.caseNo, c.type, c.summary].filter(Boolean).join(' · '))}</option>`).join('')}</select><button class="btn primary">${t('paper.create')}</button></form>` : `<p class="field-hint">${t('creation.noCases')}</p>`}</div>`
+    <form class="search-row" onsubmit="event.preventDefault();startPaper($('#creationCase').value)"><select class="input" id="creationCase" required><option value="">${t('hint.choose')}</option>${d.cases.map(c => `<option value="${esc(c.id)}">${esc([c.caseNo, named(c.type), c.summary].filter(Boolean).join(' · '))}</option>`).join('')}</select><button class="btn primary">${t('paper.create')}</button></form>` : `<p class="field-hint">${t('creation.noCases')}</p>`}</div>`
     + (waiting.length ? list('creation.waiting', waiting) : '') + list('creation.documents', rest);
 }
 
@@ -45,7 +45,7 @@ function newPaper() {
   if (!c.documents.types.includes(cache.newPaper.type)) cache.newPaper.type = '';
   setPage('newPaper', 'cases/' + c.caseId);
   $('#crumbName').textContent = t('paper.create');
-  $('#content').innerHTML = head(t('paper.create'), esc(c.caseNo) + ' · ' + esc(c.category), button(t('paper.back'), `showCase('${esc(c.caseId)}')`)) + `<div class="panel reg-form">
+  $('#content').innerHTML = head(t('paper.create'), esc(c.caseNo) + ' · ' + esc(named(c.category)), button(t('paper.back'), `showCase('${esc(c.caseId)}')`)) + `<div class="panel reg-form">
     <fieldset><legend>${t('paper.which')}</legend><div class="type-grid">${c.documents.types.map(type => `<label class="type-card"><input type="radio" name="paperType" value="${type}" ${type === cache.newPaper.type ? 'checked' : ''} onchange="choosePaperType(this.value)"><b>${t('paper.type.' + type)}</b><small>${t('paper.about.' + type)}</small></label>`).join('')}</div>
       <p class="field-hint">${t('paper.types.note')}</p></fieldset>
     <div id="paperRest"></div></div>`;
@@ -54,7 +54,7 @@ function newPaper() {
 
 async function choosePaperType(type) {
   const n = cache.newPaper, box = $('#paperRest');
-  if (!n.title || n.title === t('paper.type.' + n.type)) n.title = t('paper.type.' + type);
+  if (!n.title || n.title === labelIn('en', 'paper.type.' + n.type)) n.title = labelIn('en', 'paper.type.' + type);
   n.type = type;
   let o;
   try { o = await api(`/cases/${n.caseId}/draft-options?type=${type}`); } catch (e) { return box.innerHTML = `<p class="reg-note bad" role="alert">${esc(e.message)}</p>`; }
@@ -66,7 +66,7 @@ async function choosePaperType(type) {
   box.innerHTML = `<fieldset><legend>${t('paper.checklist')}</legend><p class="field-hint">${missing ? t('paper.checklist.missing', {n: missing}) : t('paper.checklist.complete')}</p><ul class="checklist paper-checklist">${o.checklist.map(line).join('')}</ul></fieldset>
     <fieldset><legend>${t('paper.sources')}</legend><p class="field-hint">${t('paper.sources.note')}</p>
       <h3 class="record-title">${t('paper.sources.documents')}</h3>${o.documents.map(d => pick('documents', d, d.title, d.readable ? d.date : t('paper.unreadable'), !d.readable)).join('') || none}
-      <h3 class="record-title">${t('paper.sources.evidence')}</h3>${o.evidence.map(e => pick('evidence', e, [e.number, e.type].filter(Boolean).join(' · '), e.description || '')).join('') || none}</fieldset>
+      <h3 class="record-title">${t('paper.sources.evidence')}</h3>${o.evidence.map(e => pick('evidence', e, [e.number, named(e.type)].filter(Boolean).join(' · '), e.description || '')).join('') || none}</fieldset>
     <div class="field"><label for="paperTitle">${t('paper.title')} <b aria-hidden="true">*</b></label><input class="input" id="paperTitle" maxlength="150" value="${esc(n.title)}" oninput="cache.newPaper.title=this.value"><p class="field-error" id="pe-title" hidden></p></div>
     <div class="field"><label for="paperRequest">${t('paper.request')} ${type === 'other_document' ? '<b aria-hidden="true">*</b>' : `<small>(${t('hint.optional')})</small>`}</label><textarea class="input" id="paperRequest" maxlength="1000" rows="4" placeholder="${t('paper.request.example')}" oninput="cache.newPaper.request=this.value">${esc(n.request)}</textarea><p class="field-hint">${t('paper.request.note')}</p><p class="field-error" id="pe-request" hidden></p></div>
     <p class="reg-note bad" id="paperProblem" role="alert" hidden></p><div class="reg-actions">${button(t('paper.start'), 'createPaper(this)', 'btn primary')}</div>`;

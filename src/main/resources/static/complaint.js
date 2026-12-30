@@ -22,7 +22,7 @@ async function openComplaint(id, fromCase) {
   }
 }
 
-const sourceName = (c, code) => code ? c.sources.find(s => s.code === code)?.label || t('source.' + code) : '';
+const sourceName = (c, code) => code ? named(c.sources.find(s => s.code === code)?.label) || t('source.' + code) : '';
 const complaintValue = (c, field, value) => field === 'source' ? sourceName(c, value) : value;
 
 function drawComplaint() {
@@ -31,9 +31,9 @@ function drawComplaint() {
     + (c.canCorrect && !complaint.editing ? button(t('complaint.correct'), 'correctComplaint()', 'btn primary') : '');
   $('#content').innerHTML = head(t('complaint.title') + ' ' + esc(c.complaintNo), t('complaint.sub'), actions)
     + (complaint.editing ? correctionForm(c) : `<div class="panel">${lines([[t('complaint.no'), c.complaintNo],
-      [t('complaint.receipts'), c.receipts.map(r => [r.receiptNo, r.receivedOn, r.unit].filter(Boolean).join(' · ')).join('\n')],
+      [t('complaint.receipts'), c.receipts.map(r => [r.receiptNo, r.receivedOn, named(r.unit)].filter(Boolean).join(' · ')).join('\n')],
       ...['source', 'receivedOn', 'reference'].map(f => [t('field.complaint.' + f), complaintValue(c, f, c[f])]), [t('field.complaint.allegation'), c.allegation, true]])}</div>`)
-    + `<div class="panel page-part"><h2>${t('complaint.cases')}</h2>${c.cases.map(x => `<div class="settings-row"><div><b>${esc(x.caseNo)}</b><small>${esc(x.category)}</small></div><button class="text-link" onclick="showCase('${esc(x.caseId)}')">${t('action.open')}</button></div>`).join('') || `<p class="field-hint">${t('complaint.noCases')}</p>`}</div>
+    + `<div class="panel page-part"><h2>${t('complaint.cases')}</h2>${c.cases.map(x => `<div class="settings-row"><div><b>${esc(x.caseNo)}</b><small>${esc(named(x.category))}</small></div><button class="text-link" onclick="showCase('${esc(x.caseId)}')">${t('action.open')}</button></div>`).join('') || `<p class="field-hint">${t('complaint.noCases')}</p>`}</div>
     <div class="panel page-part"><h2>${t('complaint.history')}</h2>${c.history.map(h => `<section class="review-part"><p class="field-hint">${esc(h.time)} · ${esc(h.actor) || t('complaint.otherOfficer')}</p>
       ${lines([[t('field.reason'), h.reason, true], ...h.changes.flatMap(x => [[t('field.complaint.' + x.field) + ' · ' + t('audit.before'), complaintValue(c, x.field, x.before)], [t('field.complaint.' + x.field) + ' · ' + t('audit.after'), complaintValue(c, x.field, x.after)]])])}</section>`).join('') || `<p class="field-hint">${t('complaint.noHistory')}</p>`}</div>`;
 }

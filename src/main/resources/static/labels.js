@@ -314,32 +314,59 @@ const LABELS = {
     'search.report.send': 'Send report', 'search.report.empty': 'Say what is wrong first.', 'search.report.sent': 'Thank you. The report was sent.', 'search.type.office_note': 'Office note', 'search.type.statement': 'Statement',
     'search.type.enquiry_report': 'Enquiry report', 'search.type.correspondence': 'Letter', 'search.type.complaint_copy': 'Complaint copy', 'search.type.inspection_memo': 'Inspection memo', 'search.type.evidence': 'Evidence',
     'message.report_question': 'The question is missing or too long', 'message.report_note': 'Say what is wrong, in at most 500 characters',
-  },
-  // Only the AI search page is in Telugu so far. TO BE CHECKED by a Telugu reader of ACB.
-  te: {
-    'search.title': 'AI శోధన', 'search.sub': 'మీ కేసు పత్రాల గురించి అడగండి. ప్రతి సమాధానం దాని ఆధారాన్ని చూపిస్తుంది.', 'search.question': 'మీ ప్రశ్న', 'search.answer': 'సమాధానం', 'search.document': 'పత్రం',
-    'search.button': 'వెతుకు', 'search.stop': 'ఆపు', 'search.in': 'ఎక్కడ వెతకాలి', 'search.thisCase': 'ఈ కేసు', 'search.thisCaseNo': 'ఈ కేసు: {no}',
-    'search.thisDocument': 'ఈ పత్రం', 'search.all': 'నా పత్రాలన్నీ', 'search.whichCase': 'ఏ కేసు?', 'search.whichDocument': 'ఏ పత్రం?', 'search.choose': 'ఎంచుకోండి…',
-    'search.type': 'పత్రం రకం', 'search.type.all': 'పత్రం రకం: అన్నీ', 'search.date.any': 'తేదీ: ఏదైనా', 'search.date.on': 'తేదీ: ఎంచుకున్నది', 'search.from': 'కేసు నమోదు తేదీ నుండి',
-    'search.to': 'కేసు నమోదు తేదీ వరకు', 'search.more': 'మరిన్ని ఫిల్టర్లు', 'search.loading': 'లోడ్ అవుతోంది…', 'search.clear': 'ఫిల్టర్లు తీసివేయి', 'search.any': 'ఏదైనా',
-    'search.filter.caseType': 'కేసు రకం', 'search.filter.stage': 'దశ', 'search.filter.unitId': 'యూనిట్', 'search.filters.failed': 'ఫిల్టర్లు లోడ్ కాలేదు.', 'search.example': 'ఇంగ్లీష్ లేదా తెలుగులో అడగండి',
-    'search.example.doc': 'ఈ పత్రం గురించి అడగండి', 'search.typeFirst': 'ముందుగా ప్రశ్న రాయండి', 'search.caseFirst': 'ముందుగా కేసును ఎంచుకోండి', 'search.documentFirst': 'ముందుగా పత్రాన్ని ఎంచుకోండి', 'search.userChanged': 'సైన్ ఇన్ చేసిన వ్యక్తి మారారు. మళ్ళీ అడగండి.',
-    'search.failed': 'ప్రశ్న పంపడం కుదరలేదు.', 'search.lost': 'సమాధానం పూర్తి కాకముందే కనెక్షన్ పోయింది.', 'search.stopped': 'ఆపబడింది.', 'search.offline': 'సర్వర్ అందుబాటులో లేదు.', 'search.start': 'మీ కేసుల గురించి ప్రశ్న అడగండి',
-    'search.start.text': 'మీరు తెరవగల పత్రాల నుండి మాత్రమే సమాధానాలు వస్తాయి. ప్రతి ప్రశ్న వేరుగా ఉంటుంది, కాబట్టి అవసరమైన వివరాలు రాయండి.', 'search.searching': 'మీ పత్రాల్లో వెతుకుతోంది…', 'search.checking': 'ఆధారాలను సరిచూస్తోంది…', 'search.askedIn': 'ఎక్కడ: {where}', 'search.none': 'మీరు తెరవగల పత్రాల్లో సరిపోయే సమాచారం లేదు.',
-    'search.none.noAi': 'AI సేవ అందుబాటులో లేదు. ఈ పదాలు ఏ పత్రంలోనూ లేవు.', 'search.notReliable': 'నమ్మదగిన సమాధానం రాయలేకపోయాను. కింద ఉన్న భాగాలను చదవండి.', 'search.keywordsOnly': 'AI సేవ అందుబాటులో లేదు, కాబట్టి సమాధానం లేదు. కింద ఉన్న భాగాలను చదవండి.', 'search.tryWider': 'వేరే పదాలు వాడండి, లేదా ఫిల్టర్లు లేకుండా అన్ని పత్రాల్లో వెతకండి.', 'search.tryOther': 'వేరే పదాలు వాడండి.',
-    'search.again': 'మళ్ళీ అడగండి', 'search.showSource': 'ఆధారం {n} చూపించు', 'search.check': 'దయచేసి సరిచూడండి:', 'search.differ.time': 'పత్రాల్లో వేర్వేరు సమయాలు ఉన్నాయి,', 'search.differ.amount': 'పత్రాల్లో వేర్వేరు మొత్తాలు ఉన్నాయి,',
-    'search.differ.note': 'అవి వేర్వేరు సంఘటనల గురించి కావచ్చు.', 'search.and': 'మరియు', 'search.sources': 'ఆధారాలు', 'search.passages': 'సరిపోయే భాగాలు', 'search.others': 'ఇతర సరిపోయే భాగాలు ({n})',
-    'search.page': 'పేజీ {n}', 'search.view': 'చూడండి', 'search.viewing': 'చూస్తున్నారు', 'search.ask': 'అడగండి', 'search.copy': 'ఆధారాలతో కాపీ చేయి',
-    'search.copied': 'ఆధారాలతో కాపీ అయింది', 'search.copyByHand': 'కాపీ చేయడానికి Ctrl+C నొక్కండి.', 'search.use': 'పత్రంలో వాడండి', 'search.report': 'తప్పు సమాధానం తెలియజేయండి', 'search.care': 'AI రాసినది. కేసు ఫైల్‌లో వాడే ముందు ఆధారంతో సరిచూడండి.',
-    'search.earlier': 'ముందటి ప్రశ్నలు', 'search.notOpened': 'పత్రాన్ని తెరవడం కుదరలేదు.', 'search.yourDocuments': 'మీ పత్రాలు', 'search.noDocuments': 'మీరు తెరవగల పత్రాలు లేవు.', 'search.pageOf': 'పేజీ {n} / {all}',
-    'search.noText': 'ఈ పత్రంలో చదవగల వచనం లేదు.', 'search.previous': 'ముందు పేజీ', 'search.next': 'తర్వాతి పేజీ', 'search.openFull': 'పూర్తి పత్రం తెరవండి', 'search.close': 'మూసివేయి',
-    'search.use.text': 'ఈ వాక్యాలు, వాటి ఆధారంతో, ఉన్నవి ఉన్నట్లుగా కేసు {no} పత్రంలో చేరతాయి. AI రాసిన మాటలు చేరవు.', 'search.use.which': 'ఏ పత్రంలో చేర్చాలి', 'search.use.none': 'ఈ కేసుకు మీ దగ్గర తెరిచి ఉన్న పత్రం లేదు. ముందు ఒకటి ప్రారంభించి, తిరిగి వచ్చి ఈ వాక్యాలను చేర్చండి.', 'search.use.cannot': 'ఈ కేసుకు మీరు పత్రాలు రాయలేరు.', 'search.use.new': 'పత్రం తయారు చేయి',
-    'search.use.add': 'పత్రంలో చేర్చు', 'search.use.added': 'పత్రం చివర చేరింది', 'search.use.noLines': 'ఈ సమాధానానికి పత్రంలో వాక్యం దొరకలేదు.', 'search.report.text': 'మీ ప్రశ్న, వివరణ ఆడిట్ లాగ్‌కు వెళ్తాయి. ఈ కేసును తెరవగల వారు మాత్రమే చదవగలరు. సమాధానం భద్రపరచబడదు.', 'search.report.what': 'సమాధానంలో తప్పు ఏమిటి?',
-    'search.report.send': 'పంపండి', 'search.report.empty': 'ముందుగా తప్పు ఏమిటో రాయండి.', 'search.report.sent': 'ధన్యవాదాలు. మీ నివేదిక పంపబడింది.', 'search.type.office_note': 'కార్యాలయ నోట్', 'search.type.statement': 'వాంగ్మూలం',
-    'search.type.enquiry_report': 'విచారణ నివేదిక', 'search.type.correspondence': 'లేఖ', 'search.type.complaint_copy': 'ఫిర్యాదు ప్రతి', 'search.type.inspection_memo': 'తనిఖీ మెమో', 'search.type.evidence': 'సాక్ష్యం',
-    'chat.summary': 'AI సారాంశం. కొన్ని వివరాలు లేకపోవచ్చు, కాబట్టి పత్రాన్ని సరిచూడండి.', 'chat.long': 'పెద్ద పత్రానికి ఒక నిమిషం లేదా ఎక్కువ పడుతుంది. సారాంశం భాగాలుగా కనిపిస్తుంది.', 'chat.reading': 'పూర్తి పత్రం చదువుతోంది: భాగం {part} / {parts}…',
+    'app.language': 'Language', 'app.name': 'Case Management System', 'app.bureau': 'Anti-Corruption Bureau, Andhra Pradesh', 'app.dev': 'Development mode.', 'app.dev.note': 'Anyone can sign in here without a password. Never use this with real data.', 'app.loading': 'Loading…',
+    'app.pageFailed': 'This page could not be loaded.', 'app.requestFailed': 'Request failed',
+    'cases.sub': 'Structured registration · Six case categories · Complaint and receipt linkage', 'cases.id': 'Case ID', 'cases.category': 'Category', 'cases.none': 'No matching records.', 'cases.allCategories': 'All categories', 'cases.cleared': 'Filters cleared',
+    'cases.reset': 'Reset', 'cases.count': '{n} records · Synthetic demo',
+    'flow.page.sub': 'Procedural lifecycle from complaint receipt to judgement · Stage-wise accountability', 'flow.page.steps': 'Ten-step procedural lifecycle', 'flow.page.cases': 'Cases in progress',
+    'audit.time': 'Time', 'audit.actor': 'Actor', 'audit.action': 'Action', 'audit.detail': 'Detail', 'audit.result': 'Result',
+    'index.updating': 'Updating the search index', 'index.progress': '{done} of {all} documents', 'index.ready': '{done} of {all} documents ready', 'index.failed': '{n} failed', 'index.stopped': 'Last update stopped: {why}', 'index.unread': 'The index status could not be read: {why}',
+    'index.notStarted': 'Indexing could not start: {why}',
+    'document.page': 'Page {n}', 'document.ask': 'Ask about this document', 'document.failed': 'The document could not be opened: {why}', 'document.caseFailed': 'The case could not be opened: {why}',
+    'dash.sub': 'The cases you can open. As of {date}.', 'dash.register': 'Register case', 'dash.range': 'Range or unit', 'dash.range.all': 'All ranges', 'dash.district': 'District', 'dash.district.all': 'All districts', 'dash.type': 'Case type', 'dash.type.all': 'All case types',
+    'dash.period': 'Period', 'dash.reset': 'Reset', 'dash.pending': 'pending cases', 'dash.registered': 'Registered, {period}', 'dash.disposed': 'Disposed, {period}', 'dash.rate': 'Disposal rate', 'dash.rate.sub': 'Disposed against registered', 'dash.overdue': 'Overdue now',
+    'dash.overdue.sub': '{n}% of pending', 'dash.government': 'At Government Action', 'dash.government.sub': 'Waiting for the Government', 'dash.judged': 'Judgements, {period}', 'dash.judged.sub': 'Cases that reached Judgement', 'dash.up': 'Up {n}% on {before}', 'dash.down': 'Down {n}% on {before}',
+    'dash.same': 'Same as {before}', 'dash.noBefore': 'No cases in {before} to compare', 'dash.trend': 'Registered and disposed cases', 'dash.trend.sub': 'By month, {period}', 'dash.attention': 'What needs attention', 'dash.attention.sub': 'Worth checking. Select one to see the cases behind it',
+    'dash.attention.none': 'Nothing stands out now.', 'dash.see': 'See cases', 'dash.table': 'Table', 'dash.chart': 'Chart', 'dash.waiting': 'Where cases are waiting', 'dash.waiting.sub': 'Pending cases at each of the 10 stages', 'dash.within': 'Within limit', 'dash.late': 'Overdue',
+    'dash.average': 'Days waited / limit', 'dash.slow': 'Slow: {n}', 'dash.hotspots': 'Hotspots by district', 'dash.hotspots.sub': 'Cases registered, {period}. Simplified map', 'dash.hotspots.note': 'If no district is recorded, the place of the unit counts.', 'dash.today': 'Needs attention today',
+    'dash.today.sub': 'The cases that are the most days overdue', 'dash.today.none': 'No case is overdue.', 'dash.problem': 'Problem', 'dash.daysLate': '{n} days overdue', 'dash.dayLate': '1 day overdue', 'dash.top': 'Top districts', 'dash.types': 'Pending by case type',
+    'dash.stage': 'Stage', 'dash.cases': 'Cases', 'dash.none': 'No cases',
+    'pattern.overdue': '{n} cases are overdue', 'pattern.overdue.sub': 'The longest is {days} days late', 'pattern.slow': '{name} is slower than its limit', 'pattern.slow.sub': '{n} cases have waited {days} days on average, limit {limit}', 'pattern.rise': '{name} cases are rising',
+    'pattern.rise.sub': '{n} in the last 3 months, usually {usual}. Up {percent}%', 'pattern.load': '{name} has many more cases than others', 'pattern.load.sub': '{n} pending, the average is {average}', 'pattern.quiet': '{n} cases have no recent activity', 'pattern.quiet.sub': 'Nothing recorded for more than {days} days',
+    'pattern.short': 'Too few months to say what is rising', 'pattern.short.sub': 'A rise needs cases from at least {n} months ago to compare with',
+    'patternLimit.title': 'When something is worth checking', 'patternLimit.sub': 'The dashboard and AI analytics use these fixed rules. Demo assumptions, to be confirmed by ACB.', 'patternLimit.rise_percent': 'Rising: more than usual by (%)', 'patternLimit.rise_cases': 'Rising: at least this many cases in 3 months',
+    'patternLimit.slow_cases': 'Slow stage: at least this many cases', 'patternLimit.load_times': 'Officer\'s cases: times the average', 'patternLimit.load_cases': 'Officer\'s cases: at least this many', 'patternLimit.quiet_days': 'No recent activity: days', 'patternLimit.saved': 'Saved',
+    'error.whole_number': 'Enter a whole number from 1 to 1000',
+    'period.all': 'all time', 'period.this_month': 'this month', 'period.last_month': 'last month', 'period.last_3_months': 'last 3 months', 'period.last_6_months': 'last 6 months', 'period.last_12_months': 'last 12 months', 'period.this_year': 'this year', 'period.last_year': 'last year',
+    'period.today': 'as of today',
+    'measure.registered': 'Registered', 'measure.pending': 'Pending', 'measure.disposed': 'Disposed', 'measure.overdue': 'Overdue', 'measure.stage_days': 'Average days in a stage', 'measure.escalated': 'Sent to a supervisor', 'measure.reassigned': 'Officer changed',
+    'measure.judged': 'Reached Judgement', 'measure.quiet': 'No recent activity',
+    'group.none': 'Total only', 'group.month': 'By month', 'group.year': 'By year', 'group.case_type': 'By case type', 'group.unit': 'By range or unit', 'group.district': 'By district', 'group.department': 'By department', 'group.stage': 'By stage', 'group.officer': 'By officer',
+    'figures.sub': 'Ask in English or Telugu. The database counts, and only the cases you can open.', 'figures.ask': 'Ask about your cases', 'figures.ask.sub': 'Type a question or choose one', 'figures.askButton': 'Ask', 'figures.example': 'Where do cases get stuck?',
+    'figures.reading': 'Reading the question…', 'figures.understood': 'Understood as', 'figures.change': 'Change it here. The same lists work when the AI is off.', 'figures.measure': 'What to count', 'figures.group': 'Compare', 'figures.officer': 'Officer', 'figures.officer.all': 'All officers',
+    'figures.stage.all': 'All stages', 'figures.total': '{n} cases', 'figures.total.one': '1 case', 'figures.days': '{n} days on average', 'figures.most': 'The most: {name}, {n}', 'figures.longest': 'The longest: {name}, {n} days', 'figures.nothing': 'No cases match.',
+    'figures.source': 'The database counted the cases you can open, on {date}. The AI never counts.', 'figures.download': 'Download CSV', 'figures.notRecorded': 'Not recorded', 'figures.list': '{what}: {n} cases', 'figures.list.back': 'Back', 'figures.list.first': 'The first {n} are shown.',
+    'figures.more': 'and {n} more in the table', 'figures.averageDays': 'Average days', 'figures.unclear': 'What should I count? Choose one:', 'figures.unsupported': 'The app does not store that, so this question cannot be answered. You can ask about registered, pending, disposed and overdue cases, days in a stage, and officers.',
+    'figures.unknown_name': '“{name}” was not found among the cases you can open. Choose from the lists below.', 'figures.one_type': 'Ask about one case type at a time, or compare all of them by case type.', 'figures.ai_unavailable': 'The AI is not available and could not read this question. Choose what to count below. The numbers are the same.',
+    'figures.rise.found': '{name} cases are rising: {n} in the last 3 months, usually {usual}. Up {percent}%. Worth checking.', 'figures.rise.none': 'Nothing is rising more than the limit set by the administrator.', 'figures.rise.short': 'There are too few months of cases to say what is rising. The chart shows all new cases.',
+    'figures.oneYear': 'All these cases are from one year, so there is no earlier year to compare with.',
+    'question.rising': 'Which case type is rising?', 'question.stuck': 'Where do cases get stuck?', 'question.district': 'Which district has the most cases?', 'question.officer': 'Which officer has the most work?', 'question.escalated': 'How many cases are escalated each month?',
+    'question.years': 'Are we doing better than past years?', 'question.overdueStage': 'How many cases are overdue in each stage?', 'question.pendingType': 'Pending cases by case type', 'question.monthly': 'New cases each month this year', 'question.reassigned': 'How many cases were reassigned?',
+    'question.myPending': 'How many cases are pending?', 'question.myOverdue': 'How many cases are overdue?', 'question.myStage': 'Pending cases by stage', 'question.myDisposed': 'How many cases were disposed this year?', 'question.quiet': 'Which cases have no recent activity?',
+    'message.unknown_figure': 'This figure cannot be calculated. Choose from the lists.', 'message.figure_question': 'Type a question of up to 300 characters',
   },
 };
 
+/** The language of every screen, chosen in the top bar or on the sign-in page and kept in this browser. Telugu is in telugu.js. */
+let language = localStorage.getItem('acms.language') === 'te' ? 'te' : 'en';
+
 const labelIn = (language, key, values = {}) => (LABELS[language]?.[key] ?? LABELS.en[key] ?? key).replace(/\{(\w+)}/g, (_, name) => values[name] ?? '');
-const t = (key, values) => labelIn('en', key, values);
+const t = (key, values) => labelIn(language, key, values);
+
+/** A name that the server sends in English: a case type, stage, rank, unit or fixed message. Anything unknown, such as a person's name, stays as it is.
+    "Guntur Range 004" is looked up without its number, and "A · B" part by part. Never use this for what a user has written. */
+function named(text) {
+  if (language === 'en' || text == null) return text;
+  const one = part => WORDS[part] ?? part.replace(/^(.+?)( \d{3}| [A-Z])$/, (all, name, number) => WORDS[name] ? WORDS[name] + number : all);
+  return String(text).split(' · ').map(one).join(' · ');
+}

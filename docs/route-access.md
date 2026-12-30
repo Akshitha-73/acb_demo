@@ -71,6 +71,11 @@ A complaint linked to a case follows that case. An unlinked one is open to DG, A
 | `POST /api/ai/search/answer` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/ai/search/report` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/ai/analytics` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `GET /api/figures/options` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/figures/overview` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/figures` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/figures/cases` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/figures/download` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 
 ## Documents written in the app
 
@@ -183,3 +188,5 @@ Who can change the case can write a document for it. The DG can too, and an ADG 
 | `PATCH /api/legal-sections/{id}` | no | no | no | no | no | no | no | no | no | yes | no |
 | `GET /api/time-limits` | no | no | no | no | no | no | no | no | no | yes | no |
 | `PUT /api/time-limits/{step}` | no | no | no | no | no | no | no | no | no | yes | no |
+| `GET /api/pattern-limits` | no | no | no | no | no | no | no | no | no | yes | no |
+| `PUT /api/pattern-limits/{code}` | no | no | no | no | no | no | no | no | no | yes | no |

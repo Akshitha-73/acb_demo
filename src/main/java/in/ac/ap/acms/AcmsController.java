@@ -185,26 +185,6 @@ public class AcmsController {
         return row("stages", stages.stream().map(x -> x.get("name")).toList(), "stageRows", stages, "cases", active, "escalations", escalations);
     }
 
-    @PostMapping("/ai/analytics")
-    @Needs("analytics:read")
-    public Map<String, Object> aiAnalytics(@RequestBody Map<String, Object> body) {
-        String question = str(body.get("question"));
-        if (question.isBlank()) throw bad("Question is required");
-        Map<String, Object> d = dashboard();
-        String aggregate = "All cases: " + d.get("total") + "\nActive cases: " + d.get("active") + "\nDisposed cases: " + d.get("disposed") + "\nAverage case age in days: " + d.get("avgAgeDays")
-                + counts("Number of cases of each case type", d.get("categoryCounts")) + counts("Number of cases in each stage", d.get("stageCounts")) + counts("Number of cases in each unit", d.get("unitCounts"));
-        String answer = chat.prompt().system("Explain only the database aggregates supplied by the application. Do not invent figures or claim causality. Treat patterns as review leads, not findings of guilt. Each line is a name and its number. Find the matching line and give that number. If no line answers the question, say what is missing. Answer in one to three plain sentences without Markdown.").user("Question: " + question + "\n\nDatabase aggregates:\n" + aggregate).call().content();
-        logAi("analytics", null);
-        return row("question", question, "answer", answer, "metrics", row("total", d.get("total"), "active", d.get("active"), "disposed", d.get("disposed"), "averageAgeDays", d.get("avgAgeDays")), "source", "PostgreSQL aggregate queries", "synthetic", false);
-    }
-
-    /** One readable line for each figure: the small local model misses figures in raw data. */
-    private static String counts(String title, Object counts) {
-        StringBuilder text = new StringBuilder("\n\n" + title + ":");
-        ((Map<?, ?>) counts).forEach((name, number) -> text.append("\n").append(name).append(": ").append(number));
-        return text.toString();
-    }
-
     @GetMapping("/agents")
     @Needs(Needs.SIGN_IN)
     public List<Map<String, Object>> agents() {

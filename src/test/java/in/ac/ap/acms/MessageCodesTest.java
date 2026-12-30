@@ -48,19 +48,34 @@ class MessageCodesTest {
     @Test
     void everyLabelTheScreensUseExists() throws IOException {
         Set<String> labels = found(Files.readString(STATIC.resolve("labels.js")), "'([^'\\n]+)': '");
-        for (String file : List.of("app", "registration", "workflow", "work", "closure", "bell", "evidence", "complaint", "admin", "session", "profile", "chat", "drafting"))
+        for (String file : List.of("app", "registration", "workflow", "work", "closure", "bell", "evidence", "complaint", "admin", "session", "profile", "chat", "drafting", "stats"))
             assertThat(found(Files.readString(STATIC.resolve(file + ".js")), "\\bt\\('([^']+)'[,)]")).as(file).allSatisfy(key -> assertThat(labels).contains(key));
     }
 
-    /** The AI search page can be shown in Telugu, so every word on it needs both languages. */
+    /** The whole app is in both languages: the same labels, with the same places for names and numbers. */
     @Test
-    void theSearchPageHasEveryLabelInBothLanguages() throws IOException {
-        String[] parts = Files.readString(STATIC.resolve("labels.js")).split("\n  te: \\{\n");
-        assertThat(parts).hasSize(2);
-        Set<String> english = found(parts[0], "'(search\\.[^'\n]+)': '"), telugu = found(parts[1], "'(search\\.[^'\n]+)': '");
-        assertThat(telugu).hasSizeGreaterThan(80).isEqualTo(english);
-        Set<String> used = found(Files.readString(STATIC.resolve("chat.js")), "say\\('([^']+)'[,)]");
-        assertThat(used).hasSizeGreaterThan(50).allSatisfy(key -> assertThat(parts[1]).contains("'" + key + "': '"));
+    void everyLabelIsInTelugu() throws IOException {
+        Map<String, String> english = labels("labels.js"), telugu = labels("telugu.js");
+        assertThat(english).hasSizeGreaterThan(1100);
+        assertThat(telugu.keySet()).containsAll(english.keySet());
+        english.forEach((key, text) -> assertThat(places(telugu.get(key))).as(key).isEqualTo(places(text)));
+        String all = "";
+        for (String file : List.of("app", "stats", "chat", "admin", "registration", "workflow", "evidence", "work", "closure", "drafting", "bell", "complaint", "session", "profile"))
+            all += Files.readString(STATIC.resolve(file + ".js"));
+        assertThat(found(all, "\\b(?:t|say)\\('([^']+)'[,)]")).hasSizeGreaterThan(400).allSatisfy(key -> assertThat(english).containsKey(key));
+        String login = Files.readString(STATIC.resolve("login.js")), page = Files.readString(STATIC.resolve("login.html"));
+        assertThat(found(page, "data-text=\"([^\"]+)\"")).hasSizeGreaterThan(15).allSatisfy(key -> assertThat(login.split("'" + java.util.regex.Pattern.quote(key) + "': '", -1).length).as(key).isEqualTo(3));
+    }
+
+    private static Map<String, String> labels(String file) throws IOException {
+        Map<String, String> result = new TreeMap<>();
+        Matcher matcher = Pattern.compile("'([^'\n]+)': '((?:[^'\\\\\n]|\\\\.)*)'").matcher(Files.readString(STATIC.resolve(file)));
+        while (matcher.find()) result.put(matcher.group(1), matcher.group(2));
+        return result;
+    }
+
+    private static List<String> places(String text) {
+        return Pattern.compile("\\{\\w+}").matcher(text).results().map(java.util.regex.MatchResult::group).sorted().toList();
     }
 
     /** Inside a form the browser finds a control before a function of the same name, so saving would fail without a message. */

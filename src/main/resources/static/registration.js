@@ -16,7 +16,7 @@ async function openCreate(origin) {
   if (!leaveForm()) return;
   try {
     const [options, from] = await Promise.all([api('/registration/options'), origin && api('/cases/' + origin.id)]);
-    if (!options.canRegister) return toast('Your rank cannot register cases');
+    if (!options.canRegister) return toast(t('message.cannot_register'));
     reg = {options, data: from ? filledFrom(from, options) : emptyForm(''), step: 0, reached: 0, errors: {}, origin: from ? {...origin, type: from.registration.type} : undefined, dirty: !!from};
     showRegistration();
   } catch (e) { toast(e.message); }
@@ -92,7 +92,7 @@ window.addEventListener('beforeunload', e => { if (reg?.dirty || complaint?.dirt
 function drawForm() {
   const edit = reg.edit, step = STEPS[reg.step];
   const title = edit ? 'title.edit' : reg.origin ? 'title.linked' : 'title.new';
-  const sub = edit ? t('sub.edit', edit) : reg.origin ? t('sub.linked', reg.origin) : t('sub.new', {unit: reg.options.unit});
+  const sub = edit ? t('sub.edit', edit) : reg.origin ? t('sub.linked', reg.origin) : t('sub.new', {unit: named(reg.options.unit)});
   const last = reg.step === 3;
   $('#content').innerHTML = head(t(title), esc(sub), `<button class="btn" data-do="close">${t('action.close')}</button>`) + `
     <ol class="steps">${STEPS.map((s, i) => `<li class="${i === reg.step ? 'current' : i < reg.step ? 'done' : ''}"><button data-do="step" data-n="${i}" ${i > reg.reached || (edit && i === 0) ? 'disabled' : ''} ${i === reg.step ? 'aria-current="step"' : ''}><i>${i + 1}</i><span>${t('step.' + s)}</span></button></li>`).join('')}</ol>
@@ -125,10 +125,10 @@ function field(path, control, {label, required, hint, wide} = {}) {
 const attrs = (path, required) => `id="f-${path}" data-path="${path}" class="input" aria-describedby="e-${path}" ${reg.errors[path] ? 'aria-invalid="true"' : ''} ${required ? 'aria-required="true"' : ''}`;
 const input = (path, required, more = 'type="text" maxlength="200"') => `<input ${attrs(path, required)} ${more} value="${esc(read(path))}">`;
 const area = (path, required, more = '') => `<textarea ${attrs(path, required)} maxlength="4000" ${more}>${esc(read(path))}</textarea>`;
-const select = (path, required, choices) => `<select ${attrs(path, required)}><option value="">${t('hint.choose')}</option>${choices.map(c => `<option value="${esc(c.code)}" ${String(read(path) ?? '') === c.code ? 'selected' : ''}>${esc(c.label)}</option>`).join('')}</select>`;
+const select = (path, required, choices) => `<select ${attrs(path, required)}><option value="">${t('hint.choose')}</option>${choices.map(c => `<option value="${esc(c.code)}" ${String(read(path) ?? '') === c.code ? 'selected' : ''}>${esc(named(c.label))}</option>`).join('')}</select>`;
 
 function typeStep() {
-  return `${reg.origin ? `<p class="reg-note plain">${t('linked.filled', {no: esc(reg.origin.no)})}</p>${reg.origin.type === 'DISCREET_ENQUIRY' ? `<p class="reg-note">${t('linked.discreet')}</p>` : ''}` : ''}<div class="type-grid" role="radiogroup" aria-label="${t('step.type')}">${reg.options.types.map(x => `<label class="type-card"><input type="radio" name="type" value="${x.code}" ${reg.data.type === x.code ? 'checked' : ''}><b>${esc(x.name)}</b><small>${t('type.' + x.code)}</small></label>`).join('')}</div>
+  return `${reg.origin ? `<p class="reg-note plain">${t('linked.filled', {no: esc(reg.origin.no)})}</p>${reg.origin.type === 'DISCREET_ENQUIRY' ? `<p class="reg-note">${t('linked.discreet')}</p>` : ''}` : ''}<div class="type-grid" role="radiogroup" aria-label="${t('step.type')}">${reg.options.types.map(x => `<label class="type-card"><input type="radio" name="type" value="${x.code}" ${reg.data.type === x.code ? 'checked' : ''}><b>${esc(named(x.name))}</b><small>${t('type.' + x.code)}</small></label>`).join('')}</div>
     ${reg.data.type === 'DISCREET_ENQUIRY' ? `<p class="reg-note">${t('hint.discreet')}</p>` : ''}`;
 }
 
@@ -145,7 +145,7 @@ function commonStep() {
       ${field('sourceDetails', input('sourceDetails', discreet, 'type="text" maxlength="500"'), {required: discreet})}
     </div>${reg.edit ? '' : complaintPart(type)}</fieldset>
     <fieldset><legend>${t('section.incident')}</legend><div class="reg-grid">
-      <div class="field"><label>${t('field.unit')}</label><p class="fixed-value">${esc(reg.edit ? reg.edit.unit : reg.options.unit)}</p></div>
+      <div class="field"><label>${t('field.unit')}</label><p class="fixed-value">${esc(named(reg.edit ? reg.edit.unit : reg.options.unit))}</p></div>
       ${field('district', select('district', true, reg.options.district), {required: true, hint: t('hint.district')})}
       ${field('incidentDate', input('incidentDate', type.incidentRequired, `type="date" min="1950-01-01" max="${today()}"`), {required: type.incidentRequired})}
       ${field('incidentPlace', input('incidentPlace', type.incidentRequired), {required: type.incidentRequired})}
@@ -196,7 +196,7 @@ function detailsStep() {
 /* ---------- Showing values ---------- */
 
 const rupees = value => '₹' + Number(value).toLocaleString('en-IN', {minimumFractionDigits: 0, maximumFractionDigits: 2});
-const nameIn = (list, code) => list.find(x => x.code === code)?.label;
+const nameIn = (list, code) => named(list.find(x => x.code === code)?.label);
 
 function shown(kind, value) {
   if (value === null || value === undefined || value === '') return '';
@@ -211,7 +211,7 @@ function reviewStep() {
   const d = reg.data, o = reg.options, type = typeOf(d.type), c = d.complaint;
   const part = (n, title, rows) => `<section class="review-part"><div class="accused-head"><h2>${title}</h2>${reg.edit && n === 0 ? '' : `<button type="button" class="text-link" data-do="step" data-n="${n}">${t('action.change')}</button>`}</div>${lines(rows)}</section>`;
   return `<div id="reviewResult" role="status" aria-live="polite"><p class="reg-note plain">${t('review.checking')}</p></div>
-    ${part(1, t('step.common'), [[t('field.type'), type.name], [t('field.unit'), reg.edit ? reg.edit.unit : o.unit], [t('field.source'), nameIn(o.complaint_source, d.source)], [t('field.sourceDetails'), d.sourceDetails],
+    ${part(1, t('step.common'), [[t('field.type'), named(type.name)], [t('field.unit'), named(reg.edit ? reg.edit.unit : o.unit)], [t('field.source'), nameIn(o.complaint_source, d.source)], [t('field.sourceDetails'), d.sourceDetails],
       ...(reg.edit ? [] : [[t('field.complaint'), c.mode === 'link' ? c.complaintNo : c.mode === 'create' ? t('complaint.create') + ': ' + (c.allegation || '') : t('complaint.none'), true]]),
       [t('field.district'), nameIn(o.district, d.district)], [t('field.incidentDate'), d.incidentDate], [t('field.incidentPlace'), d.incidentPlace], [t('field.summary'), d.summary, true],
       ...d.accused.map((a, i) => [t('field.accused.n', {n: i + 1}), [a.name, a.designation, nameIn(o.departments, a.departmentId)].filter(Boolean).join(' · '), true]),
@@ -240,7 +240,7 @@ async function runCheck() {
   const handOver = !reg.edit && reg.data.type === 'DISCREET_ENQUIRY' && reg.data.officerId !== me.id;
   $('#reviewResult').innerHTML = (result.calculation ? calculation(result.calculation) : '')
     + (problems.length ? `<div class="reg-note bad"><b>${t('review.problems')}</b><ul>${problems.map(([path, code]) => `<li><button type="button" class="text-link" data-do="fix" data-path="${esc(path)}">${esc(labelOf(path))}</button>: ${t('error.' + code)}</li>`).join('')}</ul></div>` : '')
-    + (reg.needsTick ? `<div class="reg-note"><b>${t('review.warnings')}</b><ul>${warnings.map(w => `<li>${esc(w)}</li>`).join('')}${dup.cases.length ? `<li>${t('review.duplicates')}: ${dup.cases.map(c => `${esc(c.caseNo)} (${esc(c.category)}, ${t('review.duplicate.' + c.reason)})`).join('; ')}</li>` : ''}</ul>
+    + (reg.needsTick ? `<div class="reg-note"><b>${t('review.warnings')}</b><ul>${warnings.map(w => `<li>${esc(w)}</li>`).join('')}${dup.cases.length ? `<li>${t('review.duplicates')}: ${dup.cases.map(c => `${esc(c.caseNo)} (${esc(named(c.category))}, ${t('review.duplicate.' + c.reason)})`).join('; ')}</li>` : ''}</ul>
         <label class="tick"><input type="checkbox" id="acknowledge"><span>${t('review.acknowledge')}</span></label></div>` : '')
     + (handOver ? `<p class="reg-note">${t('hint.discreetHandOver')}</p>` : '')
     + (!problems.length && !reg.needsTick ? `<p class="reg-note good">${t('review.ready')}</p>` : '');
@@ -469,16 +469,16 @@ async function showCase(id) {
   mine.data = c;
   const r = c.registration, item = (title, sub, label, action) => `<div class="settings-row"><div><b>${esc(title)}</b><small>${esc(sub)}</small></div><button class="text-link" onclick="${action}">${label}</button></div>`;
   const part = (title, body) => `<div class="panel page-part"><h2>${title}</h2>${body}</div>`;
-  const rows = [[t('field.type'), c.category], [t('field.unit'), c.unit], [t('field.priority'), c.priority], [t('case.status'), c.status], [t('field.summary'), c.description, true]];
-  const extra = [[t('field.source'), r.sourceName], [t('field.sourceDetails'), r.sourceDetails], [t('field.district'), r.districtName], [t('field.incidentDate'), r.incidentDate], [t('field.incidentPlace'), r.incidentPlace, true],
-    [t('field.accused'), r.accused.map(a => [a.name, a.designation, a.department].filter(Boolean).join(' · ')).join('\n'), true], [t('field.legalSections'), r.legalSections.map(s => s.label).join('\n'), true]];
-  const details = c.fields.map(f => [t('field.' + f.name), f.kind === 'OFFICER' ? r.details?.enquiryOfficerName : f.kind === 'CONFIDENTIALITY' ? r.details?.confidentialityName : shown(f.kind, r.details?.[f.name]), f.kind === 'LONG_TEXT']);
+  const rows = [[t('field.type'), named(c.category)], [t('field.unit'), named(c.unit)], [t('field.priority'), named(c.priority)], [t('case.status'), named(c.status)], [t('field.summary'), c.description, true]];
+  const extra = [[t('field.source'), named(r.sourceName)], [t('field.sourceDetails'), r.sourceDetails], [t('field.district'), named(r.districtName)], [t('field.incidentDate'), r.incidentDate], [t('field.incidentPlace'), r.incidentPlace, true],
+    [t('field.accused'), r.accused.map(a => [a.name, a.designation, named(a.department)].filter(Boolean).join(' · ')).join('\n'), true], [t('field.legalSections'), r.legalSections.map(s => s.label).join('\n'), true]];
+  const details = c.fields.map(f => [t('field.' + f.name), f.kind === 'OFFICER' ? r.details?.enquiryOfficerName : f.kind === 'CONFIDENTIALITY' ? named(r.details?.confidentialityName) : shown(f.kind, r.details?.[f.name]), f.kind === 'LONG_TEXT']);
   const actions = back + (c.canRegisterLinked ? button(t('action.linked'), `openCreate({id:'${esc(c.caseId)}',no:'${esc(c.caseNo)}'})`) : '') + (c.canEdit ? button(t('action.edit'), `openEdit('${esc(c.caseId)}')`, 'btn primary') : '');
   $('#content').innerHTML = head(t('case.title') + ' ' + esc(c.caseNo), t('case.sub'), actions) + `<div class="panel">${lines(rows)}</div>` + workflowPart(c) + closurePart(c) + workPart(c) + evidencePart(c) + documentsPart(c)
     + part(t('field.complaint'), c.complaints.map(x => item(x.complaintNo, x.receiptNo, t('complaint.open'), `openComplaint('${esc(x.id)}','${esc(c.caseId)}')`)).join('') || `<p class="field-hint">${t('record.none')}</p>`)
     + (r.recorded ? part(t('record.details'), lines(extra) + `<p class="field-hint">${t('field.legalSections')}: ${t('hint.legal')}</p>`) + part(t('step.details'), lines(details) + (r.type === 'DA' && r.details ? calculation(r.details) : ''))
       : part(t('record.details'), `<p class="field-hint">${t('record.old')}</p>`))
-    + (c.linkedCases.length ? part(t('record.links'), c.linkedCases.map(l => item(l.caseNo, t(l.cameFromThis ? 'record.ledTo' : 'record.cameFrom') + ' · ' + l.category, t('action.open'), `showCase('${esc(l.caseId)}')`)).join('')) : '');
+    + (c.linkedCases.length ? part(t('record.links'), c.linkedCases.map(l => item(l.caseNo, t(l.cameFromThis ? 'record.ledTo' : 'record.cameFrom') + ' · ' + named(l.category), t('action.open'), `showCase('${esc(l.caseId)}')`)).join('')) : '');
 }
 
 /** Back to the page the case was opened from. The case register keeps its search. */
@@ -508,5 +508,5 @@ function renameSection(i) {
 
 function showChanges(i) {
   const a = cache.audit[i], pretty = x => x ? esc(JSON.stringify(JSON.parse(x), null, 1).replace(/^{\n|\n}$/g, '')) : `<i>${t('record.none')}</i>`;
-  dialog(`${esc(a.action)} · ${esc(a.detail)}`, `<p class="field-hint">${esc(a.actor)} · ${esc(String(a.time).replace('T', ' ').slice(0, 19))}</p>${a.reason ? `<p class="reg-note plain"><b>${t('move.reason')}:</b> ${esc(a.reason)}</p>` : ''}<div class="changes"><div><h3 class="record-title">${t('audit.before')}</h3><pre>${pretty(a.before)}</pre></div><div><h3 class="record-title">${t('audit.after')}</h3><pre>${pretty(a.after)}</pre></div></div>`, button(t('action.close'), 'closeDialog()'));
+  dialog(`${esc(named(a.action))} · ${esc(named(a.detail))}`, `<p class="field-hint">${esc(named(a.actor))} · ${esc(String(a.time).replace('T', ' ').slice(0, 19))}</p>${a.reason ? `<p class="reg-note plain"><b>${t('move.reason')}:</b> ${esc(a.reason)}</p>` : ''}<div class="changes"><div><h3 class="record-title">${t('audit.before')}</h3><pre>${pretty(a.before)}</pre></div><div><h3 class="record-title">${t('audit.after')}</h3><pre>${pretty(a.after)}</pre></div></div>`, button(t('action.close'), 'closeDialog()'));
 }

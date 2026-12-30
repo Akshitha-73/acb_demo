@@ -146,6 +146,8 @@ public class PassageSearch {
                 rs.getObject("similarity", Double.class), rs.getBoolean("case_number_match"), rs.getBoolean("other_language"), rs.getInt("group_size") - 1, rs.getString("similar_documents")));
         // Asking about a case the user cannot open must not bring back text about other cases.
         if (!caseNumbers.isEmpty() && passages.stream().noneMatch(Result::caseNumberMatch)) passages = List.of();
+        // Without the AI, an English question finds no word in a Telugu document. The user chose this document, so show its beginning.
+        else if (vector == null && passages.isEmpty() && filters.documentId() != null) passages = wholeDocument(userId, filters.documentId()).passages().stream().limit(maxResults).toList();
         return new Results(passages, vector != null, caseNumbers);
     }
 

@@ -28,6 +28,7 @@ GRANT INSERT, UPDATE ON workflow.tasks, workflow.escalations TO acms_app;
 GRANT INSERT ON workflow.closure_requests TO acms_app;
 GRANT UPDATE (status, decided_by, decided_at, comments, reopened_by, reopened_at, reopen_reason) ON workflow.closure_requests TO acms_app;
 GRANT UPDATE (days, remind_days) ON workflow.time_limits TO acms_app;
+GRANT UPDATE (value) ON workflow.pattern_limits TO acms_app;
 GRANT INSERT, UPDATE (read_at) ON iam.notifications TO acms_app;
 -- Only for the demo commands: see DemoCases.java.
 GRANT UPDATE (source_key) ON iam.notifications TO acms_app;

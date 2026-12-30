@@ -136,7 +136,7 @@ function assignForm() {
   askForm({
     title: t(confirmed ? 'assign.change' : 'assign.confirm'), save: t(confirmed ? 'assign.save' : 'assign.confirm'), done: t('assign.done'),
     note: confirmed ? `<p class="reg-note plain">${t('assign.changeNote', {name: esc(o.name)})}<br>${list('assign.openTasks', a.openTasks)}<br>${list('assign.evidenceHeld', a.evidenceHeld)}</p>` : `<p class="field-hint">${t('assign.confirmNote')}</p>`,
-    fields: [{name: 'officerId', label: 'field.officerId', type: 'select', value: a.officerId, hint: 'assign.workload', options: a.officers.map(x => [x.id, `${x.name} · ${x.rank} · ${t(x.cases === 1 ? 'assign.case' : 'assign.cases', {n: x.cases})}${x.hasSupervisor ? '' : ' · ' + t('assign.noSupervisor')}`])},
+    fields: [{name: 'officerId', label: 'field.officerId', type: 'select', value: a.officerId, hint: 'assign.workload', options: a.officers.map(x => [x.id, `${x.name} · ${named(x.rank)} · ${t(x.cases === 1 ? 'assign.case' : 'assign.cases', {n: x.cases})}${x.hasSupervisor ? '' : ' · ' + t('assign.noSupervisor')}`])},
       {name: 'dueOn', label: 'field.dueDate', type: 'date', value: o?.dueOn || '', min: w.moves.today}, {name: 'instructions', label: 'assign.instructions', type: 'textarea', value: o?.instructions, max: 2000},
       ...(confirmed ? [{name: 'reason', label: 'assign.reason', type: 'textarea'}, {name: 'handover', label: 'assign.handover', type: 'textarea', max: 4000, hint: 'assign.handoverHint'}] : [])],
     send: values => postJson(`/cases/${casePage.id}/assignment`, {from: a.from, ...values}),
