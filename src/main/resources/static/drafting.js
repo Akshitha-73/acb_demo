@@ -197,7 +197,8 @@ function confirmPaperSignatory() {
 
 /* ---------- Blocks to HTML and back ---------- */
 
-const paperId = () => 'b' + crypto.randomUUID().slice(0, 13);
+/** Not crypto.randomUUID: browsers leave that out when the address is neither HTTPS nor localhost. */
+const paperId = () => 'b' + [...crypto.getRandomValues(new Uint8Array(6))].map(x => x.toString(16).padStart(2, '0')).join('');
 const paperParts = block => block.type === 'list' ? block.items : block.type === 'table' ? block.rows.flat() : [block.runs];
 const paperPlain = block => paperParts(block).map(runs => runs.map(r => r.t).join('')).join('\n');
 const PAPER_TAGS = {title: 'h2', heading: 'h3', paragraph: 'p'};

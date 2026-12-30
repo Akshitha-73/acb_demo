@@ -248,6 +248,7 @@ function showTurn(index) {
   chat.shown = index;
   chat.viewing = chat.wanted = null;
   const turn = chat.turns[index];
+  $('#searchInput').value = chat.draft = turn.question;
   drawAnswer();
   drawViewer();
   if (turn.results.length && !['searching', 'checking'].includes(turn.state)) viewSource(turn.citations[0] || 1);
