@@ -43,7 +43,7 @@ the same documents: `docs/ai-search-unseen-questions.md`.
 
 ## ask-fixes: the next task after the AI rules and the clean-up of the old sample cases
 
-AI analytics is built on the branch `feature/ask-fixes`. The AI search part is not started.
+AI analytics is done (demo-v15). The AI search part is not started.
 
 - **Any field:** a question in English or Telugu, also with spelling mistakes, can be about any field stored in a case, in AI search and in AI analytics. Both use one shared list of
   fields, taken from the real forms.
