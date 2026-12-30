@@ -127,6 +127,18 @@ class StatsTest extends RegistrationForms {
     }
 
     @Test
+    void anUnknownWordOrPlaceIsNeverPassedOver() throws Exception {
+        Browser dg = signedInAs("demo.dg");
+        ai.answer = List.of("{\"measure\": \"disposed\", \"group\": \"year\"}");
+        assertThat((String) JsonPath.read(ask(dg, "How many files did we wrap up every year?"), "$.result.figure.measure")).isEqualTo("DISPOSED");
+        ai.chatDown = true;
+        assertThat(outcome(ask(dg, "How many files did we wrap up every year?"))).isEqualTo("ai_unavailable");
+        assertThat(ask(dg, "How many cases are pending in Paris?")).contains("unknown_name", "Paris");
+        for (String plain : List.of("How many cases are there?", "How many Trap cases do we have in Guntur this year?", "Which district has the most cases?", "Total number of cases in October 2026"))
+            assertThat(outcome(ask(dg, plain))).as(plain).isEqualTo("ok");
+    }
+
+    @Test
     void aFollowUpKeepsTheRestOfTheQuestion() throws Exception {
         Browser dg = signedInAs("demo.dg");
         String first = ask(dg, "How many Trap cases are pending in Range A?"), figure = new tools.jackson.databind.ObjectMapper().writeValueAsString(JsonPath.read(first, "$.result.figure"));

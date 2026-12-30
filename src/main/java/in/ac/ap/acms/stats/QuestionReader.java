@@ -58,7 +58,10 @@ class QuestionReader {
     private static final Pattern RISING = p("\\b(?:rising|rise|risen|increas\\w+|going up)\\b|పెరుగు|పెరిగి");
     private static final Pattern COUNT = p("\\bhow many\\b|\\bnumber of\\b|\\bcount\\b|\\btotal\\b|\\bmost cases\\b|\\bfewest cases\\b|ఎన్ని|మొత్తం|సంఖ్య|ఎక్కువ కేసులు");
     /** Without one of these the question is not about cases, and the AI is not asked to make something of it. */
-    private static final Pattern ABOUT_CASES = p("\\b(?:cases?|enquir\\w+|inquir\\w+|investigat\\w+|officers?|districts?|stages?|traps?|complaints?|files?)\\b|కేసు|విచారణ|దర్యాప్తు|అధికారి|జిల్లా|దశ|ట్రాప్|ఫిర్యాదు");
+    private static final Pattern ABOUT_CASES = p("\\b(?:cases?|enquir\\w+|inquir\\w+|investigat\\w+|officers?|districts?|stages?|traps?|complaints?|files?|matters?|work|backlog|units?|ranges?)\\b|కేసు|విచారణ|దర్యాప్తు|అధికారి|జిల్లా|దశ|ట్రాప్|ఫిర్యాదు");
+    /** What a plain "How many Trap cases are there in Guntur this year?" is made of. Any other word may say what to count, so it is not passed over. */
+    private static final Pattern PLAIN = p("\\b(?:how|many|much|number|count|total|most|fewest|the|a|an|of|in|on|at|for|from|to|by|per|each|every|and|or|all|any|our|we|us|you|i|me|my|do|does|did|have|has|had|is|are|was|were|be|been|there|with|which|what|who|show|tell|give|list|please|this|last|past|year|month|week|day|months|years|so|far|now|today|till|until|since|between|during|every|wise|system|app|acb|bureau|andhra|pradesh|demo|office|department|district|stage|officer|type|kind|category|under|handled|recorded|overall|altogether|exist|only|about|across|compare|different)s?\\b");
+    private static final Pattern PLACE = Pattern.compile("\\b(?:in|at|from) ([A-Z][a-z]{2,})\\b");
     private static final Pattern FOLLOW_UP = p("^\\s*(?:and\\b|what about\\b|how about\\b|only\\b|now\\b|same\\b|but\\b|also\\b|then\\b|మరి\\b|మరి |ఇంకా |అలాగే |మరియు )");
 
     private static final String BY = "\\b(?:by|per|each|every|which|what|across|between|for all|compare)\\s+(?:the\\s+)?(?:different\\s+)?";
@@ -140,6 +143,9 @@ class QuestionReader {
         String period = period(question);
         Group group = GROUPS.entrySet().stream().filter(e -> e.getValue().matcher(question).find()).map(Map.Entry::getKey).findFirst().orElse(null);
         Measure measure = MEASURES.entrySet().stream().filter(e -> e.getValue().matcher(question).find()).map(Map.Entry::getKey).findFirst().orElse(null);
+        // A place that is not on the lists must not turn into the number of all places.
+        Matcher place = PLACE.matcher(question);
+        if (type == null && stage == null && district == null && unit == null && officer == null && period == null && place.find()) return Reading.not("unknown_name", place.group(1));
         boolean named = type != null || stage != null || district != null || unit != null || officer != null || period != null || group != null, rising = RISING.matcher(question).find();
         if (measure == Measure.STAGE_DAYS && group == null && stage == null) group = Group.STAGE;
 
@@ -148,7 +154,7 @@ class QuestionReader {
                     district == null && unit == null ? before.district() : district, or(stage, before.stage()), officer == null ? before.officerId() : officer, or(period, before.period())), false, null);
         // "How many Trap cases are at Investigation?" is about now. "How many Trap cases are there?" is about all of them.
         if (measure == null && stage != null) measure = Measure.PENDING;
-        if (measure == null && COUNT.matcher(question).find() && ABOUT_CASES.matcher(question).find()) measure = Measure.REGISTERED;
+        if (measure == null && COUNT.matcher(question).find() && ABOUT_CASES.matcher(question).find() && isPlain(question, list(options, "districts"), people)) measure = Measure.REGISTERED;
 
         if (measure == null) {
             if (!ABOUT_CASES.matcher(question).find()) return Reading.not("unclear", null);
@@ -165,6 +171,16 @@ class QuestionReader {
             if (group == null && Figure.isName(Group.class, g)) group = Group.valueOf(g);
         }
         return new Reading("ok", new Figure(measure, group, type, unit, district, stage, officer, period), rising, null);
+    }
+
+    /** True if every English word is a usual one, a name from the lists or a time. */
+    private static boolean isPlain(String question, List<Map<String, Object>> districts, List<Map<String, Object>> people) {
+        String rest = question;
+        for (Pattern known : Stream.of(TYPES.values(), STAGES.values(), GROUPS.values(), List.of(ABOUT_CASES, RANGE, PLAIN)).flatMap(Collection::stream).toList()) rest = known.matcher(rest).replaceAll(" ");
+        for (Map<String, Object> x : Stream.concat(districts.stream(), people.stream()).toList())
+            for (String word : ((String) x.get("name")).split("[^\\p{L}]+")) if (!word.isEmpty()) rest = p("\\b" + word + "\\b").matcher(rest).replaceAll(" ");
+        for (Month m : Month.values()) rest = p("\\b" + m.getDisplayName(TextStyle.SHORT, Locale.ENGLISH) + "\\w*").matcher(rest).replaceAll(" ");
+        return !Pattern.compile("[A-Za-z]{3,}").matcher(rest).find();
     }
 
     /** The AI sees the question and the lists, and nothing about any case. */
