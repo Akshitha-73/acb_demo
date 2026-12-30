@@ -12,6 +12,7 @@ function newChat() {
 function resetChat() {
   chat.running?.abort();
   chat = newChat();
+  summaries = {};
 }
 
 /** The user may have been changed in another browser tab, which shares the same session. */
@@ -41,10 +42,10 @@ const documentType = code => LABELS.en['search.type.' + code] ? say('search.type
 
 async function documents() {
   await checkSameUser();
-  cache.documents = await api('/documents');
+  [cache.documents, cache.cases] = await Promise.all([api('/documents'), api('/cases')]);
   // The case that was open last is the one the user most likely asks about.
-  const last = casePage?.data && cache.documents.find(d => d.caseUuid === casePage.data.caseId);
-  if (last && !chat.case) chat.case = {id: last.caseUuid, caseNo: last.caseId};
+  const last = casePage?.data && cache.cases.find(c => c.caseId === casePage.data.caseId);
+  if (last && !chat.case) chat.case = {id: last.caseId, caseNo: last.id};
   drawSearch();
 }
 
@@ -69,9 +70,9 @@ function drawScope() {
   const box = $('#searchScope');
   if (!box) return;
   const f = chat.filters, chip = (mode, label) => `<button type="button" class="btn chip" id="mode-${mode}" aria-pressed="${chat.mode === mode}" onclick="setChatMode('${mode}')">${label}</button>`;
-  const cases = [...new Map(cache.documents.map(d => [d.caseUuid, d.caseId]))], types = [...new Set(cache.documents.map(d => d.type))].sort();
+  const cases = [...new Map(cache.documents.map(d => [d.caseUuid, d.caseId]))], types = ['case_record', ...new Set(cache.documents.map(d => d.type))].sort();
   const option = (value, text, on) => `<option value="${esc(value)}" ${on ? 'selected' : ''}>${esc(text)}</option>`;
-  const choose = chat.mode === 'case' ? `<label class="search-choose">${say('search.whichCase')}<select class="input" id="searchCase" onchange="chooseSearchCase(this.value)">${option('', say('search.choose'))}${cases.map(([id, no]) => option(id, no, chat.case?.id === id)).join('')}</select></label>`
+  const choose = chat.mode === 'case' ? `<label class="search-choose">${say('search.whichCase')}<select class="input" id="searchCase" onchange="chooseSearchCase(this.value)">${option('', say('search.choose'))}${cache.cases.map(c => option(c.caseId, c.id, chat.case?.id === c.caseId)).join('')}</select></label>`
     : chat.mode === 'doc' ? `<label class="search-choose">${say('search.whichDocument')}<select class="input" id="searchDocument" onchange="chooseSearchDocument(this.value)">${option('', say('search.choose'))}${cases.map(([id, no]) => `<optgroup label="${esc(no)}">${cache.documents.filter(d => d.caseUuid === id).map(d => option(d.id, d.name, chat.doc?.id === d.id)).join('')}</optgroup>`).join('')}</select></label>` : '';
   const more = ['caseType', 'stage', 'unitId'].filter(k => f[k]).length;
   box.innerHTML = `<div class="search-scope"><span id="searchIn">${say('search.in')}</span><div class="chips" role="group" aria-labelledby="searchIn">${chip('case', chat.case ? say('search.thisCaseNo', {no: esc(chat.case.caseNo)}) : say('search.thisCase'))}${chip('doc', say('search.thisDocument'))}${chip('all', say('search.all'))}</div>
@@ -89,8 +90,8 @@ function setChatMode(mode) {
 }
 
 function chooseSearchCase(id) {
-  const found = cache.documents.find(d => d.caseUuid === id);
-  chat.case = found ? {id, caseNo: found.caseId} : null;
+  const found = cache.cases.find(c => c.caseId === id);
+  chat.case = found ? {id, caseNo: found.id} : null;
   drawScope();
   showSendButton();
   $('#searchCase').focus();
@@ -170,6 +171,10 @@ function askAgain() {
 
 async function ask(question, scope) {
   const mine = chat, controller = new AbortController();
+  let whole = null;
+  try { whole = scope.doc ? null : await caseToSummarise(question); } catch { /* Asking the ordinary way shows what is wrong. */ }
+  if (mine !== chat || chat.running) return;
+  if (whole) return askSummary(question, whole);
   const turn = {question, scope, state: 'searching', results: [], sentences: [], citations: [], lines: {}, differences: [], message: null};
   chat.running = controller;
   chat.shown = chat.turns.push(turn) - 1;
@@ -222,6 +227,15 @@ async function ask(question, scope) {
   }
 }
 
+/** The same summary as on the case page, in place of an answer. */
+function askSummary(question, found) {
+  chat.shown = chat.turns.push({question, scope: {case: found, filters: {}}, summary: found.id, state: 'summary', results: [], sentences: [], citations: [], lines: {}, differences: []}) - 1;
+  chat.viewing = chat.wanted = null;
+  drawAnswer();
+  drawViewer();
+  openSummary(found.id);
+}
+
 /** Reads one JSON object per line. A Telugu letter can be split between two network packets, so decode as a stream. */
 async function* jsonLines(stream) {
   const reader = stream.getReader(), decoder = new TextDecoder();
@@ -245,6 +259,7 @@ function showTurn(index) {
   $('#searchInput').value = chat.draft = turn.question;
   drawAnswer();
   drawViewer();
+  if (turn.summary) openSummary(turn.summary);
   if (turn.results.length && !['searching', 'checking'].includes(turn.state)) viewSource(turn.citations[0] || 1);
 }
 
@@ -264,6 +279,10 @@ function drawAnswer() {
   const past = chat.turns.map((x, i) => [x, i]).filter(([, i]) => i !== chat.shown).reverse();
   const earlier = past.length ? `<details class="search-past"><summary>${say('search.earlier')} (${past.length})</summary><ul>${past.map(([x, i]) => `<li><button type="button" class="text-link" onclick="showTurn(${i})">${esc(x.question)}</button></li>`).join('')}</ul></details>` : '';
   if (!turn) return box.innerHTML = `<div class="search-start"><h2>${say('search.start')}</h2><p>${say('search.start.text')}</p></div>`;
+  if (turn.summary) {
+    box.innerHTML = `<p class="search-asked">${esc(turn.question)}</p>${summaryBox(turn.summary)}${earlier}`;
+    return drawSummary(turn.summary);
+  }
   const waiting = turn.state === 'searching' ? say('search.searching') : turn.state === 'checking' ? turn.progress ? say('chat.reading', turn.progress) : say('search.checking') : '';
   const part = turn.progress, text = esc(turn.sentences.join('')).replace(/\[(\d+)\]/g, (all, n) => turn.results[n - 1] ? citeButton(n) : '');
   const filtered = Object.keys(turn.scope.filters).some(k => turn.scope.filters[k]);
@@ -286,9 +305,12 @@ function drawAnswer() {
 
 const pagesOf = r => r.pageFrom ? say('search.page', {n: r.pageFrom + (r.pageTo && r.pageTo !== r.pageFrom ? '–' + r.pageTo : '')}) : '';
 
+/** The details of a case are a source too. They have no document. */
+const sourceTitle = r => r.documentId ? r.title : say('search.type.case_record');
+
 function sourceRow(turn, n) {
   const r = turn.results[n - 1], here = chat.viewing?.source === n;
-  return `<li><button type="button" class="source ${here ? 'here' : ''}" ${here ? 'aria-current="true"' : ''} data-source="${n}" onclick="viewSource(${n},true)"><span class="cite">${n}</span><span class="source-main"><b>${esc(r.title)}</b><small>${[documentType(r.documentType), pagesOf(r)].filter(Boolean).map(esc).join(', ')}</small><small class="source-case">${esc(r.caseNo)}</small></span><span class="source-view">${say(here ? 'search.viewing' : 'search.view')}</span></button></li>`;
+  return `<li><button type="button" class="source ${here ? 'here' : ''}" ${here ? 'aria-current="true"' : ''} data-source="${n}" onclick="viewSource(${n},true)"><span class="cite">${n}</span><span class="source-main"><b>${esc(sourceTitle(r))}</b><small>${[r.documentId ? documentType(r.documentType) : r.caseNo, pagesOf(r)].filter(Boolean).map(esc).join(', ')}</small><small class="source-case">${esc(r.caseNo)}</small></span><span class="source-view">${say(here ? 'search.viewing' : 'search.view')}</span></button></li>`;
 }
 
 /* ---------- The document on the right ---------- */
@@ -298,7 +320,12 @@ async function viewSource(n, scroll) {
   const turn = chat.turns[chat.shown], r = turn?.results[n - 1];
   if (!r) return;
   const focus = document.activeElement?.dataset?.source;
-  await viewDocument(r.documentId, {source: n, pageFrom: r.pageFrom, pageTo: r.pageTo, lines: turn.lines[n] || keywordLines(r)});
+  if (!r.documentId) {
+    chat.wanted = null;
+    chat.viewing = {document: {id: 'case-' + r.caseUuid, record: true, name: sourceTitle(r), caseUuid: r.caseUuid, caseId: r.caseNo, type: 'case_record', classification: ''}, pages: [{page: null, text: r.text}], index: 0, source: n, lines: turn.lines[n] || keywordLines(r)};
+    drawAnswer();
+    drawViewer();
+  } else await viewDocument(r.documentId, {source: n, pageFrom: r.pageFrom, pageTo: r.pageTo, lines: turn.lines[n] || keywordLines(r)});
   if (focus) $(`#searchAnswer [data-source="${focus}"]`)?.focus();
   if (scroll && matchMedia('(max-width:900px)').matches) $('#searchView').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'});
 }
@@ -353,13 +380,14 @@ function drawViewer() {
   const box = $('#searchView'), v = chat.viewing;
   if (!box) return;
   if (!v) {
-    return box.innerHTML = `<div class="view-head"><h2>${say('search.yourDocuments')}</h2><span>${cache.documents.length}</span></div>${cache.documents.length ? `<ul class="view-list">${cache.documents.map(d => `<li><div><b>${esc(d.name)}</b><small>${esc([documentType(d.type), d.caseId].join(' · '))}</small></div><button type="button" class="text-link" onclick="viewDocument('${esc(d.id)}')" aria-label="${say('search.view')}: ${esc(d.name)}, ${esc(d.caseId)}">${say('search.view')}</button><button type="button" class="text-link" onclick="askAboutDocument('${esc(d.id)}')" aria-label="${say('search.ask')}: ${esc(d.name)}, ${esc(d.caseId)}">${say('search.ask')}</button></li>`).join('')}</ul>` : `<p>${say('search.noDocuments')}</p>`}`;
+    box.innerHTML = `<div class="view-head"><h2>${say('search.yourDocuments')}</h2><span>${cache.documents.length}</span></div>${cache.documents.length ? `<ul class="view-list">${cache.documents.map(d => `<li><div><b>${esc(d.name)}</b><small>${esc([documentType(d.type), d.caseId].join(' · '))} ${searchState(d.id)}</small></div><button type="button" class="text-link" onclick="viewDocument('${esc(d.id)}')" aria-label="${say('search.view')}: ${esc(d.name)}, ${esc(d.caseId)}">${say('search.view')}</button><button type="button" class="text-link" onclick="askAboutDocument('${esc(d.id)}')" aria-label="${say('search.ask')}: ${esc(d.name)}, ${esc(d.caseId)}">${say('search.ask')}</button></li>`).join('')}</ul>` : `<p>${say('search.noDocuments')}</p>`}`;
+    return showSearchStates();
   }
   const d = v.document, page = v.pages[v.index], secret = /restricted|confidential|secret/i.test(d.classification);
   box.innerHTML = `<div class="view-head"><h2>${esc(d.name)}</h2>${d.classification ? `<span class="view-class ${secret ? 'secret' : ''}">${esc(named(d.classification.charAt(0).toUpperCase() + d.classification.slice(1)))}</span>` : ''}<span id="viewPage" role="status">${v.pages.length ? say('search.pageOf', {n: v.index + 1, all: v.pages.length}) : ''}</span></div>
     <p class="view-from"><button type="button" class="text-link" onclick="openCase('${esc(d.caseUuid)}')">${esc(d.caseId)}</button> · ${esc(documentType(d.type))}<button type="button" class="text-link view-all" onclick="chat.viewing=null;drawAnswer();drawViewer()">${say('search.yourDocuments')}</button></p>
     <div class="view-desk" tabindex="0" role="region" aria-label="${esc(d.name)}"><div class="view-paper">${page ? markedText(page.text, v.lines) : say('search.noText')}</div></div>
-    <div class="view-foot"><button type="button" class="btn" id="viewBack" onclick="turnPage(-1)" ${v.index > 0 ? '' : 'disabled'}>‹ ${say('search.previous')}</button><button type="button" class="btn" id="viewNext" onclick="turnPage(1)" ${v.index < v.pages.length - 1 ? '' : 'disabled'}>${say('search.next')} ›</button><button type="button" class="btn view-open" onclick="openDocument('${esc(d.id)}',${Number(page?.page) || 0})">${say('search.openFull')}</button></div>`;
+    <div class="view-foot"><button type="button" class="btn" id="viewBack" onclick="turnPage(-1)" ${v.index > 0 ? '' : 'disabled'}>‹ ${say('search.previous')}</button><button type="button" class="btn" id="viewNext" onclick="turnPage(1)" ${v.index < v.pages.length - 1 ? '' : 'disabled'}>${say('search.next')} ›</button><button type="button" class="btn view-open" onclick="${d.record ? `openCase('${esc(d.caseUuid)}')` : `openDocument('${esc(d.id)}',${Number(page?.page) || 0})`}">${say(d.record ? 'summary.openCase' : 'search.openFull')}</button></div>`;
   const mark = $('.view-paper mark'), desk = $('.view-desk');
   if (mark) desk.scrollTop = Math.max(0, mark.getBoundingClientRect().top - desk.getBoundingClientRect().top - 60);
 }
@@ -373,7 +401,7 @@ function turnPage(by) {
 
 /* ---------- Copy, use in a document, report ---------- */
 
-const namedSource = r => [r.title, pagesOf(r), r.caseNo].filter(Boolean).join(', ');
+const namedSource = r => [sourceTitle(r), pagesOf(r), r.caseNo].filter(Boolean).join(', ');
 
 async function copyAnswer() {
   const turn = chat.turns[chat.shown], used = turn.results.map((r, i) => [r, i + 1]).filter(([, n]) => turn.citations.includes(n) || turn.lines[n]);
@@ -428,7 +456,7 @@ async function sendReport(at) {
   if (!note) { problem(say('search.report.empty')); return $('#wrongNote').focus(); }
   at.disabled = true;
   try {
-    await api('/ai/search/report', {method: 'POST', body: JSON.stringify({question: turn.question, documentId: r.documentId, note})});
+    await api('/ai/search/report', {method: 'POST', body: JSON.stringify({question: turn.question, documentId: r.documentId, caseId: r.documentId ? null : r.caseUuid, note})});
     closeDialog();
     toast(say('search.report.sent'));
   } catch (e) { problem(e.message); at.disabled = false; }
@@ -454,6 +482,37 @@ async function openCase(id) {
   } catch (e) {
     toast(t('document.caseFailed', {why: e.message}));
   }
+}
+
+/* ---------- Whether the AI search can find a document ---------- */
+
+const searchStates = {};
+let statesTimer;
+
+/** Put beside a document. showSearchStates() fills it in after the page is drawn. */
+const searchState = id => id ? `<span class="search-state" data-document="${esc(id)}">${searchStateText(id)}</span>` : '';
+
+function searchStateText(id) {
+  const s = searchStates[id];
+  if (!s) return '';
+  const colour = s.state === 'ready' ? 'good' : s.state === 'waiting' ? 'warn' : s.reason === 'not_text' ? '' : 'red';
+  return `<span class="pill ${colour}">${t('search.state.' + s.state)}</span>${s.reason ? ` <span class="state-why">${t('search.state.' + s.reason)}</span>` : ''}`;
+}
+
+/** While a document is getting ready it asks again, for at most three minutes, because a request keeps an idle session signed in. */
+async function showSearchStates(tries = 60) {
+  clearTimeout(statesTimer);
+  const boxes = () => [...document.querySelectorAll('[data-document]')], ids = [...new Set(boxes().map(b => b.dataset.document))];
+  if (!ids.length || !can('document:read')) return;
+  try {
+    for (const s of await api('/ai/search/states', {method: 'POST', body: JSON.stringify({ids})})) searchStates[s.id] = s;
+  } catch { return; }
+  for (const b of boxes()) {
+    const text = searchStateText(b.dataset.document);
+    if (b.innerHTML !== text) b.innerHTML = text;
+  }
+  clearTimeout(statesTimer);
+  if (tries && ids.some(i => searchStates[i]?.state === 'waiting')) statesTimer = setTimeout(() => showSearchStates(tries - 1), 3000);
 }
 
 /* ---------- Search index, for administrators ---------- */

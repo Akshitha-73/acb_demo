@@ -79,6 +79,8 @@ public class AnswerWriter {
         List<Result> sources = new ArrayList<>(usable.subList(0, Math.min(PASSAGES_FOR_MODEL, usable.size())));
         if (sources.stream().noneMatch(Result::otherLanguage))
             usable.stream().filter(Result::otherLanguage).findFirst().ifPresent(sources::add);
+        // The details of the case answer many questions that no document does.
+        if (sources.stream().noneMatch(Result::caseRecord)) usable.stream().filter(Result::caseRecord).findFirst().ifPresent(sources::add);
         List<Result> ordered = new ArrayList<>(sources);
         results.passages().stream().filter(p -> !sources.contains(p)).forEach(ordered::add);
         return new Arranged(new Results(ordered, results.aiAvailable(), results.caseNumbers()), sources.size());

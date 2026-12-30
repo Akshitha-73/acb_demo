@@ -68,6 +68,8 @@ acms:
     # scored 0.53 or more and unrelated ones 0.47 or less. Measure again after changing the model.
     min-similarity: 0.48
     max-results: 8
+    # Looks every minute for documents that are not in the index yet, for example because the AI was off.
+    auto-index: true
   # Reminders and escalation run every hour. The button "Run overdue check now" is only for showing them, and off by default.
   overdue-check:
     hourly: true

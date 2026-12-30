@@ -374,6 +374,10 @@ class DraftTest extends RegistrationForms {
 
     // ---------- Case summaries ----------
 
+    private List<Map<String, Object>> found(List<Map<String, Object>> lines) {
+        return lines.stream().filter(l -> l.get("type").equals("sentence")).toList();
+    }
+
     @Test
     void aCaseSummaryKeepsOnlySentencesWithASource() throws Exception {
         String id = investigating("TRAP"), document = paper(id, "Fictional room note", PAPER);
@@ -382,14 +386,49 @@ class DraftTest extends RegistrationForms {
         assertThat(sentences(lines)).containsExactly("The mediator counted the marked notes in the office room.");
         assertThat(lines.get(1)).containsEntry("type", "document").containsEntry("title", "Fictional room note");
         Map<String, Object> sentence = lines.get(2);
-        assertThat(sentence).containsEntry("document", document);
+        assertThat(sentence).containsEntry("quoted", false);
         assertThat(((List<Map<String, Object>>) sentence.get("sources")).getFirst()).containsEntry("documentId", document);
         assertThat(lines.getLast()).containsEntry("type", "done").containsEntry("outcome", "written");
         assertThat(jdbc.queryForObject("select after_data::text from audit.events where action='summarise_case' and case_id=?::uuid", String.class, id)).contains("\"sentences\": 1").doesNotContain("mediator");
         ai.chatDown = true;
         lines = ai("/cases/" + id + "/summary");
         assertThat(lines.getLast()).containsEntry("outcome", "ai_unavailable");
-        assertThat((List<String>) lines.get(2).get("lines")).as("quoted, not written").contains("The mediator counted the marked notes in the office room.", "No receipt was given.");
+        assertThat(found(lines)).hasSizeBetween(1, 3).allSatisfy(l -> {
+            assertThat(l).containsEntry("quoted", true);
+            assertThat(PAPER).as("word for word").contains((String) l.get("text"));
+        });
+    }
+
+    @Test
+    void aCaseSummaryHasAtMostThreeSentencesAndOneForEachDocument() throws Exception {
+        String id = investigating("TRAP");
+        for (int i = 1; i <= 5; i++) paper(id, "Fictional note " + i, "The mediator counted " + i + "0 marked notes in the office room. No receipt was given to witness " + i + ".");
+        ai.chatDown = true;
+        List<Map<String, Object>> quoted = found(ai("/cases/" + id + "/summary"));
+        assertThat(quoted).hasSize(3);
+        assertThat(quoted.stream().map(l -> ((List<Map<String, Object>>) l.get("sources")).getFirst().get("documentId")).distinct()).hasSize(3);
+        ai.chatDown = false;
+        ai.answer = List.of("The mediator counted the marked notes in the office room. ", "No receipt was given to the witness. ", "The marked notes were counted in the office room.");
+        assertThat(found(ai("/cases/" + id + "/summary"))).hasSizeBetween(1, 3);
+    }
+
+    @Test
+    void aCaseSummaryKnowsWhenTheCaseChanged() throws Exception {
+        String id = investigating("TRAP"), first = json(send(IO, "GET", "/cases/" + id + "/summary"), "$.version");
+        assertThat((String) json(send(IO, "GET", "/cases/" + id + "/summary"), "$.madeAt")).matches("\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d");
+        send(DG, "GET", "/cases/" + id);
+        assertThat((String) json(send(DG, "GET", "/cases/" + id + "/summary"), "$.version")).as("reading changes nothing").isEqualTo(first);
+        String last = first;
+        for (String change : List.of("update casework.trap_details set amount_demanded=6100 where case_id=?::uuid", "update casework.cases set summary='Other' where case_id=?::uuid",
+                "insert into docs.evidence_items(case_id,evidence_type,description,custody_status) values (?::uuid,'documentary','Fictional','collected')")) {
+            jdbc.update(change, id);
+            String now = json(send(IO, "GET", "/cases/" + id + "/summary"), "$.version");
+            assertThat(now).as(change).isNotEqualTo(last);
+            last = now;
+        }
+        String other = json(register(signedInAs(IO), form("DISCREET_ENQUIRY", IO)), "$.caseId");
+        assertThat(send("demo.io2", "GET", "/cases/" + other + "/summary").statusCode()).isEqualTo(404);
+        assertThat(send("acb.harika.020", "GET", "/cases/" + other + "/summary").statusCode()).isEqualTo(403);
     }
 
     @Test

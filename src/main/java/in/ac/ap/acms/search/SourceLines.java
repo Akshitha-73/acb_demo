@@ -70,7 +70,7 @@ final class SourceLines {
         for (Map.Entry<Integer, Set<String>> source : lines.entrySet()) for (String line : source.getValue())
             for (int other = 1; other <= results.size(); other++) {
                 Result mine = results.get(source.getKey() - 1), theirs = results.get(other - 1);
-                if (mine.documentId().equals(theirs.documentId()) || !mine.caseUuid().equals(theirs.caseUuid())) continue;
+                if (Objects.equals(mine.documentId(), theirs.documentId()) || !mine.caseUuid().equals(theirs.caseUuid())) continue;
                 String closest = checker.lineBehind(line, other).orElse(null);
                 if (closest == null || !sameThing(line, closest)) continue;
                 for (String kind : List.of("time", "amount")) {

@@ -7,7 +7,7 @@
 function documentsPart(c) {
   const d = c.documents;
   if (!d.items.length && !d.types.length) return '';
-  const row = i => `<li><div class="work-main"><b>${esc(i.title)}</b> <span class="pill ${PAPER_PILL[i.status]}">${t('paper.status.' + i.status)}</span><br><small>${[t('paper.type.' + i.type), i.documentNo, i.author, i.updatedAt].filter(Boolean).map(esc).join(' · ')}</small></div>
+  const row = i => `<li><div class="work-main"><b>${esc(i.title)}</b> <span class="pill ${PAPER_PILL[i.status]}">${t('paper.status.' + i.status)}</span><br><small>${[t('paper.type.' + i.type), i.documentNo, i.author, i.updatedAt].filter(Boolean).map(esc).join(' · ')}${i.documentId ? ' ' + searchState(i.documentId) : ''}</small></div>
     <div class="work-actions">${button(t('action.open'), `openPaper('${esc(i.id)}')`)}</div></li>`;
   return `<div class="panel page-part work"><div class="part-head"><h2>${t('paper.part')} (${d.items.length})</h2>${d.types.length ? button(t('paper.create'), 'newPaper()', 'btn primary') : ''}</div>
     ${d.items.length ? `<ul class="work-list">${d.items.map(row).join('')}</ul>` : `<p class="field-hint">${t('paper.none')}</p>`}</div>`;
@@ -19,12 +19,13 @@ const PAPER_PILL = {draft: '', in_review: 'warn', returned: 'red', approved: 'bl
 
 async function creation() {
   const d = await api('/drafts'), forMe = i => i.canDecide || i.canConfirm, waiting = d.items.filter(forMe), rest = d.items.filter(i => !forMe(i));
-  const row = i => `<li><div class="work-main"><b>${esc(i.title)}</b> <span class="pill ${PAPER_PILL[i.status]}">${t('paper.status.' + i.status)}</span><br><small>${[i.caseNo, t('paper.type.' + i.type), i.documentNo, i.author, i.updatedAt].filter(Boolean).map(esc).join(' · ')}</small></div>
+  const row = i => `<li><div class="work-main"><b>${esc(i.title)}</b> <span class="pill ${PAPER_PILL[i.status]}">${t('paper.status.' + i.status)}</span><br><small>${[i.caseNo, t('paper.type.' + i.type), i.documentNo, i.author, i.updatedAt].filter(Boolean).map(esc).join(' · ')}${i.documentId ? ' ' + searchState(i.documentId) : ''}</small></div>
     <div class="work-actions">${button(t('action.open'), `openPaper('${esc(i.id)}')`)}</div></li>`;
   const list = (title, items) => `<div class="panel page-part work"><h2>${t(title)} (${items.length})</h2>${items.length ? `<ul class="work-list">${items.map(row).join('')}</ul>` : `<p class="field-hint">${t('creation.none')}</p>`}</div>`;
   $('#content').innerHTML = head(t('creation.title'), t('creation.sub')) + `<div class="panel work"><h2 class="record-title">${t('creation.new')}</h2>${d.cases.length ? `<label class="field-hint" for="creationCase">${t('creation.case')}</label>
     <form class="search-row" onsubmit="event.preventDefault();startPaper($('#creationCase').value)"><select class="input" id="creationCase" required><option value="">${t('hint.choose')}</option>${d.cases.map(c => `<option value="${esc(c.id)}">${esc([c.caseNo, named(c.type), c.summary].filter(Boolean).join(' · '))}</option>`).join('')}</select><button class="btn primary">${t('paper.create')}</button></form>` : `<p class="field-hint">${t('creation.noCases')}</p>`}</div>`
     + (waiting.length ? list('creation.waiting', waiting) : '') + list('creation.documents', rest);
+  showSearchStates();
 }
 
 /** The same steps as "Create document" on the case page. */

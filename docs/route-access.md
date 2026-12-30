@@ -70,6 +70,7 @@ A complaint linked to a case follows that case. An unlinked one is open to DG, A
 | `POST /api/ai/search` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/ai/search/answer` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/ai/search/report` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/ai/search/states` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/ai/analytics` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `GET /api/figures/options` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/figures/overview` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
@@ -94,6 +95,7 @@ Who can change the case can write a document for it. The DG can too, and an ADG 
 | `POST /api/drafts/{id}/versions/{no}/restore` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `GET /api/drafts/{id}/check` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/drafts/{id}/case-seen` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `GET /api/cases/{caseId}/summary` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/cases/{caseId}/summary` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/drafts/{id}/sections/{key}/write` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/drafts/{id}/suggest` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |

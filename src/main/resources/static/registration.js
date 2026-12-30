@@ -486,6 +486,7 @@ async function showCase(id) {
     + (r.recorded ? part(t('record.details'), lines(extra) + `<p class="field-hint">${t('field.legalSections')}: ${t('hint.legal')}</p>`) + part(t('step.details'), lines(details) + (r.type === 'DA' && r.details ? calculation(r.details) : ''))
       : part(t('record.details'), `<p class="field-hint">${t('record.old')}</p>`))
     + (c.linkedCases.length ? part(t('record.links'), c.linkedCases.map(l => item(l.caseNo, t(l.cameFromThis ? 'record.ledTo' : 'record.cameFrom') + ' · ' + named(l.category), t('action.open'), `showCase('${esc(l.caseId)}')`)).join('')) : '');
+  showSearchStates();
 }
 
 /** Back to the page the case was opened from. The case register keeps its search. */

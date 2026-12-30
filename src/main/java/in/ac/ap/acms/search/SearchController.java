@@ -1,6 +1,7 @@
 package in.ac.ap.acms.search;
 
 import in.ac.ap.acms.Problem;
+import in.ac.ap.acms.access.CaseAccess;
 import in.ac.ap.acms.access.CurrentUser;
 import in.ac.ap.acms.access.Needs;
 import in.ac.ap.acms.search.AnswerWriter.Answer;
@@ -31,24 +32,31 @@ import java.util.UUID;
 public class SearchController {
     static final String NOTHING_FOUND = "No matching information found in documents you can access.";
     static final String KEYWORDS_ONLY = "The AI service is not available. These are keyword matches only.";
-    private static final int MAX_QUESTION = 500;
+    private static final int MAX_QUESTION = 500, MAX_DOCUMENTS = 2000;
 
     public record SearchRequest(String question, String caseType, String stage, UUID unitId, LocalDate from, LocalDate to, UUID documentId, UUID caseId, String documentType) {
     }
 
-    public record WrongAnswer(String question, UUID documentId, String note) {
+    public record WrongAnswer(String question, UUID documentId, UUID caseId, String note) {
+    }
+
+    public record Documents(List<UUID> ids) {
     }
 
     private final PassageSearch search;
     private final SearchAudit audit;
     private final AnswerWriter writer;
+    private final DocumentIndexer indexer;
+    private final CaseAccess access;
     private final ObjectMapper json;
     private final CurrentUser currentUser;
 
-    public SearchController(PassageSearch search, SearchAudit audit, AnswerWriter writer, ObjectMapper json, CurrentUser currentUser) {
+    public SearchController(PassageSearch search, SearchAudit audit, AnswerWriter writer, DocumentIndexer indexer, CaseAccess access, ObjectMapper json, CurrentUser currentUser) {
         this.search = search;
         this.audit = audit;
         this.writer = writer;
+        this.indexer = indexer;
+        this.access = access;
         this.json = json;
         this.currentUser = currentUser;
     }
@@ -131,9 +139,19 @@ public class SearchController {
         String question = clean(wrong.question()), note = clean(wrong.note());
         if (question.isEmpty() || question.length() > MAX_QUESTION) throw new Problem(HttpStatus.BAD_REQUEST, "report_question", "The question is missing or too long");
         if (note.isEmpty() || note.length() > MAX_QUESTION) throw new Problem(HttpStatus.BAD_REQUEST, "report_note", "Say what is wrong, in at most 500 characters");
-        UUID caseId = wrong.documentId() == null ? null : search.caseOf(userId, wrong.documentId())
+        UUID caseId = wrong.documentId() == null ? wrong.caseId() : search.caseOf(userId, wrong.documentId())
                 .orElseThrow(() -> new Problem(HttpStatus.NOT_FOUND, "document_not_found", "Document not found"));
+        if (wrong.documentId() == null && caseId != null) access.requireReader(userId, caseId);
         audit.reportWrong(userId, question, wrong.documentId(), caseId, note);
+    }
+
+    /** Whether the AI search can find these documents yet. Documents that the user cannot open are left out. */
+    @PostMapping("/states")
+    @Needs("document:read")
+    public List<DocumentIndexer.State> states(@RequestBody Documents documents) {
+        List<UUID> ids = documents.ids() == null ? List.of() : documents.ids();
+        if (ids.size() > MAX_DOCUMENTS || ids.stream().anyMatch(java.util.Objects::isNull)) throw new Problem(HttpStatus.BAD_REQUEST, "too_many_documents", "Too many documents at once");
+        return indexer.states(search.readable(currentUser.requireId(), ids));
     }
 
     private static String clean(String text) {

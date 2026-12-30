@@ -66,7 +66,7 @@ public class EvidenceService {
         boolean editor = access.canEditCase(userId, caseId), senior = editor && access.isSeniorOfficer(userId);
         List<Map<String, Object>> items = jdbc.queryForList("""
                 select e.evidence_id::text id, e.evidence_no number, coalesce(l.label, e.evidence_type) type, e.description, h.display_name holder, e.storage_location location, e.custody_status status,
-                       v.original_filename "fileName", v.size_bytes "fileSize", t.transfer_id::text "transferId", r.display_name "transferTo", t.purpose "transferPurpose", t.is_handover "handover",
+                       v.original_filename "fileName", v.size_bytes "fileSize", v.document_id::text "documentId", t.transfer_id::text "transferId", r.display_name "transferTo", t.purpose "transferPurpose", t.is_handover "handover",
                        e.current_custodian_id holder_id, t.to_user_id receiver_id, t.sent_by sender_id,
                        x.transfer_id::text "outsideId", x.organisation "outsideName", x.person "outsidePerson", x.sent_on::text "outsideOn", x.reference_no "outsideReference"
                 from docs.evidence_items e
@@ -115,8 +115,7 @@ public class EvidenceService {
                 left join iam.users h on h.user_id = e.current_custodian_id left join iam.users c on c.user_id = e.collected_by where e.evidence_id = :id
                 """, id));
         result.put("file", !item.hasFile() ? null : jdbc.queryForMap("""
-                select v.original_filename name, v.size_bytes size, v.mime_type type, v.sha256, to_char(v.uploaded_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI') "uploadedAt", u.display_name "uploadedBy", v.ocr_status text,
-                       exists (select 1 from docs.search_index_state s where s.document_id = v.document_id and s.status = 'indexed') searchable
+                select v.original_filename name, v.size_bytes size, v.mime_type type, v.sha256, to_char(v.uploaded_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI') "uploadedAt", u.display_name "uploadedBy", v.document_id::text "documentId"
                 from docs.document_versions v left join iam.users u on u.user_id = v.uploaded_by where v.document_version_id = :version
                 """, Map.of("version", item.versionId())));
         if (result.get("file") instanceof Map<?, ?> file) result.put("canPreview", FileType.canPreview((String) file.get("type")));
