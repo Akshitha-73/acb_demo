@@ -19,6 +19,7 @@ import java.sql.Types;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.*;
+import java.util.stream.Stream;
 
 /**
  * The setup of the agents, and who has switched them on. An agent for everyone has no owner, and the administrator sets it up.
@@ -67,6 +68,11 @@ public class AgentService {
         return one(SHARED, Map.of("id", id));
     }
 
+    /** The name of an agent in a rule. owner: of the rule, null for a rule for everyone. An own agent keeps its name for its owner after it was deleted. */
+    String nameFor(UUID owner, UUID id) {
+        return owner == null ? shared(id).name() : one("where (owner_id is null or owner_id = :user)", Map.of("id", id, "user", owner)).name();
+    }
+
     private Agent own(UUID userId, UUID id) {
         return one(OWN, Map.of("id", id, "user", userId));
     }
@@ -104,9 +110,9 @@ public class AgentService {
                 """, values);
     }
 
-    /** For the lists of a workflow rule: never an officer's own agent. */
-    List<Map<String, Object>> agentNames() {
-        return agents(SHARED, Map.of()).stream().map(a -> Map.<String, Object>of("code", a.id().toString(), "name", a.name(), "active", a.active())).toList();
+    /** For the lists of a workflow rule: the agents for everyone, and for an own rule also the agents of its owner. */
+    List<Map<String, Object>> agentNames(UUID owner) {
+        return Stream.concat(owner == null ? Stream.of() : agents(OWN, Map.of("user", owner)).stream(), agents(SHARED, Map.of()).stream()).map(a -> Map.<String, Object>of("code", a.id().toString(), "name", a.name(), "active", a.active())).toList();
     }
 
     // ---------- For the people who run agents ----------
@@ -217,7 +223,7 @@ public class AgentService {
     }
 
     /** owner: null for an agent for everyone. An officer chooses only from the officers of the cases they can open. */
-    private Map<String, List<Map<String, Object>>> lists(UUID owner) {
+    Map<String, List<Map<String, Object>>> lists(UUID owner) {
         Map<String, List<Map<String, Object>>> lists = lists();
         if (owner == null) return lists;
         lists = new HashMap<>(lists);

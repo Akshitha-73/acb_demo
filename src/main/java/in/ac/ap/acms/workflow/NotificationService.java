@@ -53,15 +53,15 @@ public class NotificationService {
                 """, Map.of("to", to, "run", runId, "code", (worked ? Code.AGENT_READY : Code.AGENT_FAILED).name()));
     }
 
-    /** From a workflow rule. The same rule tells a person once for each event. Returns whether it was sent: not if they cannot open the case. */
-    public boolean tellFromRule(UUID to, UUID caseId, UUID ruleId, String event) {
+    /** From a workflow rule. The same rule tells a person once for each event. dueOn: only for a due date. Returns whether it was sent: not if they cannot open the case. */
+    public boolean tellFromRule(UUID to, UUID caseId, UUID ruleId, String event, LocalDate dueOn) {
         if (!access.canReadCase(to, caseId)) return false;
         return jdbc.update("""
-                insert into iam.notifications(user_id, case_id, rule_id, template_code, title, body, source_key) values (:to, :case, :rule, 'RULE', 'You have a case update', 'You have a case update', 'rule:' || :rule || ':' || :event)
-                on conflict (user_id, source_key) do nothing""", Map.of("to", to, "case", caseId, "rule", ruleId, "event", event)) == 1;
+                insert into iam.notifications(user_id, case_id, rule_id, template_code, title, body, source_key, due_on) values (:to, :case, :rule, 'RULE', 'You have a case update', 'You have a case update', 'rule:' || :rule || ':' || :event, :due)
+                on conflict (user_id, source_key) do nothing""", new MapSqlParameterSource("to", to).addValue("case", caseId).addValue("rule", ruleId).addValue("event", event).addValue("due", dueOn, Types.DATE)) == 1;
     }
 
-    /** For the DG: a rule is waiting for a decision, or it stopped itself. */
+    /** For the DG, or the owner of an own rule: a rule is waiting for a decision, or it stopped itself. */
     public void tellAboutRule(UUID to, UUID ruleId, Code code, String key) {
         jdbc.update("insert into iam.notifications(user_id, rule_id, template_code, title, body, source_key) values (:to, :rule, :code, 'A workflow rule', 'A workflow rule', :code || ':' || :rule || ':' || :key) on conflict (user_id, source_key) do nothing",
                 Map.of("to", to, "rule", ruleId, "code", code.name(), "key", key));

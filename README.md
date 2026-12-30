@@ -205,7 +205,8 @@ confirmed by ACB.
   `acms_owner` or `postgres` password could still remove the protection. The app has neither.
 - **Supervisors:** an administrator sets one per officer under Users. That person can then open the officer's Discreet
   Enquiries, so every change is audited for DG and ADG to see.
-- **AI workflow rules:** an administrator sets them up, and nothing runs until the DG approves: `docs/ai-rules.md`.
+- **AI workflow rules:** an administrator sets them up, and nothing runs until the DG approves. The Inspector, DSP and DG can also
+  make private rules that act only for themselves: `docs/ai-rules.md`.
 - **AI agents:** administrators create the ones for everyone. An Inspector, DSP or DG can also create private ones: `docs/ai-agents.md`.
   The AI that reads a description is given no case data.
 

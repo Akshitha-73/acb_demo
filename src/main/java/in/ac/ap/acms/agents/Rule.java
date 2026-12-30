@@ -8,16 +8,25 @@ import java.util.*;
 
 /**
  * A workflow rule: when something happens, if the case fits, then up to three actions from the fixed list.
- * No action can assign an officer, change a stage, approve or close. days: only for an overdue case, and at least 1.
+ * No action can assign an officer, change a stage, approve or close. days: only for an overdue case or one that is due soon, and at least 1.
+ * An own rule acts only for its owner: NOTIFY_ME, ADD_TASK on a case assigned to them, or RUN_AGENT for "me". DUE_IN is only for own rules.
  */
 public record Rule(When when, Integer days, String caseType, String stage, UUID unitId, String district, UUID officerId, List<Action> then) {
     static final int MOST_ACTIONS = 3;
 
-    public enum When {CASE_REGISTERED, STAGE_CHANGED, OVERDUE, EVIDENCE_ADDED, DOCUMENT_APPROVED, CLOSURE_REQUESTED}
+    public enum When {CASE_REGISTERED, STAGE_CHANGED, OVERDUE, EVIDENCE_ADDED, DOCUMENT_APPROVED, CLOSURE_REQUESTED, DUE_IN;
 
-    public enum Do {NOTIFY_OFFICER, NOTIFY_SUPERVISOR, ADD_TASK, RUN_AGENT}
+        boolean hasDays() {
+            return this == OVERDUE || this == DUE_IN;
+        }
+    }
 
-    /** title and dueDays: for a task. agentId and who (officer or supervisor): for an agent. */
+    public enum Do {NOTIFY_OFFICER, NOTIFY_SUPERVISOR, ADD_TASK, RUN_AGENT, NOTIFY_ME}
+
+    /** For whom an own rule runs an agent. */
+    static final String ME = "me";
+
+    /** title and dueDays: for a task. agentId and who (officer or supervisor, or me in an own rule): for an agent. */
     public record Action(Do does, String title, Integer dueDays, UUID agentId, String who) {
         Map<String, Object> toMap() {
             Map<String, Object> map = new LinkedHashMap<>();

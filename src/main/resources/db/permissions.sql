@@ -63,5 +63,5 @@ GRANT INSERT, UPDATE (named, version) ON ai.chat_turn_cases TO acms_app;
 GRANT UPDATE (title, case_id, last_used_at) ON ai.chats TO acms_app;
 GRANT UPDATE (outcome, events) ON ai.chat_turns TO acms_app;
 GRANT INSERT ON ai.case_rules, ai.rule_decisions, ai.rule_runs TO acms_app;
-GRANT UPDATE (name, description, rule, version, status, is_on, active_from, paused_at, updated_at) ON ai.case_rules TO acms_app;
+GRANT UPDATE (name, description, rule, version, status, is_on, active_from, paused_at, updated_at, deleted_at, looked_at) ON ai.case_rules TO acms_app;
 GRANT UPDATE (status, results) ON ai.rule_runs TO acms_app;

@@ -148,6 +148,16 @@ public class AgentRunner {
         }
     }
 
+    /** Whether this person can run the agent now: their own one or one for everyone, not switched off and not deleted. */
+    boolean mayRun(UUID userId, UUID agentId) {
+        try {
+            agents.active(userId, agentId);
+            return access.account(userId).filter(a -> a.permissions().contains("agent:read")).isPresent();
+        } catch (in.ac.ap.acms.Problem e) {
+            return false;
+        }
+    }
+
     /** Without the person: the note is written, and the bell tells them. Returns whether it worked. */
     boolean runAndTell(UUID userId, UUID agentId) {
         UUID run = run(userId, agentId, true);

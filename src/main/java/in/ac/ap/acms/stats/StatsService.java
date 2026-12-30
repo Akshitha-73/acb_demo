@@ -434,10 +434,10 @@ public class StatsService {
 
     // ---------- Worth checking ----------
 
-    /** Without own_agents and chat_days, which are in the same table: see AgentService and Chats. */
+    /** Without own_agents, own_rules and chat_days, which are in the same table: see AgentService, RuleService and Chats. */
     public Map<String, Integer> limits() {
         Map<String, Integer> result = new LinkedHashMap<>();
-        jdbc.query("select code, value from workflow.pattern_limits where code not in ('own_agents', 'chat_days') order by array_position(array['rise_percent', 'rise_cases', 'slow_cases', 'load_times', 'load_cases', 'quiet_days'], code)", r -> {
+        jdbc.query("select code, value from workflow.pattern_limits where code not in ('own_agents', 'own_rules', 'chat_days') order by array_position(array['rise_percent', 'rise_cases', 'slow_cases', 'load_times', 'load_cases', 'quiet_days'], code)", r -> {
             result.put(r.getString(1), r.getInt(2));
         });
         return result;
