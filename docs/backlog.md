@@ -41,6 +41,18 @@ The model joins a third-person subject with a first-person verb: "సాక్�
 The model obeyed commands hidden in a test document. The checks blocked that text, so nobody saw it. A larger model should be tested with
 the same documents: `docs/ai-search-unseen-questions.md`.
 
+## ask-fixes: the next task after the AI rules and the clean-up of the old sample cases
+
+Not started.
+
+- **Any field:** a question in English or Telugu, also with spelling mistakes, can be about any field stored in a case, in AI search and in AI analytics. Both use one shared list of
+  fields, taken from the real forms.
+- **AI search:** "explain what this case is", "describe" and "what is this about" show the case summary. Today they are refused.
+- **AI analytics:** filter, count, group, total and average any suitable field, including amounts. Today "cases based on amount received" says "The app does not store that", which is wrong.
+- **Amounts:** never add different kinds of amounts together. A missing value is shown as "Not recorded", not 0. If the question is unclear, ask one short question.
+- **The AI only picks from the list.** The database gives every value. The access rules and the source checker stay the same.
+- **Test:** 40 questions. Their expected answers come from SQL, written first.
+
 ## AI workflow setup (4.1.9)
 
 - **Rule cards:** the sample cards on Investigation workflow are hidden, because nothing ran from them. The rows are still in
