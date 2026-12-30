@@ -12,7 +12,7 @@ The short list of what is done and what comes next. Details are in `docs/backlog
 
 ## Next, one at a time
 
-1. **Clean up the old sample cases** (ACB/2026/00001 to 00100). Try it on a copy and show the dashboards before and after. Run it on the live app only after approval.
+1. **Clean up the old sample cases** (ACB/2026/00001 to 00100). Tried on a copy on 2026-12-30, with undo: it works. **Waiting for approval** to run it on the live app.
 2. **ask-fixes**, on its own branch, after 1 is approved. First show the list of case fields and wait for approval.
 
 ## Waiting for a decision
