@@ -3,6 +3,7 @@ package in.ac.ap.acms.agents;
 import in.ac.ap.acms.Problem;
 import in.ac.ap.acms.access.AuditLog;
 import in.ac.ap.acms.access.CaseAccess;
+import in.ac.ap.acms.access.Needs;
 import in.ac.ap.acms.agents.AgentService.Agent;
 import in.ac.ap.acms.agents.Job.Check;
 import in.ac.ap.acms.stats.Figure;
@@ -96,7 +97,7 @@ public class AgentRunner {
     // ---------- Running ----------
 
     UUID run(UUID userId, UUID agentId, boolean scheduled) {
-        Agent agent = agents.active(agentId);
+        Agent agent = agents.active(userId, agentId);
         UUID run = UUID.randomUUID();
         jdbc.update("insert into ai.agent_runs(run_id, case_agent_id, user_id, name, job, scheduled, started_at) values (:run, :agent, :user, :name, cast(:job as jsonb), :scheduled, :now)",
                 Map.of("run", run, "agent", agentId, "user", userId, "name", agent.name(), "job", json.writeValueAsString(agent.job().toMap()), "scheduled", scheduled, "now", now()));
@@ -116,7 +117,9 @@ public class AgentRunner {
             jdbc.update("update ai.agent_runs set status = 'failed', finished_at = :now where run_id = :run", Map.of("run", run, "now", now()));
         }
         // How many cases were found is not written to the audit log, because other people read it.
-        audit.record(userId, "agent_run", "agent_run", run, null, null, Map.of("agent", agent.name(), "scheduled", scheduled, "status", status), "AI agent run");
+        Map<String, Object> after = new HashMap<>(AgentService.audited(agent));
+        after.putAll(Map.of("scheduled", scheduled, "status", status));
+        audit.record(userId, "agent_run", "agent_run", run, null, null, after, "AI agent run");
         return run;
     }
 
@@ -127,15 +130,17 @@ public class AgentRunner {
     /** Every scheduled run whose time has come. If several were missed because the app was off, there is one run and not several. */
     public void runDue() {
         jdbc.update("update ai.agent_runs set status = 'failed', finished_at = :now where status = 'running' and started_at < :old", Map.of("now", now(), "old", Timestamp.from(clock.instant().minus(Duration.ofMinutes(10)))));
-        List<Map<String, Object>> due = jdbc.queryForList("select u.case_agent_id, u.user_id, u.next_run_at from ai.agent_users u join ai.case_agents a using (case_agent_id) where u.is_on and a.is_active and u.next_run_at <= :now order by u.next_run_at, u.user_id", Map.of("now", now()));
+        List<Map<String, Object>> due = jdbc.queryForList("select u.case_agent_id, u.user_id, u.next_run_at, a.owner_id is not null own from ai.agent_users u join ai.case_agents a using (case_agent_id) where u.is_on and a.is_active and a.deleted_at is null and (a.owner_id is null or a.owner_id = u.user_id) and u.next_run_at <= :now order by u.next_run_at, u.user_id", Map.of("now", now()));
         for (Map<String, Object> d : due) {
             UUID agentId = (UUID) d.get("case_agent_id"), userId = (UUID) d.get("user_id");
             try {
-                Instant next = agents.agent(agentId).timing().next(clock.instant());
+                Instant next = agents.active(userId, agentId).timing().next(clock.instant());
                 // Whoever moves the time on does the run, so it cannot happen twice.
                 int mine = jdbc.update("update ai.agent_users set next_run_at = :next where case_agent_id = :agent and user_id = :user and next_run_at = :due",
                         new MapSqlParameterSource("agent", agentId).addValue("user", userId).addValue("due", d.get("next_run_at")).addValue("next", next == null ? null : Timestamp.from(next), Types.TIMESTAMP));
-                if (mine == 0 || access.account(userId).filter(a -> a.permissions().contains("agent:read")).isEmpty()) continue;
+                // A disabled user has no account, so nothing runs for them. The time still moves on, so nothing is made up later.
+                String needed = (Boolean) d.get("own") ? Needs.OWN_AGENT : "agent:read";
+                if (mine == 0 || access.account(userId).filter(a -> a.permissions().contains(needed)).isEmpty()) continue;
                 runAndTell(userId, agentId);
             } catch (RuntimeException e) {
                 log.error("A scheduled run of agent {} failed", agentId, e);

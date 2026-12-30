@@ -174,8 +174,15 @@ Who can change the case can write a document for it. The DG can too, and an ADG 
 | `POST /api/agents` | no| no| no| no| no| no| no| no| no | yes | no |
 | `PUT /api/agents/{id}` | no| no| no| no| no| no| no| no| no | yes | no |
 | `PUT /api/agents/{id}/active` | no| no| no| no| no| no| no| no| no | yes | no |
+| `PUT /api/agents/limit` | no | no | no | no | no | no | no | no | no | yes | no |
+| `GET /api/agents/mine` | yes | no | no | no | no | no | yes | yes | no | no | no |
+| `POST /api/agents/mine/describe` | yes | no | no | no | no | no | yes | yes | no | no | no |
+| `POST /api/agents/mine` | yes | no | no | no | no | no | yes | yes | no | no | no |
+| `PUT /api/agents/mine/{id}` | yes | no | no | no | no | no | yes | yes | no | no | no |
+| `DELETE /api/agents/mine/{id}` | yes | no | no | no | no | no | yes | yes | no | no | no |
 
 Everybody sees only their own runs, and only the cases they can open at that moment. Another person's run looks like a missing one.
+The `mine` routes are for an officer's own agents. Another person's own agent looks like a missing one on every route, for the administrator too.
 
 ## AI workflow rules
 

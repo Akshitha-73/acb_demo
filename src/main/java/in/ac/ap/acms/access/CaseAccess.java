@@ -213,6 +213,9 @@ public class CaseAccess {
                 union
                 select 'director' from iam.user_roles ur join iam.roles r on r.role_id = ur.role_id and r.is_active and r.code = 'DG'
                 where ur.user_id = :userId and ur.valid_from <= now() and (ur.valid_to is null or ur.valid_to > now())
+                union
+                select 'own-agent' from iam.user_roles ur join iam.roles r on r.role_id = ur.role_id and r.is_active and r.code in ('INSPECTOR', 'DSP', 'DG')
+                where ur.user_id = :userId and ur.valid_from <= now() and (ur.valid_to is null or ur.valid_to > now())
                 """, user, String.class));
         if (registrationUnit(userId).isPresent()) permissions.add(Needs.REGISTRAR);
         return Optional.of(new Account(permissions, (Boolean) active.getFirst().get("must_change"), (Integer) active.getFirst().get("session_version")));

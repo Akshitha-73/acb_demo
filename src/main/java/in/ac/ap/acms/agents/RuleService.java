@@ -67,7 +67,7 @@ public class RuleService {
         m.put("on", s.on());
         m.put("paused", s.paused());
         Map<String, Object> names = new LinkedHashMap<>(agents.names(s.rule().unitId(), s.rule().officerId(), s.rule().district(), s.rule().caseType()));
-        for (Action a : s.rule().then()) if (a.agentId() != null) names.put(a.agentId().toString(), agents.agent(a.agentId()).name());
+        for (Action a : s.rule().then()) if (a.agentId() != null) names.put(a.agentId().toString(), agents.shared(a.agentId()).name());
         m.put("names", names);
         m.put("decisions", jdbc.queryForList("select version, approved, reason, u.display_name \"by\", to_char(decided_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI') \"time\" from ai.rule_decisions d join iam.users u on u.user_id = d.decided_by where rule_id = :id order by decided_at desc limit 5", Map.of("id", s.id())));
         return m;

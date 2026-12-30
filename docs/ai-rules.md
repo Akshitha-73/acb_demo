@@ -1,6 +1,6 @@
 # AI workflow rules
 
-A rule says: **when** something happens, **if** the case fits, **then** do up to three things. It can tell the officer or the supervisor, add a task for the officer, or run an AI agent. It has no way to assign an officer, change a stage, approve or close.
+A rule says: **when** something happens, **if** the case fits, **then** do up to three things. It can tell the officer or the supervisor, add a task for the officer, or run an AI agent for everyone, never an officer's own one. It has no way to assign an officer, change a stage, approve or close.
 
 1. **Describe.** An administrator types the rule in English or Telugu. Fixed rules read the usual words, and the AI reads the text too. The page shows the text beside When, If and Then, and marks what was guessed, missing, not possible or not used.
 2. **Check and save.** The administrator corrects the form and ticks that it was checked. The rule is off and waits for the DG.

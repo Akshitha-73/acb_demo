@@ -210,6 +210,16 @@ Demo assumptions, to be confirmed by ACB.
 - An approved enquiry report, chargesheet draft or other document can be the final report for closure.
 - "Put DEMO-013 back" also puts the practice documents away. Nothing is deleted.
 
+## AI agents
+
+- **Changed on 2026-12-30.** Before, only the administrator created agents. Now the Inspector, the DSP and the DG can each create their own too.
+- An own agent is private. Only its owner can see, run, edit, schedule or delete it, or see its results.
+- It uses the same fixed checks and refusals as an agent for everyone. It only reads, and finds only cases its owner can open at that moment.
+- Each person can have 10. The administrator can change this number, and sees only how many each person has.
+- A workflow rule can run only an agent for everyone.
+- If a user is disabled, their agents stop.
+- Details: `docs/ai-agents.md`.
+
 ## Menu and look
 
 - The design is `docs/design/acms-full-app-mockup.html`. All colours and fonts are in `static/theme.css` and all icons in `static/icons.js`. The

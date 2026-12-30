@@ -198,7 +198,7 @@ public class RuleEngine {
                     yield result(action, "done", null, name);
                 }
                 case RUN_AGENT -> {
-                    if (!Boolean.TRUE.equals(jdbc.queryForObject("select is_active from ai.case_agents where case_agent_id = :id", Map.of("id", action.agentId()), Boolean.class))) yield result(action, "skipped", "agent_off", name);
+                    if (!Boolean.TRUE.equals(jdbc.queryForObject("select is_active and owner_id is null from ai.case_agents where case_agent_id = :id", Map.of("id", action.agentId()), Boolean.class))) yield result(action, "skipped", "agent_off", name);
                     if (access.account(to).filter(a -> a.permissions().contains("agent:read")).isEmpty()) yield result(action, "skipped", "nobody", name);
                     // Several events in a row need one fresh result, not several.
                     if (agents.ranLately(to, action.agentId(), clock.instant().minus(Duration.ofHours(1)))) yield result(action, "skipped", "just_ran", name);

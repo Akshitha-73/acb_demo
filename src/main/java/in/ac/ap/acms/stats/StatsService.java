@@ -238,9 +238,10 @@ public class StatsService {
 
     // ---------- Worth checking ----------
 
+    /** Without own_agents, which is in the same table: see AgentService. */
     public Map<String, Integer> limits() {
         Map<String, Integer> result = new LinkedHashMap<>();
-        jdbc.query("select code, value from workflow.pattern_limits order by array_position(array['rise_percent', 'rise_cases', 'slow_cases', 'load_times', 'load_cases', 'quiet_days'], code)", r -> {
+        jdbc.query("select code, value from workflow.pattern_limits where code <> 'own_agents' order by array_position(array['rise_percent', 'rise_cases', 'slow_cases', 'load_times', 'load_cases', 'quiet_days'], code)", r -> {
             result.put(r.getString(1), r.getInt(2));
         });
         return result;

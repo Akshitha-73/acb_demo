@@ -54,7 +54,7 @@ GRANT UPDATE (resolved_at, resolved_by) ON docs.draft_comments TO acms_app;
 GRANT INSERT, UPDATE, DELETE ON docs.search_passages, docs.search_index_state TO acms_app;
 GRANT INSERT, UPDATE ON ref.lookup_values TO acms_app;
 GRANT INSERT ON ai.interactions, reporting.report_runs, ai.case_agents, ai.agent_users, ai.agent_runs, ai.agent_run_cases TO acms_app;
-GRANT UPDATE (name, job, timing, description, is_active, updated_at) ON ai.case_agents TO acms_app;
+GRANT UPDATE (name, job, timing, description, is_active, updated_at, deleted_at) ON ai.case_agents TO acms_app;
 GRANT UPDATE (is_on, next_run_at) ON ai.agent_users TO acms_app;
 GRANT UPDATE (status, finished_at, average_days, note) ON ai.agent_runs TO acms_app;
 GRANT INSERT ON ai.case_rules, ai.rule_decisions, ai.rule_runs TO acms_app;
