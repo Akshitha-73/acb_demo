@@ -48,10 +48,23 @@ public class StatsController {
         return stats.overview(currentUser.requireId(), Figure.of(page));
     }
 
+    /** A figure chosen by hand. */
     @PostMapping("/figures")
     @Needs("analytics:read")
     public StatsService.Result count(@RequestBody Map<String, Object> figure) {
         return stats.count(currentUser.requireId(), Figure.of(figure));
+    }
+
+    /** A figure chosen by hand, with what stands out in it. */
+    @PostMapping("/figures/shown")
+    @Needs("analytics:read")
+    public Map<String, Object> shown(@RequestBody Map<String, Object> figure) {
+        return shown(currentUser.requireId(), Figure.of(figure));
+    }
+
+    private Map<String, Object> shown(UUID userId, Figure figure) {
+        StatsService.Result result = stats.count(userId, figure);
+        return Map.of("result", result, "insight", stats.insight(userId, result));
     }
 
     /** figure, and key for one row of it. */
@@ -68,12 +81,21 @@ public class StatsController {
         UUID userId = currentUser.requireId();
         String question = Objects.toString(body.get("question"), "").replace("\u0000", "").strip();
         if (question.isEmpty() || question.length() > MAX_QUESTION) throw new Problem(HttpStatus.BAD_REQUEST, "figure_question", "Type a question of up to 300 characters");
-        QuestionReader.Reading reading = reader.read(userId, question, body.get("before") == null ? null : figure(body, "before"));
+        QuestionReader.Reading reading = reader.read(userId, question, body.get("before") == null ? null : figure(body, "before"), Objects.toString(body.get("amount"), null));
         Figure figure = reading.figure();
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("outcome", reading.outcome());
         result.put("name", reading.name());
-        if (figure != null && reading.rising()) {
+        result.put("choices", reading.choices());
+        result.put("list", reading.list());
+        result.put("corrected", reading.corrected());
+        boolean ok = reading.outcome().equals("ok");
+        if (!ok) {
+            // No number is shown. The page offers these to click instead.
+            result.put("figure", reading.outcome().equals("confirm") ? figure : null);
+            result.put("close", QuestionReader.close(figure));
+        }
+        if (ok && reading.rising()) {
             // "Which case type is rising?": the fixed rule decides, and the chart shows that type month by month.
             StatsService.Rise rise = stats.rise(userId, figure, figure.group() == Group.DISTRICT ? Group.DISTRICT : Group.CASE_TYPE, stats.limits());
             boolean type = figure.group() != Group.DISTRICT;
@@ -81,7 +103,7 @@ public class StatsController {
             result.put("rise", rise.key() != null ? "found" : rise.enough() ? "none" : "short");
             result.put("riseValues", rise.values());
         }
-        if (figure != null) result.put("result", stats.count(userId, figure));
+        if (ok) result.putAll(shown(userId, figure));
         Map<String, Object> asked = new LinkedHashMap<>(Map.of("question", question, "outcome", reading.outcome()));
         if (figure != null) asked.put("figure", figure);
         audit.record(userId, "analytics", "ai_interaction", null, null, null, asked, "Question about figures");
@@ -94,10 +116,21 @@ public class StatsController {
         UUID userId = currentUser.requireId();
         Figure figure = Figure.of(body);
         StatsService.Result result = stats.count(userId, figure);
-        boolean days = figure.measure() == Measure.STAGE_DAYS;
-        StringBuilder csv = new StringBuilder("\uFEFF" + figure.group().name().toLowerCase() + ",cases" + (days ? ",average_days" : "") + "\r\n");
-        for (StatsService.Row r : result.rows()) csv.append(cell(r.key() == null ? "Not recorded" : r.name())).append(',').append(r.cases()).append(days ? "," + r.days() : "").append("\r\n");
-        csv.append("Total,").append(result.cases()).append(days ? "," + result.days() : "").append("\r\n");
+        boolean days = figure.measure() == Measure.STAGE_DAYS, calculated = figure.calc() != Figure.Calc.COUNT;
+        String amount = calculated ? "," + figure.calc().name().toLowerCase() + "_" + figure.field() : "";
+        StringBuilder csv = new StringBuilder("\uFEFF");
+        if (figure.group() == Figure.Group.NONE) {
+            csv.append("case,case_type,unit,officer,stage,status,amount\r\n");
+            for (Map<String, Object> r : stats.cases(userId, figure, null)) {
+                for (String column : List.of("id", "category", "unit", "officer", "stage", "status")) csv.append(cell(Objects.toString(r.get(column), ""))).append(',');
+                csv.append(Objects.toString(r.get("amount"), "")).append("\r\n");
+            }
+        } else {
+            csv.append(figure.group().name().toLowerCase()).append(",cases").append(days ? ",average_days" : "").append(amount).append("\r\n");
+            for (StatsService.Row r : result.rows()) csv.append(cell(r.key() == null ? "Not recorded" : r.name())).append(',').append(r.cases()).append(days ? "," + r.days() : "").append(calculated ? "," + Objects.toString(r.value(), "") : "").append("\r\n");
+        }
+        csv.append("Total,").append(result.cases()).append(days ? "," + result.days() : "").append(calculated ? "," + Objects.toString(result.value(), "") : "").append("\r\n");
+        if (result.missing() != null) csv.append("Not recorded,").append(result.missing().n()).append("\r\n");
         audit.record(userId, "download_figures", "ai_interaction", null, null, null, Map.of("figure", figure), "Figures downloaded as CSV");
         return ResponseEntity.ok().header("Content-Type", "text/csv; charset=UTF-8").header("Content-Disposition", "attachment; filename=\"acms-" + figure.measure().name().toLowerCase() + "-" + stats.today() + ".csv\"").body(csv.toString());
     }
