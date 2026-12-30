@@ -33,7 +33,7 @@ public class StatsService {
      * One row for each visible case. The district is the one recorded at registration. If none is recorded, it is the place in the name of the unit.
      * Overdue: the due date of the present stage, or a date that the hourly check watches, has passed.
      */
-    private static final String FACTS = CaseAccess.WITH_VISIBLE_CASES + """
+    public static final String FACTS = CaseAccess.WITH_VISIBLE_CASES + """
             , dated as (
                 select c.case_id, c.case_no, t.code case_type, c.primary_unit_id unit_id, c.department_id, s.code stage, o.user_id officer_id, c.status,
                        coalesce(r.district, (select l.code from ref.lookup_values l where l.lookup_type = 'district' and u.unit_name like l.label || ' %' limit 1)) district,
@@ -65,7 +65,7 @@ public class StatsService {
         this.clock = clock;
     }
 
-    LocalDate today() {
+    public LocalDate today() {
         return LocalDate.now(clock.withZone(FieldReader.INDIA));
     }
 
@@ -92,7 +92,8 @@ public class StatsService {
         };
     }
 
-    private static final String FILTERS = """
+    /** For a subquery with the columns of facts and on_day. */
+    public static final String FILTERS = """
             where (cast(:caseType as text) is null or case_type = :caseType) and (cast(:district as text) is null or district = :district) and (cast(:stage as text) is null or stage = :stage)
               and (cast(:officerId as uuid) is null or officer_id = cast(:officerId as uuid))
               and (cast(:unitId as uuid) is null or unit_id in (with recursive chosen as (select cast(:unitId as uuid) unit_id union select u.unit_id from chosen join org.units u on u.parent_unit_id = chosen.unit_id) select unit_id from chosen))
@@ -125,7 +126,7 @@ public class StatsService {
         };
     }
 
-    private MapSqlParameterSource values(UUID userId, Figure f) {
+    public MapSqlParameterSource values(UUID userId, Figure f) {
         LocalDate today = today();
         LocalDate[] days = Figure.days(f.period(), today);
         return new MapSqlParameterSource("userId", userId).addValue("today", today).addValue("caseType", f.caseType(), Types.VARCHAR).addValue("district", f.district(), Types.VARCHAR).addValue("stage", f.stage(), Types.VARCHAR)
@@ -174,6 +175,11 @@ public class StatsService {
                        case when f.pending then 'Active' else 'Disposed' end status, case when f.overdue then :today - f.due end "daysLate"
                 from chosen join facts f using (case_id) join ref.case_types t on t.code = f.case_type left join ref.lifecycle_stages s on s.code = f.stage left join org.units u on u.unit_id = f.unit_id left join iam.users o on o.user_id = f.officer_id
                 order by "daysLate" desc nulls last, f.registered desc, f.case_no limit\s""" + LISTED, values(userId, f).addValue("key", key, Types.VARCHAR));
+    }
+
+    /** Every case behind a number, not only the first of the list. */
+    public List<UUID> caseIds(UUID userId, Figure f) {
+        return jdbc.queryForList(FACTS + "select case_id from (select distinct case_id, case_no from (" + counted(f.measure()) + ") counted " + FILTERS + ") found order by case_no", values(userId, f), UUID.class);
     }
 
     /** The lists to choose from: only what belongs to cases the user can open. */
