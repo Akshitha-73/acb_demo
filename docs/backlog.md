@@ -41,17 +41,13 @@ The model joins a third-person subject with a first-person verb: "సాక్�
 The model obeyed commands hidden in a test document. The checks blocked that text, so nobody saw it. A larger model should be tested with
 the same documents: `docs/ai-search-unseen-questions.md`.
 
-## ask-fixes: the next task after the AI rules and the clean-up of the old sample cases
+## Questions about recorded fields (ask-fixes)
 
-AI analytics is done (demo-v15). The AI search part is not started.
+Built: see `docs/ask-fields.md` for the fields and the rules. The questions tested are in `src/test/resources/search-questions.tsv` (40, AI search) and `analytics-questions.tsv` (25, AI analytics). Still open:
 
-- **Any field:** a question in English or Telugu, also with spelling mistakes, can be about any field stored in a case, in AI search and in AI analytics. Both use one shared list of
-  fields, taken from the real forms.
-- **AI search:** "explain what this case is", "describe" and "what is this about" show the case summary. Today they are refused.
-- **AI analytics:** filter, count, group, total and average any suitable field, including amounts. Today "cases based on amount received" says "The app does not store that", which is wrong.
-- **Amounts:** never add different kinds of amounts together. A missing value is shown as "Not recorded", not 0. If the question is unclear, ask one short question.
-- **The AI only picks from the list.** The database gives every value. The access rules and the source checker stay the same.
-- **Test:** 40 questions. Their expected answers come from SQL, written first.
+- AI search answers about one case at a time. Questions about many cases belong in AI analytics.
+- A question with words that ACMS does not know goes to the document search, as before.
+- The Telugu words need a Telugu reader: `docs/telugu-check.md`.
 
 ## AI workflow setup (4.1.9)
 

@@ -11,11 +11,20 @@ The short list of what is done and what comes next. Details are in `docs/backlog
 | 2026-12-30 | Command that cleans up the 100 old sample cases, and undoes it | demo-v14 |
 | 2026-12-30 | The clean-up of ACB/2026/00001 to 00100 was run on the live app. Backup: `db/backup/before-clean-up.dump` | |
 | 2026-12-30 | AI analytics on every case field, with amounts, follow-ups and what stands out | demo-v15 |
+| 2026-12-30 | AI search answers questions about every recorded field and explains a case. Highest and lowest show the case. 40 questions tested | on `feature/ask-fixes`, waiting for approval |
 
 ## Next, one at a time
 
-1. **ask-fixes, AI search.** "Explain this case" shows the case summary, and every stored field can be asked about. Test with 40 questions.
+1. **ACB logo** on the login page and in the side panel.
+2. **AI search as a chat:** new look, "New chat", and it remembers earlier chats.
+3. **Word templates** in AI document creation: default ones, and ones that are uploaded.
+4. **Sample chargesheets and enquiry reports** for AI search.
+5. **Reports** (RFP Modules 3 and 7): summary with drill-down, weekly, monthly and quarterly, scheduled, average time for each stage, custom templates.
+6. **UI fixes** from `docs/ui-fixes.md`.
+7. **Small data migration demo** (RFP Module 8).
+8. **Convictions, municipality hotspots, API documentation, user manual.**
 
 ## Waiting for a decision
 
+- A Telugu reader is needed for `docs/telugu-check.md`.
 - The GitHub repository is public. Nothing is pushed until it is private.

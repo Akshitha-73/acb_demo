@@ -156,4 +156,48 @@ class AnalyticsQuestionsTest extends RegistrationForms {
         } else assertThat(rows.stream().filter(x -> x == most).count()).isGreaterThan(1);
         assertThat(JsonPath.<List<String>>read(officers, "$.insight[*].code")).contains("workload");
     }
+
+    /** The case with the highest amount, all of them if several have the same, and never a case that this user cannot open. */
+    @Test
+    void theHighestShowsEveryCaseWithThatAmountAndNoHiddenOne() throws Exception {
+        trap(900000, null);
+        trap(900000, 900000);
+        Browser dg = signedInAs("demo.dg"), other = signedInAs("demo.io2");
+        String tie = ask(dg, "What is the highest amount demanded?", null);
+        assertThat(plain(JsonPath.read(tie, "$.result.value"))).isEqualTo(plain(jdbc.queryForObject("select max(amount_demanded) from casework.trap_details", java.math.BigDecimal.class)));
+        int same = jdbc.queryForObject("select count(*)::int from casework.trap_details where amount_demanded=(select max(amount_demanded) from casework.trap_details)", Integer.class);
+        assertThat(same).isGreaterThan(1);
+        assertThat((Integer) JsonPath.read(tie, "$.result.cases")).isEqualTo(same);
+        assertThat(opened(dg, JSON.writeValueAsString(JsonPath.read(tie, "$.result.figure")), null)).isEqualTo(same);
+        assertThat((Integer) JsonPath.read(tie, "$.result.missing.n")).isPositive();
+
+        String question = "Which case has the most evidence?", before = ask(other, question, null), id = json(register(signedInAs("demo.io1"), form("DISCREET_ENQUIRY", "demo.io1")), "$.caseId"), no = jdbc.queryForObject("select case_no from casework.cases where case_id=?::uuid", String.class, id);
+        try {
+            jdbc.update("insert into docs.evidence_items(case_id,evidence_no,evidence_type,description,custody_status) select ?::uuid,'HIDDEN-'||n,'document','Hidden','held' from generate_series(1,40) n", id);
+            assertThat(plain(JsonPath.read(ask(dg, question, null), "$.result.value"))).isEqualTo("40");
+            String after = ask(other, question, null);
+            assertThat(after).isEqualTo(before);
+            assertThat(other.post("/api/figures/cases", "{\"figure\":" + JSON.writeValueAsString(JsonPath.read(after, "$.result.figure")) + "}").body()).doesNotContain(no);
+        } finally {
+            jdbc.update("update docs.evidence_items set set_aside_at=now() where case_id=?::uuid", id);
+        }
+    }
+
+    /** Complainants and witnesses are never counted, grouped, filtered or listed, and people who are accused are never ranked. */
+    @Test
+    void namesOfPrivatePeopleAreNotInFigures() throws Exception {
+        Browser dg = signedInAs("demo.dg");
+        String id = json(register(signedInAs("demo.io1"), form("TRAP", "demo.io1")), "$.caseId");
+        jdbc.update("update casework.trap_details set complainant='Okapi Person', witnesses='Okapi Witness' where case_id=?::uuid", id);
+        for (String question : List.of("Cases by complainant", "Trap cases with no complainant", "Cases with a complainant", "List the witnesses", "Trap cases by witness", "ఫిర్యాదుదారు లేని కేసులు"))
+            assertThat((String) JsonPath.read(ask(dg, question, null), "$.outcome")).as(question).isEqualTo("private_name");
+        for (String question : List.of("Which accused has the most cases?", "Cases by accused officer", "Rank the accused officers", "Top 5 accused officers", "Accused officers with the most cases"))
+            assertThat(JsonPath.<String>read(ask(dg, question, null), "$.outcome")).as(question).isIn("no_ranking", "judges");
+        for (String field : List.of("complainant", "witnesses"))
+            for (String op : List.of("HAS", "MISSING", "IS")) assertThat(dg.post("/api/figures", "{\"measure\":\"registered\",\"where\":[{\"field\":\"" + field + "\",\"op\":\"" + op + "\",\"value\":\"Okapi\"}]}").statusCode()).isEqualTo(400);
+        assertThat(dg.get("/api/figures/options").body()).doesNotContain("complainant\"").doesNotContain("Okapi");
+        for (String figure : List.of("{\"measure\":\"registered\",\"caseType\":\"TRAP\"}", "{\"measure\":\"registered\",\"group\":\"case_type\"}", "{\"measure\":\"registered\",\"calc\":\"highest\",\"field\":\"amountDemanded\"}"))
+            assertThat(dg.post("/api/figures/download", figure).body()).contains("Total,").doesNotContain("Okapi");
+        assertThat((Integer) JsonPath.read(ask(dg, "Cases against Okapi Person", null), "$.result.cases")).as("only the accused are searched").isZero();
+    }
 }

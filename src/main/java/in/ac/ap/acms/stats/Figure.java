@@ -26,7 +26,7 @@ public record Figure(Measure measure, Group group, String caseType, UUID unitId,
     public enum Group {
         NONE, MONTH, YEAR, CASE_TYPE, UNIT, DISTRICT, DEPARTMENT, STAGE, OFFICER,
         PRIORITY("priority"), STATUS("status"), OUTCOME("outcome"), SOURCE("source"), SECTION("sections"), CONFIDENTIALITY("confidentiality"), EVIDENCE_TYPE("evidenceType"), EVIDENCE_STATUS("evidenceStatus"),
-        DOCUMENT_TYPE("documentType"), TASK_STATUS("taskStatus"), ACCUSED_DEPARTMENT("accusedDepartment"), DESIGNATION("designation"), ENQUIRY_OFFICER("enquiryOfficer");
+        DOCUMENT_TYPE("documentType"), TASK_STATUS("taskStatus"), ACCUSED_DEPARTMENT("accusedDepartment"), DESIGNATION("designation"), ENQUIRY_OFFICER("enquiryOfficer"), SUPERVISOR("supervisor"), EVIDENCE_HOLDER("evidenceHolder");
 
         /** The field that is compared, or null for the columns of the case itself. A case can have several values, and is then in several groups. */
         final CaseField field;
@@ -50,7 +50,7 @@ public record Figure(Measure measure, Group group, String caseType, UUID unitId,
     public record Condition(String field, Op op, String value) {
         public Condition {
             CaseField f = CaseField.of(field).orElseThrow(Figure::unknown);
-            if (op == null) throw unknown();
+            if (op == null || f.isPrivate()) throw unknown();
             switch (op) {
                 case HAS, MISSING -> value = null;
                 case MORE, AT_LEAST, LESS, AT_MOST -> {
@@ -101,6 +101,11 @@ public record Figure(Measure measure, Group group, String caseType, UUID unitId,
 
     private static Problem otherType() {
         return new Problem(HttpStatus.BAD_REQUEST, "field_other_type", "This detail is not on the form of that case type.");
+    }
+
+    /** Highest and lowest are about single cases: the one with that amount, or all of them if several have the same. */
+    boolean isExtreme() {
+        return calc == Calc.HIGHEST || calc == Calc.LOWEST;
     }
 
     /** Without the amounts and the other fields. */

@@ -51,7 +51,7 @@ public record CaseField(String code, Kind kind, List<String> types, String sql, 
         // Witness statements are kept as documents and as evidence. Both count.
         add("statement", Kind.FLAG, "select 'yes' v " + DOCUMENTS + " and d.document_type = 'statement' union all select 'yes' " + EVIDENCE.replace("%s", "%1$s") + " and e.evidence_type in ('statement', 'OPT_04')", "(?:witness(?:es)?['’]? )?statements?|(?:సాక్షు?ల? ?)?వాంగ్మూల" + END);
         add("openTasks", Kind.FLAG, "select 'yes' v " + TASKS + " and k.status <> 'completed'", "(?:open|unfinished|pending) tasks?|పూర్తి కాని పను" + END);
-        add("linkedCases", Kind.FLAG, "select 'yes' v from casework.case_links l where l.from_case_id = %1$s or l.to_case_id = %1$s", "linked cases?|అనుసంధానించిన కేసు" + END);
+        add("linkedCases", Kind.FLAG, "select 'yes' v from casework.case_links l join visible_cases w on w.case_id in (l.from_case_id, l.to_case_id) and w.case_id <> %1$s where %1$s in (l.from_case_id, l.to_case_id)", "linked cases?|అనుసంధానించిన కేసు" + END);
         add("evidenceType", Kind.CHOICE, "select coalesce((select l.label from ref.lookup_values l where l.lookup_type = 'evidence_type' and l.code = e.evidence_type), e.evidence_type) v " + EVIDENCE, "evidence|సాక్ష్య" + END + "|సాక్ష్యాధార" + END);
         add("evidenceStatus", Kind.CHOICE, "select e.custody_status v " + EVIDENCE, "evidence status|సాక్ష్యం స్థితి");
         add("evidenceCollected", Kind.DATE, "select min((e.collected_at at time zone 'Asia/Kolkata')::date) v " + EVIDENCE, "evidence (?:was |were )?collect(?:ed|ion)|collected evidence|సాక్ష్యం సేకరించిన(?: తేదీ)?");
@@ -60,7 +60,7 @@ public record CaseField(String code, Kind kind, List<String> types, String sql, 
         add("progressNotes", Kind.FREE, "select n.note_text v from workflow.progress_notes n where n.case_id = %s and n.set_aside_at is null", "progress notes?|పురోగతి గమనిక" + END);
         add("evidenceDescription", Kind.FREE, "select e.description v " + EVIDENCE, "evidence descriptions?");
         add("evidencePlace", Kind.FREE, "select e.collected_place v " + EVIDENCE, "evidence place|where (?:the )?evidence was collected");
-        add("evidenceHolder", Kind.FREE, "select u.display_name v from docs.evidence_items e join iam.users u on u.user_id = e.current_custodian_id where e.case_id = %s and e.set_aside_at is null", "evidence holders?|holders? of (?:the )?evidence");
+        add("evidenceHolder", Kind.CHOICE, "select u.display_name v from docs.evidence_items e join iam.users u on u.user_id = e.current_custodian_id where e.case_id = %s and e.set_aside_at is null and e.custody_status <> 'withdrawn'", "evidence holders?|holders? of (?:the )?evidence");
 
         add("priority", Kind.CHOICE, "select c.priority v from casework.cases c where c.case_id = %s", "priorit(?:y|ies)|ప్రాధాన్య" + END);
         add("status", Kind.CHOICE, "select case when z.pending then 'active' else 'disposed' end v from facts z where z.case_id = %s", "status(?:es)?|స్థితి");
@@ -78,6 +78,7 @@ public record CaseField(String code, Kind kind, List<String> types, String sql, 
         add("department", Kind.CHOICE, "select z.department_id::text v from facts z where z.case_id = %s", "departments?|శాఖ");
         add("officer", Kind.CHOICE, "select z.officer_id::text v from facts z where z.case_id = %s", "(?:investigating )?officers?|దర్యాప్తు అధికారి");
 
+        add("supervisor", Kind.CHOICE, "select u.display_name v from facts z join iam.user_supervisors s on s.user_id = z.officer_id join iam.users u on u.user_id = s.supervisor_id where z.case_id = %s and (s.valid_to is null or s.valid_to > now())", "supervisors?|పర్యవేక్షణ అధికారి");
         add("accusedDepartment", Kind.CHOICE, "select o.name v from casework.case_parties p join org.departments o on o.department_id = p.department_id where p.case_id = %s and p.role_in_case in ('accused', 'subject')", "accused(?: officers?['’]?s?)? departments?|departments? of (?:the )?accused(?: officers?)?|నిందిత" + END + "(?: అధికారి)? శాఖ" + END);
         add("designation", Kind.CHOICE, "select p.designation v " + ACCUSED, "designations?|హోదా" + END);
         add("accusedName", Kind.TEXT, "select p.person_name v " + ACCUSED, "accused(?: officers?| persons?)?|నిందిత" + END + "(?: అధికారి" + END + ")?|నిందితు" + END);
@@ -86,7 +87,7 @@ public record CaseField(String code, Kind kind, List<String> types, String sql, 
         add("receiptDate", Kind.DATE, "select min((m.received_at at time zone 'Asia/Kolkata')::date) v from casework.case_receipts l join casework.receipts m using (receipt_id) where l.case_id = %s", "receipt dates?|dates? of (?:the )?receipts?|రసీదు తేదీ");
         add("complaintReference", Kind.FREE, "select m.source_reference v from casework.case_complaints l join casework.complaints m using (complaint_id) where l.case_id = %s", "complaint references?");
         add("complaintAllegation", Kind.FREE, "select m.allegation v from casework.case_complaints l join casework.complaints m using (complaint_id) where l.case_id = %s", "what the complaints? says?|complaint text");
-        add("complaintNo", Kind.TEXT, "select m.complaint_no v from casework.case_complaints l join casework.complaints m using (complaint_id) where l.case_id = %s", "complaint numbers?|(?:linked )?complaints?|ఫిర్యాదు" + END);
+        add("complaintNo", Kind.TEXT, "select m.complaint_no v from casework.case_complaints l join casework.complaints m using (complaint_id) where l.case_id = %s", "complaint numbers?|(?:linked )?complaints?|ఫిర్యాదు(?!దారు)" + END);
         add("receiptNo", Kind.TEXT, "select m.receipt_no v from casework.case_receipts l join casework.receipts m using (receipt_id) where l.case_id = %s", "receipt numbers?|receipts?|రసీదు" + END);
 
         form("complainant", Kind.FREE, "trap_details", "complainant", "complainants?|ఫిర్యాదుదారు" + END, "TRAP");
@@ -121,6 +122,13 @@ public record CaseField(String code, Kind kind, List<String> types, String sql, 
 
     private static void add(String code, Kind kind, String sql, String words, String... types) {
         ALL.put(code, new CaseField(code, kind, List.of(types), sql.contains("%1$s") ? sql.replaceAll("%s", "%1\\$s") : sql, QuestionReader.p("(?<![\\p{L}\\p{M}])(?:" + words + ")(?![a-z\\p{M}])")));
+    }
+
+    /** The name of a complainant or a witness. Figures never count, group, filter or list by it. Only an answer about one case shows it, to somebody who can open that case. */
+    private static final Set<String> PRIVATE = Set.of("complainant", "witnesses");
+
+    boolean isPrivate() {
+        return PRIVATE.contains(code);
     }
 
     public static Collection<CaseField> all() {

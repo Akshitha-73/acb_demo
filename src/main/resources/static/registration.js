@@ -195,7 +195,8 @@ function detailsStep() {
 
 /* ---------- Showing values ---------- */
 
-const rupees = value => '₹' + Number(value).toLocaleString('en-IN', {minimumFractionDigits: 0, maximumFractionDigits: 2});
+/** 250000 as ₹2,50,000 and 250000.5 as ₹2,50,000.50. */
+const rupees = value => '₹' + Number(value).toLocaleString('en-IN', {minimumFractionDigits: Number.isInteger(Number(value)) ? 0 : 2, maximumFractionDigits: 2});
 const nameIn = (list, code) => named(list.find(x => x.code === code)?.label);
 
 function shown(kind, value) {

@@ -34,7 +34,7 @@ public class QuestionReader {
     /**
      * outcome: ok, or why there is no number:
      * confirm (the AI made this figure of the question, and the person says whether it is right), which_amount (choices: the amounts it can be), not_understood (name: the words),
-     * not_recorded (ACMS has no such information), cannot (it is recorded or could be, but there is no such calculation), judges, private_name, free_text, one_case, other_type, unknown_name, one_type, unclear, ai_unavailable.
+     * no_ranking (people who are accused are not compared), not_recorded (ACMS has no such information), cannot (it is recorded or could be, but there is no such calculation), judges, private_name, free_text, one_case, other_type, unknown_name, one_type, unclear, ai_unavailable.
      * figure: with ok and confirm, what to show. Otherwise the part that was understood, or null. list: the person asked for the cases. corrected: the question with its spelling mistakes put right.
      */
     record Reading(String outcome, Figure figure, boolean rising, String name, List<String> choices, boolean list, String corrected) {
@@ -80,6 +80,8 @@ public class QuestionReader {
     private static final String BY = "\\b(?:by|per|each|every|which|what|across|between|for all|compare)\\s+(?:the\\s+)?(?:different\\s+)?";
     private static final Map<Group, Pattern> GROUPS = new LinkedHashMap<>();
     static {
+        GROUPS.put(Group.SUPERVISOR, p(BY + "supervisors?\\b|పర్యవేక్షణ అధికారి[\\p{L}\\p{M}]* (?:వారీ|ప్రకారం)"));
+        GROUPS.put(Group.EVIDENCE_HOLDER, p(BY + "(?:evidence holders?|holders? of (?:the )?evidence|who holds (?:the )?evidence)\\b"));
         GROUPS.put(Group.PRIORITY, p(BY + "priorit(?:y|ies)\\b|ప్రాధాన్యత[\\p{L}\\p{M}]* (?:వారీ|ప్రకారం)"));
         GROUPS.put(Group.STATUS, p(BY + "status(?:es)?\\b|స్థితి వారీ"));
         GROUPS.put(Group.OUTCOME, p(BY + "outcomes?\\b|ఫలిత[\\p{L}\\p{M}]* (?:వారీ|ప్రకారం)"));
@@ -145,7 +147,9 @@ public class QuestionReader {
     // ---------- What is said ----------
 
     /** ACMS does not judge people. */
-    private static final Pattern JUDGES = p("\\b(?:guilty|innocent|corrupt(?:ion)?|honest|dishonest|(?:best|good|bad|slow|slowest|weak|weakest) officers?|officers? (?:is|are) (?:the )?(?:slow|slowest|bad|good|best|weak)|worst|blame|at fault|lazy|suspicious)\\b|దోషి|నిర్దోషి|అవినీతిపరు");
+    private static final Pattern JUDGES = p("\\b(?:guilty|innocent|corrupt(?:ion)?|honest|dishonest|(?:best|good|bad|slow|slowest|weak|weakest) officers?|officers? (?:is|are) (?:the )?(?:slow|slowest|bad|good|best|weak)|worst|blame|at fault|risk(?:y|iest)?|rank(?:s|ed|ing)?|scor(?:e|es|ing)|lazy|suspicious)\\b|దోషి|నిర్దోషి|అవినీతిపరు");
+    private static final String ACCUSED = "(?:accused|suspects?)(?: officers?| persons?| people)?(?! (?:officer(?:['’]?s)? )?(?:designation|department))";
+    private static final Pattern RANKS_ACCUSED = p("\\b(?:by|per|each|every|which|who(?: is| are)?(?: the)?|top(?: \\d+)?|rank(?:ing)?(?: of)?(?: the)?|score(?: of)?(?: the)?|compare(?: the)?|most|worst|riskiest) " + ACCUSED + "\\b(?!.*\\bevidence\\b)|\\b" + ACCUSED + " (?:with|has|have|having|by|in) (?:the )?(?:most|highest|more than|risk|rank|score)|ఏ నిందిత|నిందితు[\\p{L}\\p{M}]* వారీ");
     private static final Pattern NOT_RECORDED = p("\\b(?:sanction\\w*|hearings?|convict\\w*|acquit\\w*|bail|salar\\w+|punish\\w*|sentenced?|budget|weather|phones?|mobiles?|address(?:es)?|ages?|gender|caste|religion|political|doctors?|occupations?|arrest\\w*|jail\\w*|appeals?|vehicles?)\\b|శిక్ష|విచారణ తేదీ|బెయిల్|జీతం|చిరునామా|ఫోన్|వైద్యు|డాక్టర్|అరెస్ట్");
     private static final Pattern CANNOT = p("\\b(?:why|predict\\w*|forecast\\w*|next (?:week|month|year)|tomorrow|median|ratio|percent(?:age)?s?|proportion)\\b|%|ఎందుకు|వచ్చే (?:నెల|వారం|సంవత్సరం)|శాతం");
     private static final Pattern CASE_NUMBER = p("\\b(?:ACB/\\d{4}/\\d+|ACB-\\d{4}-\\w+|DEMO-\\d+)\\b");
@@ -196,7 +200,7 @@ public class QuestionReader {
     private static final List<Present> PRESENT = new ArrayList<>();
     static {
         DOCUMENTS.forEach((code, words) -> PRESENT.add(present(new Condition("documentType", Op.IS, code), new Condition("documentType", Op.NOT, code), words.pattern())));
-        for (CaseField f : CaseField.all()) if (f.kind() != Kind.NUMBER) PRESENT.add(present(new Condition(f.code(), Op.HAS, null), new Condition(f.code(), Op.MISSING, null), f.words().pattern()));
+        for (CaseField f : CaseField.all()) if (f.kind() != Kind.NUMBER && !f.isPrivate()) PRESENT.add(present(new Condition(f.code(), Op.HAS, null), new Condition(f.code(), Op.MISSING, null), f.words().pattern()));
     }
 
     private static Present present(Condition has, Condition none, String words) {
@@ -218,7 +222,7 @@ public class QuestionReader {
     /** The words a spelling mistake can stand for, besides the names of districts and officers. */
     private static final Set<String> VOCABULARY = new HashSet<>(List.of(("overdue pending registered disposed closed cases district districts department departments range ranges stage stages officer officers month months monthly year years average total highest lowest amount amounts "
             + "demanded recovered received evidence statement statements witness document documents investigation investigating complaint complaints chargesheet government judgement misconduct surprise discreet enquiry regular disproportionate assets priority urgent "
-            + "outcome source section sections accused designation unaccounted estimated expenditure income reassigned escalated workload recorded without missing between compare category number tasks supervisor recent activity").split(" ")));
+            + "outcome source section sections accused designation unaccounted estimated expenditure income reassigned escalated workload recorded without missing between compare category number tasks supervisor recent activity complainant complainants witnesses chemical incident irregularities findings reference estimated percentage excess opening closing explain describe holder assigned reassigned deadline").split(" ")));
 
     /** Letters left out, added, changed or swapped. */
     private static int distance(String a, String b) {
@@ -260,7 +264,7 @@ public class QuestionReader {
     private static final Pattern TELUGU_LETTER = Pattern.compile("[\\u0C00-\\u0C7F]"), TELUGU_ENDING = Pattern.compile("[\\u0C00-\\u0C7F\\u200C\\u200D]+"), TELUGU_NOT = Pattern.compile("కాని|కాద|లేని|లేద|లేవు|లేక");
 
     /** The part of the question that no rule has used yet. */
-    private static final class Rest {
+    static final class Rest {
         String text;
 
         Rest(String text) {
@@ -441,7 +445,9 @@ public class QuestionReader {
         if (NOT_RECORDED.matcher(rest.text).find()) return Reading.not("not_recorded", word(NOT_RECORDED, rest.text), part(null, null, unit, district, officer));
         if (!percentAsked && CANNOT.matcher(rest.text).find()) return Reading.not("cannot", word(CANNOT, rest.text), part(null, null, unit, district, officer));
         for (CaseField f : CaseField.all()) if (f.kind() == Kind.FREE && p(BY + "(?:names? of (?:the )?)?(?:" + f.words().pattern() + ")").matcher(rest.text).find())
-            return Reading.not(List.of("complainant", "witnesses", "evidenceHolder").contains(f.code()) ? "private_name" : "free_text", f.code());
+            return Reading.not(f.isPrivate() ? "private_name" : "free_text", f.code());
+        // People who are accused are never ranked or compared.
+        if (RANKS_ACCUSED.matcher(rest.text).find()) return Reading.not("no_ranking", null);
 
         boolean asList = AS_LIST.matcher(rest.text).find();
         if (asList) rest.drop(AS_LIST);
@@ -523,6 +529,12 @@ public class QuestionReader {
         if (field != null) CALCS.values().forEach(rest::drop);
         else calc = null;
 
+        // "Cases based on the amount recovered": the cases that have one, the highest first.
+        if (field != null && calc == null && (group(rest) == null) && CASES.matcher(question).find()) {
+            where.add(new Condition(field.code(), Op.HAS, null));
+            field = null;
+        }
+
         // ---------- What a case has, and the values of the lists ----------
         for (var x : OUTCOMES.entrySet()) if (rest.drop(x.getValue())) where.add(new Condition("outcome", Op.IS, x.getKey()));
         for (var x : PRIORITIES.entrySet()) if (rest.drop(x.getValue())) where.add(new Condition("priority", Op.IS, x.getKey()));
@@ -549,6 +561,8 @@ public class QuestionReader {
             if (rest.drop(x.yes())) where.add(x.has());
         }
         if (rest.drop(CaseField.of("linkedCases").orElseThrow().words())) where.add(new Condition("linkedCases", Op.HAS, null));
+
+        for (CaseField f : CaseField.all()) if (f.isPrivate() && f.words().matcher(rest.text).find()) return Reading.not("private_name", f.code());
 
         // ---------- What to count, and how to compare ----------
         Group group = null;
@@ -622,19 +636,18 @@ public class QuestionReader {
             List<Condition> all = new ArrayList<>(before.where().stream().filter(c -> where.stream().noneMatch(n -> n.field().equals(c.field()))).toList());
             all.addAll(where);
             boolean moved = unit != null || district != null;
-            Calc kept = calc != null ? calc : field != null ? usual(field, group, question) : before.calc();
+            Calc kept = calc != null ? calc : field != null ? Calc.TOTAL : before.calc();
             f = new Figure(of, group == null ? before.group() : group, or(type, before.caseType()), moved ? unit : before.unitId(), moved ? district : before.district(), or(stage, before.stage()), or(officer, before.officerId()), or(period, before.period()),
                     kept, field == null ? before.field() : field.code(), or(on, before.on()), all);
         } else {
             if (of == null) of = Measure.REGISTERED;
-            f = new Figure(of, group, type, unit, district, stage, officer, period, field == null ? null : calc != null ? calc : usual(field, group, question), field == null ? null : field.code(), on, where);
+            f = new Figure(of, group, type, unit, district, stage, officer, period, field == null ? null : calc != null ? calc : Calc.TOTAL, field == null ? null : field.code(), on, where);
         }
         return new Reading("ok", f, rising && field == null && where.isEmpty(), null, List.of(), asList, null);
     }
 
-    /** "Amount demanded by district" is a total. "Cases based on the amount recovered" are the cases, with the highest first. */
-    private static Calc usual(CaseField field, Group group, String question) {
-        return (group == null || group == Group.NONE) && CASES.matcher(question).find() ? Calc.HIGHEST : Calc.TOTAL;
+    private static Group group(Rest rest) {
+        return GROUPS.entrySet().stream().filter(g -> g.getValue().matcher(rest.text).find()).map(Map.Entry::getKey).findFirst().orElse(null);
     }
 
     private static CaseField items(String words) {

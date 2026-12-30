@@ -172,18 +172,3 @@ async function copySummary(caseId) {
     $('#copyText').select();
   }
 }
-
-/* ---------- Asked in the AI search ---------- */
-
-const CASE_NUMBER = /(?:ACB\/\d{4}\/\d+|ACB-\d{4}-[0-9A-F]{8}|DEMO-\d+)(?![\dA-F])/gi;
-const SUMMARY_FILLERS = new Set('a an the this that of for on to me us my our please kindly can could you i we want need give show write make create prepare get full whole complete short brief quick case file no number in about with and its'.split(' '));
-
-/** The case, if a question asks for the summary of one whole case, like "Summarise DEMO-014". Any other word makes it an ordinary question. */
-async function caseToSummarise(question) {
-  const numbers = [...new Set((question.match(CASE_NUMBER) || []).map(x => x.toUpperCase()))], words = question.replace(CASE_NUMBER, ' ').toLowerCase().split(/[^\p{L}\p{M}\p{N}\u200c\u200d]+/u).filter(Boolean);
-  const asks = w => /^summar(y|ies|i[sz]e[sd]?|i[sz]ing)$/.test(w) || /^(సారాంశ|సంక్షిప్త|సంగ్రహ)/.test(w), filler = w => SUMMARY_FILLERS.has(w) || /^(కేస|ఈ$|ఆ$|యొక్క|ఇవ్వ|చెప్ప|రాయ|రాస|చూప|చేయ|చేస|నాకు|దయచేసి|మొత్తం|పూర్తి)/.test(w);
-  if (!words.some(asks) || !words.every(w => asks(w) || filler(w)) || numbers.length > 1) return null;
-  if (!numbers.length) return chat.mode === 'case' ? chat.case : null;
-  const found = (await api('/cases')).find(c => c.id.toUpperCase() === numbers[0]);
-  return found ? {id: found.caseId, caseNo: found.id} : null;
-}
