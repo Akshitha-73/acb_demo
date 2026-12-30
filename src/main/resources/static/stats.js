@@ -58,7 +58,7 @@ function lineSvg({months, series}, width) {
   const lines = series.map((s, n) => {
     // The numbers at the right end must not lie on each other.
     const beside = ends.length > 1 && Math.abs(ends[0] - ends[1]) < 15 ? (ends[n] < ends[1 - n] || ends[0] === ends[1] && !n ? -7 : 9) : 0;
-    return `<polyline class="line ${s.look}" points="${s.values.map((v, i) => x(i) + ',' + y(v)).join(' ')}"/>${s.values.map((v, i) => `<circle class="dot ${s.look}" cx="${x(i)}" cy="${y(v)}" r="${i === s.values.length - 1 ? 5 : 2.5}"><title>${esc(s.name)}, ${esc(monthName(months[i]))}: ${v}</title></circle>`).join('')}<text class="end" x="${x(months.length - 1) + 10}" y="${ends[n] + 5 + beside}">${s.values.at(-1)}</text>`;
+    return `<polyline class="line ${s.look}" points="${s.values.map((v, i) => x(i) + ',' + y(v)).join(' ')}"/>${s.values.map((v, i) => `<circle class="dot ${s.look}" cx="${x(i)}" cy="${y(v)}" r="${i === s.values.length - 1 ? 5 : 2.5}"/><circle class="touch" cx="${x(i)}" cy="${y(v)}" r="14"><title>${esc(s.name)}, ${esc(monthName(months[i]))}: ${v}</title></circle>`).join('')}<text class="end" x="${x(months.length - 1) + 10}" y="${ends[n] + 5 + beside}">${s.values.at(-1)}</text>`;
   }).join('');
   return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${grid}${words}${lines}</svg>`;
 }
