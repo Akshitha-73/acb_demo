@@ -30,6 +30,7 @@ const LABELS = {
     'summary.todo.none': 'No open tasks and nothing overdue.',
     'summary.todo.stage': '{stage} is past its due date, {date}',
     'summary.todo.evidence': 'Evidence without a file: {items}',
+    'summary.next': 'Next step',
     'summary.ai': 'From its documents',
     'summary.ai.english': 'Sentences by the AI are in English, because only then can each one be checked against the documents.',
     'summary.progress.ai': 'Reading document {n} of {of}…',

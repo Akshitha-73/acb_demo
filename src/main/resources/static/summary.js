@@ -145,7 +145,7 @@ function summaryHtml(s) {
     ${panel(t('summary.facts'), lines(facts))}
     ${panel(t('summary.done'), done.length ? list(done) : none('summary.done.none'))}
     ${panel(t('summary.todo'), todo.length ? list(todo) : none('summary.todo.none'))}
-    ${panel(t('flow.next'), `<p class="summary-text"><b>${esc(nextText(w))}</b></p>`)}
+    ${panel(t('summary.next'), `<p class="summary-text"><b>${esc(nextText(w))}</b></p>`)}
     <section class="panel page-part" aria-live="polite"><h2>${t('summary.ai')}</h2>${s.items.length ? `<ul class="summary-papers">${s.items.map(summaryItem).join('')}</ul>${language === 'en' || s.items.every(i => i.quoted) ? '' : none('summary.ai.english')}` : ''}
       ${busy ? `<p class="answer-wait"><i></i>${s.reading ? t('summary.progress.ai', {n: s.reading.no, of: s.reading.of}) : t('summary.reading')}</p>` : {nothing_supported: none('summary.nothing'), ai_unavailable: none('summary.off'), lost: none('summary.lost'), stopped: none('summary.lost')}[s.state] || ''}</section>`;
 }

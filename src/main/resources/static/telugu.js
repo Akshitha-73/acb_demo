@@ -29,6 +29,7 @@ LABELS.te = {
     'summary.todo.none': 'మిగిలిన పనులు లేవు, గడువు దాటినవి లేవు.',
     'summary.todo.stage': '{stage} గడువు {date}న దాటింది',
     'summary.todo.evidence': 'ఫైల్ లేని సాక్ష్యాలు: {items}',
+    'summary.next': 'తర్వాతి చర్య',
     'summary.ai': 'కేసు పత్రాల నుండి',
     'summary.ai.english': 'AI వాక్యాలు ఇంగ్లీష్‌లో ఉంటాయి, ఎందుకంటే అప్పుడే ఒక్కో వాక్యాన్ని పత్రాలతో సరిచూడగలం.',
     'summary.progress.ai': '{of} పత్రాల్లో {n}వది చదువుతోంది…',

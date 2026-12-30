@@ -42,7 +42,7 @@ class CaseRecord implements CaseText {
         /** For the AI and for the source check. A press note is written without what it must not reveal. */
         String text(boolean forPress) {
             StringBuilder text = new StringBuilder();
-            for (Fact f : facts) if (f.value() != null && !(forPress && Set.of("complainant", "witnesses").contains(f.code()))) text.append(f.label()).append(": ").append(f.value()).append(".\n");
+            for (Fact f : facts) if (f.value() != null && !(forPress && Set.of("complainant", "witnesses").contains(f.code()))) text.append(f.label()).append(": ").append(f.value()).append(f.value().matches("(?s).*[.!?]") ? "\n" : ".\n");
             accused.forEach(a -> text.append("Accused: ").append(a.line()).append(".\n"));
             if (!forPress) complainants.forEach(c -> text.append("Complainant: ").append(c).append(".\n"));
             if (!forPress) witnesses.forEach(w -> text.append("Witness: ").append(w).append(".\n"));

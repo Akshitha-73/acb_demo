@@ -167,7 +167,7 @@ public class PassageSearch {
                 select a.*, coalesce((select sum(w.weight) from weighted_terms w where a.keywords @@ w.q) / nullif((select sum(weight) from weighted_terms), 0), 0) share from allowed a
             )
             select case_id, case_no, case_type, stage, unit_name, case_number_match, share from matched
-            where case_number_match or cast(:caseId as uuid) is not null or name_match and share > 0 or share >= :minShare
+            where case_number_match or cardinality(cast(:caseNumbers as text[])) = 0 and (cast(:caseId as uuid) is not null or name_match and share > 0 or share >= :minShare)
             order by case_number_match desc, share desc, name_match desc, case_no desc limit :limit
             """;
     /** How much of the question must be in the details of a case, when the question does not name the case. Rare words count for more. */
