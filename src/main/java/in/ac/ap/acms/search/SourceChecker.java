@@ -57,9 +57,19 @@ final class SourceChecker {
 
     /** The line of a source that comes closest to this sentence, to show it next to the sentence. */
     String closestLine(String sentence, int source) {
+        String best = closest(sentence, source, true);
+        return best.length() > 400 ? best.substring(0, 399) + "…" : best;
+    }
+
+    /** The whole line of a source that shares words or facts with this sentence, or nothing if no line does. */
+    Optional<String> lineBehind(String sentence, int source) {
+        return Optional.of(closest(sentence, source, false)).filter(line -> !line.isEmpty());
+    }
+
+    private String closest(String sentence, int source, boolean always) {
         Facts claim = new Facts(sentence);
         String best = "";
-        long most = -1;
+        long most = always ? -1 : 0;
         for (String line : sentences(sources.get(source - 1).text())) {
             Facts facts = new Facts(line);
             long shared = claim.sharedWords(facts) + 2 * claim.sharedFacts(facts);
@@ -68,7 +78,7 @@ final class SourceChecker {
                 best = line.strip();
             }
         }
-        return best.length() > 400 ? best.substring(0, 399) + "…" : best;
+        return best;
     }
 
     boolean isTranslated(String sentence, int source) {
@@ -167,7 +177,7 @@ final class SourceChecker {
     }
 
     private static List<String> sentences(String text) {
-        return Arrays.stream(text.split("\\n+|(?<=[.!?])\\s+")).filter(s -> !s.isBlank()).toList();
+        return Arrays.stream(text.split("\\n+|(?<=[.!?])(?<!\\b(?:Rs|No|Dr|Mr|Mrs|Sri|Smt)\\.)\\s+")).filter(s -> !s.isBlank()).toList();
     }
 
     private static List<Facts> clauses(String text) {

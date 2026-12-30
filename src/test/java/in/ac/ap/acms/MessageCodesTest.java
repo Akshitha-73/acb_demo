@@ -52,6 +52,17 @@ class MessageCodesTest {
             assertThat(found(Files.readString(STATIC.resolve(file + ".js")), "\\bt\\('([^']+)'[,)]")).as(file).allSatisfy(key -> assertThat(labels).contains(key));
     }
 
+    /** The AI search page can be shown in Telugu, so every word on it needs both languages. */
+    @Test
+    void theSearchPageHasEveryLabelInBothLanguages() throws IOException {
+        String[] parts = Files.readString(STATIC.resolve("labels.js")).split("\n  te: \\{\n");
+        assertThat(parts).hasSize(2);
+        Set<String> english = found(parts[0], "'(search\\.[^'\n]+)': '"), telugu = found(parts[1], "'(search\\.[^'\n]+)': '");
+        assertThat(telugu).hasSizeGreaterThan(80).isEqualTo(english);
+        Set<String> used = found(Files.readString(STATIC.resolve("chat.js")), "say\\('([^']+)'[,)]");
+        assertThat(used).hasSizeGreaterThan(50).allSatisfy(key -> assertThat(parts[1]).contains("'" + key + "': '"));
+    }
+
     /** Inside a form the browser finds a control before a function of the same name, so saving would fail without a message. */
     @Test
     void noControlHidesTheFunctionThatSavesItsForm() throws IOException {

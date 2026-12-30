@@ -10,6 +10,7 @@ import java.net.http.HttpResponse;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -202,6 +203,42 @@ class AnswerTest extends ApiTest {
         Map<String, Object> event = jdbc.queryForMap("select actor_user_id, after_data::text data from audit.events where action='document_search' order by occurred_at desc limit 1");
         assertThat(event.get("actor_user_id")).isEqualTo(userId("demo.io1"));
         assertThat((String) event.get("data")).contains(QUESTION).contains("documentIds").doesNotContain("entered the room");
+    }
+
+    /* ---------- What the page shows next to the answer ---------- */
+
+    @Test
+    void theAnswerNamesTheLineItRestsOn() throws Exception {
+        ai.answer = List.of("The marked notes were recovered from the desk drawer [1].");
+        List<String> lines = ask("demo.dg", QUESTION);
+        assertThat((List<Integer>) done(lines, "sources[*].n")).containsExactly(1);
+        assertThat((List<String>) done(lines, "sources[0].lines[*]")).containsExactly("The marked notes were recovered from the desk drawer of the office assistant.");
+        assertThat((List<?>) done(lines, "differences")).isEmpty();
+    }
+
+    @Test
+    void oneCaseAndOneDocumentTypeCanBeChosen() throws Exception {
+        String caseId = caseId("DEMO-014"), question = "marked notes recovered from the desk drawer";
+        HttpResponse<String> r = signedInAs("demo.dg").post("/api/ai/search", "{\"question\":\"" + question + "\",\"caseId\":\"" + caseId + "\"}");
+        assertThat((List<String>) json(r, "$.results[*].caseNo")).isNotEmpty().containsOnly("DEMO-014");
+        r = signedInAs("demo.dg").post("/api/ai/search", "{\"question\":\"గుమస్తా\",\"documentType\":\"statement\"}");
+        assertThat((List<String>) json(r, "$.results[*].documentType")).containsOnly("statement");
+        // A case the user cannot open looks like a case that does not exist.
+        String hidden = signedInAs("demo.io3").post("/api/ai/search", "{\"question\":\"" + question + "\",\"caseId\":\"" + caseId + "\"}").body();
+        assertThat(hidden).isEqualTo(signedInAs("demo.io3").post("/api/ai/search", "{\"question\":\"" + question + "\",\"caseId\":\"" + UUID.randomUUID() + "\"}").body()).doesNotContain("drawer");
+        assertThat((List<String>) json(signedInAs("demo.dg").get("/api/ai/search/filters"), "$.documentTypes[*]")).contains("statement", "office_note").doesNotHaveDuplicates();
+    }
+
+    @Test
+    void aWrongAnswerCanBeReportedAndOnlyPeopleOfThatCaseReadIt() throws Exception {
+        String document = documentNamed("Trap proceedings", "DEMO-014"), body = "{\"question\":\"Where were the notes?\",\"documentId\":\"" + document + "\",\"note\":\"Zebranote: the place is wrong\"}";
+        assertThat(signedInAs("demo.io1").post("/api/ai/search/report", body).statusCode()).isEqualTo(204);
+        assertThat(signedInAs("demo.dg").get("/api/audit").body()).contains("wrong_answer_reported").contains("Zebranote").contains("Where were the notes?");
+        assertThat(signedInAs("acb.harika.020").get("/api/audit").body()).doesNotContain("Zebranote").doesNotContain("wrong_answer_reported");
+        HttpResponse<String> hidden = signedInAs("demo.io3").post("/api/ai/search/report", body), missing = signedInAs("demo.io3").post("/api/ai/search/report", body.replace(document, UUID.randomUUID().toString()));
+        assertThat(hidden.statusCode()).isEqualTo(404);
+        assertThat(hidden.body()).isEqualTo(missing.body());
+        assertThat(signedInAs("demo.io1").post("/api/ai/search/report", body.replace("Zebranote: the place is wrong", " ")).statusCode()).isEqualTo(400);
     }
 
     /* ---------- Questions about one whole document ---------- */
