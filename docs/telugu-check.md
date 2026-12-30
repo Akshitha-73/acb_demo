@@ -233,7 +233,7 @@ Words in {brackets} are filled in by the app and must stay as they are.
 | 1 day | 1 రోజు | |
 | {n} days | {n} రోజులు | |
 | Not on the form of this case type | ఈ కేసు రకం ఫారంలో ఇది లేదు | |
-| From the recorded details of {no}, read from the database just now. Not written by the AI. | {no} నమోదు వివరాల నుండి, ఇప్పుడే డేటాబేస్ నుండి చదివినవి. AI రాసినది కాదు. | |
+| From the recorded details of {no}, read from the database when you asked. Not written by the AI. | {no} నమోదు వివరాల నుండి, మీరు అడిగినప్పుడు డేటాబేస్ నుండి చదివినవి. AI రాసినది కాదు. | |
 | Open the case | కేసు తెరవండి | |
 | Look in the documents instead | బదులుగా పత్రాల్లో వెతకండి | |
 | Which case do you mean? | ఏ కేసు గురించి అడుగుతున్నారు? | |
@@ -243,3 +243,51 @@ Words in {brackets} are filled in by the app and must stay as they are.
 | The cases | కేసులు | |
 | {n} of the {total} cases with a recorded value have the same. | విలువ నమోదైన {total} కేసుల్లో {n} కేసులకు ఇదే విలువ ఉంది. | |
 | ACMS does not rank or compare people who are accused. | నిందితులను ACMS పోల్చదు, వారికి స్థానాలు ఇవ్వదు. | |
+
+## AI search as a chat (2026-12-30)
+
+| English | Telugu | Correct? |
+|---|---|---|
+| AI summary. It may miss details, so check the document. | AI సారాంశం. కొన్ని వివరాలు లేకపోవచ్చు, కాబట్టి పత్రాన్ని సరిచూడండి. | |
+| A long document takes a minute or more. The summary appears part by part. | పెద్ద పత్రానికి ఒక నిమిషం లేదా ఎక్కువ పడుతుంది. సారాంశం భాగాలుగా కనిపిస్తుంది. | |
+| Reading the whole document: part {part} of {parts}... | పూర్తి పత్రం చదువుతోంది: భాగం {part} / {parts}… | |
+| Chats | చాట్‌లు | |
+| Conversation | సంభాషణ | |
+| New chat | కొత్త చాట్ | |
+| Your chats appear here. | మీ చాట్‌లు ఇక్కడ కనిపిస్తాయి. | |
+| Only you can see your chats. They are deleted {days} days after the last question. | మీ చాట్‌లు మీకు మాత్రమే కనిపిస్తాయి. చివరి ప్రశ్న తర్వాత {days} రోజులకు అవి తొలగించబడతాయి. | |
+| Rename | పేరు మార్చండి | |
+| Delete | తొలగించండి | |
+| Name of the chat | చాట్ పేరు | |
+| Save | భద్రపరచండి | |
+| The questions and answers of this chat are deleted and cannot be brought back. The audit log keeps the questions. | ఈ చాట్‌లోని ప్రశ్నలు, సమాధానాలు తొలగించబడతాయి. వాటిని తిరిగి తేలేరు. ఆడిట్ లాగ్‌లో ప్రశ్నలు ఉంటాయి. | |
+| Chat deleted | చాట్ తొలగించబడింది | |
+| Hidden chat | దాచిన చాట్ | |
+| This question and its answer are hidden, because you can no longer open a case in them. | ఇందులోని ఒక కేసును మీరు ఇక తెరవలేరు, కాబట్టి ఈ ప్రశ్న, దాని సమాధానం దాచబడ్డాయి. | |
+| This case has changed. | ఈ కేసు మారింది. | |
+| The summary of {no} was not kept, because the case may have changed. | {no} సారాంశం భద్రపరచలేదు, ఎందుకంటే కేసు మారి ఉండవచ్చు. | |
+| Talking about: | ఇప్పుడు మాట్లాడుతున్నది: | |
+| all your documents | మీ పత్రాలన్నీ | |
+| Stop talking about this | దీని గురించి ఆపండి | |
+| Now talking about: {no} | ఇప్పుడు దీని గురించి: {no} | |
+| Understood as: {question} | ఇలా అర్థం చేసుకున్నాం: {question} | |
+| Or another case | లేదా మరో కేసు | |
+| Search all my documents | నా పత్రాలన్నిటిలో వెతకండి | |
+| This answer has nothing from {no}, so it is not a comparison. Ask about each case separately. | ఈ సమాధానంలో {no} నుండి ఏమీ లేదు, కాబట్టి ఇది పోలిక కాదు. ప్రతి కేసు గురించి విడిగా అడగండి. | |
+| Filters | ఫిల్టర్లు | |
+| Ask | అడగండి | |
+| Ask the next question | తర్వాతి ప్రశ్న అడగండి | |
+| Explain what {no} is about | {no} కేసు గురించి వివరించండి | |
+| What amount was demanded in {no}? | {no} లో డిమాండ్ చేసిన మొత్తం ఎంత? | |
+| What are the excess assets in {no}? | {no} లో అదనపు ఆస్తులు ఎంత? | |
+| What is the estimated loss in {no}? | {no} లో అంచనా నష్టం ఎంత? | |
+| What irregularities were found in {no}? | {no} లో అవకతవకలు ఏమిటి? | |
+| Which legal sections apply to {no}? | {no} కి వర్తించే సెక్షన్లు ఏవి? | |
+| What evidence is there in {no} and who holds it? | {no} లో సాక్ష్యాలు ఏవి? | |
+| How many days did {no} spend in each stage? | {no} ప్రతి దశలో ఎన్ని రోజులు ఉంది? | |
+| AI search chats | AI శోధన చాట్‌లు | |
+| A chat is deleted this many days after its last question. With a smaller number, older chats are deleted within an hour. 90 days is a demo assumption, not confirmed by ACB. | చివరి ప్రశ్న తర్వాత ఇన్ని రోజులకు చాట్ తొలగించబడుతుంది. సంఖ్య తగ్గిస్తే, పాత చాట్‌లు ఒక గంటలోపు తొలగించబడతాయి. 90 రోజులు డెమో కోసం అనుకున్నది, ACB నిర్ధారించలేదు. | |
+| Days to keep a chat | చాట్ ఉంచే రోజులు | |
+| Saved | భద్రపరచబడింది | |
+| Investigating officer: rank | దర్యాప్తు అధికారి హోదా | |
+| Supervisor: rank | పర్యవేక్షణ అధికారి హోదా | |

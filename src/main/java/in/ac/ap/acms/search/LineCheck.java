@@ -42,6 +42,7 @@ final class LineCheck {
     private final List<Facts> everything = new ArrayList<>();
     private final List<String> causes = new ArrayList<>();
     private final Set<Deed> deeds = new HashSet<>();
+    private static final Pattern NAME_AS_RANK = Pattern.compile("(?i)\\b(investigator|complainant)(?:['’]s)? (?:designation|rank|department) (?:is|was) (?:the )?\\1\\b");
     private final Map<String, List<String>> names;
     private final boolean loose;
 
@@ -96,6 +97,8 @@ final class LineCheck {
     List<Map.Entry<Integer, String>> support(String sentence) {
         String text = roles(sentence);
         if (STARTS_WITH_PRONOUN.matcher(sentence.strip()).matches() && !loose || new Facts(text).telugu) return loose ? List.of(Map.entry(0, "")) : List.of();
+        // "The officer's designation is Arjun Naidu": a name is not a designation.
+        if (NAME_AS_RANK.matcher(text).find()) return List.of();
         Matcher cause = CAUSE.matcher(text);
         while (cause.find()) {
             String word = cause.group().toLowerCase(Locale.ROOT);

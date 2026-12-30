@@ -76,3 +76,12 @@ The old sample pages are still in `static/app.js`, without a way to open them.
 
 Also left out: the language switch (module 11), because there are no translations, and "Default templates" for the administrator (4.1.9), which do
 not exist yet.
+
+## AI search as a chat
+
+Left out on purpose, to keep it small: voice, file upload in a chat, sharing a chat and folders. Other ideas:
+
+- **Compare two cases:** a table with the recorded details of both. Today the AI often answers from one case only, and the page says so.
+- **Search in old chats** by their words.
+- **Keep a case summary in a chat.** Now an old chat says that the summary was not kept, and offers to make it again.
+- **Better sample questions:** only about details that are recorded. Today a sample can be answered with "Not recorded".

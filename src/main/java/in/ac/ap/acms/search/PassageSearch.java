@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
 public class PassageSearch {
     private static final Logger log = LoggerFactory.getLogger(PassageSearch.class);
     /** The case number formats used in ACMS: ACB/2026/00100, ACB-2026-1A2B3C4D and DEMO-014. */
-    private static final Pattern CASE_NUMBER = Pattern.compile("\\b(?:ACB/\\d{4}/\\d+|ACB-\\d{4}-[0-9A-F]{8}|DEMO-\\d+)\\b", Pattern.CASE_INSENSITIVE);
+    static final Pattern CASE_NUMBER = Pattern.compile("\\b(?:ACB/\\d{4}/\\d+|ACB-\\d{4}-[0-9A-F]{8}|DEMO-\\d+)\\b", Pattern.CASE_INSENSITIVE);
 
     /** With a documentId, only that document is searched. The access rules still apply to it. */
     public record Filters(String caseType, String stage, UUID unitId, LocalDate from, LocalDate to, UUID documentId, UUID caseId, String documentType) {

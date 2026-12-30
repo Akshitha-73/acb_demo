@@ -16,10 +16,10 @@ The short list of what is done and what comes next. Details are in `docs/backlog
 
 ## Next, one at a time
 
-1. **AI search as a chat:** new look, "New chat", and it remembers earlier chats.
-2. **Word templates** in AI document creation: default ones, and ones that are uploaded.
-3. **Sample chargesheets and enquiry reports** for AI search.
-4. **Reports** (RFP Modules 3 and 7): summary with drill-down, weekly, monthly and quarterly, scheduled, average time for each stage, custom templates.
+1. **AI search as a chat:** built on `feature/ai-chat`, waits for approval. See `docs/ai-chat.md`.
+2. **Sample chargesheets and enquiry reports** for AI search.
+3. **Reports** (RFP Modules 3 and 7): summary with drill-down, weekly, monthly and quarterly, scheduled, average time for each stage, custom templates.
+4. **Word templates** in AI document creation: default ones, and ones that are uploaded.
 5. **UI fixes** from `docs/ui-fixes.md`.
 6. **Small data migration demo** (RFP Module 8).
 7. **Convictions, municipality hotspots, API documentation, user manual.**

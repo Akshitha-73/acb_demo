@@ -70,6 +70,10 @@ A complaint linked to a case follows that case. An unlinked one is open to DG, A
 | `POST /api/ai/search/answer` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/ai/search/report` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/ai/search/states` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `GET /api/ai/chats` | yes | yes | yes | yes | yes | yes | yes | yes | yes | no | no |
+| `GET /api/ai/chats/{id}` | yes | yes | yes | yes | yes | yes | yes | yes | yes | no | no |
+| `PUT /api/ai/chats/{id}` | yes | yes | yes | yes | yes | yes | yes | yes | yes | no | no |
+| `DELETE /api/ai/chats/{id}` | yes | yes | yes | yes | yes | yes | yes | yes | yes | no | no |
 | `POST /api/ai/analytics` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `GET /api/figures/options` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/figures/overview` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
@@ -226,5 +230,7 @@ Only the DG sees which cases a rule fits and decides about it. The administrator
 | `PATCH /api/legal-sections/{id}` | no | no | no | no | no | no | no | no | no | yes | no |
 | `GET /api/time-limits` | no | no | no | no | no | no | no | no | no | yes | no |
 | `PUT /api/time-limits/{step}` | no | no | no | no | no | no | no | no | no | yes | no |
+| `GET /api/ai/chat-days` | no | no | no | no | no | no | no | no | no | yes | no |
+| `PUT /api/ai/chat-days` | no | no | no | no | no | no | no | no | no | yes | no |
 | `GET /api/pattern-limits` | no | no | no | no | no | no | no | no | no | yes | no |
 | `PUT /api/pattern-limits/{code}` | no | no | no | no | no | no | no | no | no | yes | no |

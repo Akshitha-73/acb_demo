@@ -1,5 +1,5 @@
 /* Signing out, the inactivity warning and changing your password. Uses $, esc, api, me, dialog, button and toast from app.js, and t from labels.js. */
-const WARN_SECONDS = 120, CALL = 'acms.lastCall';
+const WARN_SECONDS = 120, CALL = 'acms.lastCall', WHO = 'acms.user';
 let leaving = false;
 
 const csrf = () => decodeURIComponent(document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1] ?? '');
@@ -11,6 +11,10 @@ const idleSeconds = () => (Date.now() - Number(localStorage.getItem(CALL))) / 10
 function goToLogin(reason) {
   if (leaving) return;
   leaving = true;
+  // Nothing of this user may stay on the screen, also not for the Back button.
+  resetChat();
+  $('#content').innerHTML = '';
+  localStorage.removeItem(WHO);
   reg = paper = null; // no "leave without saving?" question: the session has already ended
   location.replace('/login?reason=' + reason + location.hash);
 }
@@ -61,5 +65,13 @@ async function savePassword() {
   } catch (e) { error.textContent = e.message; }
 }
 
+/** Somebody signed out, or signed in as another user, in another tab of this browser. */
+window.addEventListener('storage', e => {
+  if (e.key !== WHO || !me.signedIn || leaving || e.newValue === me.id) return;
+  resetChat();
+  $('#content').innerHTML = '';
+  reg = paper = null;
+  location.reload();
+});
 setInterval(checkIdle, 1000);
 for (const type of ['keydown', 'pointerdown']) document.addEventListener(type, noteActivity, {passive: true});

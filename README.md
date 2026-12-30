@@ -269,7 +269,7 @@ Known faults of the AI summaries are in `docs/backlog.md`.
 | Cases | Case register, new case, case page | Case registration |
 | My work | Stages, work waiting for a supervisor, cases in progress | Investigation workflow |
 | Audit log | Who did what (DG, ADG, administrator) | Access & audit |
-| AI search | Questions about documents and about the recorded details of a case, document list. "Ask AI" at the top opens the same page | AI search |
+| AI search | A chat with questions about documents and about the recorded details of a case, earlier chats, document list. See `docs/ai-chat.md`. "Ask AI" at the top opens the same page | AI search |
 | AI document creation | Documents written with AI | Creation AI |
 | AI analytics | Charts, questions about figures | Analytics |
 | Users, Time limits, Legal sections, Search index | Administration | Access & audit |
