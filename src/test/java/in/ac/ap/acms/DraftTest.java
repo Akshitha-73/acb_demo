@@ -372,6 +372,34 @@ class DraftTest extends RegistrationForms {
         assertThat(record.substring(0, record.indexOf("---", 5))).as("the case record for a press note").doesNotContain("Subbarao", "omplainant");
     }
 
+    // ---------- Case summaries ----------
+
+    @Test
+    void aCaseSummaryKeepsOnlySentencesWithASource() throws Exception {
+        String id = investigating("TRAP"), document = paper(id, "Fictional room note", PAPER);
+        ai.answer = List.of("The mediator counted the marked notes in the office room. ", "The minister took 9000 rupees in Paris. ", "The accused is guilty.");
+        List<Map<String, Object>> lines = ai("/cases/" + id + "/summary");
+        assertThat(sentences(lines)).containsExactly("The mediator counted the marked notes in the office room.");
+        assertThat(lines.get(1)).containsEntry("type", "document").containsEntry("title", "Fictional room note");
+        Map<String, Object> sentence = lines.get(2);
+        assertThat(sentence).containsEntry("document", document);
+        assertThat(((List<Map<String, Object>>) sentence.get("sources")).getFirst()).containsEntry("documentId", document);
+        assertThat(lines.getLast()).containsEntry("type", "done").containsEntry("outcome", "written");
+        assertThat(jdbc.queryForObject("select after_data::text from audit.events where action='summarise_case' and case_id=?::uuid", String.class, id)).contains("\"sentences\": 1").doesNotContain("mediator");
+        ai.chatDown = true;
+        lines = ai("/cases/" + id + "/summary");
+        assertThat(lines.getLast()).containsEntry("outcome", "ai_unavailable");
+        assertThat((List<String>) lines.get(2).get("lines")).as("quoted, not written").contains("The mediator counted the marked notes in the office room.", "No receipt was given.");
+    }
+
+    @Test
+    void aCaseSummaryIsOnlyForThoseWhoCanOpenTheCase() throws Exception {
+        String id = json(register(signedInAs(IO), form("DISCREET_ENQUIRY", IO)), "$.caseId");
+        assertThat(send("demo.io2", "POST", "/cases/" + id + "/summary").statusCode()).isEqualTo(send("demo.io2", "POST", "/cases/" + UNKNOWN_ID + "/summary").statusCode()).isEqualTo(404);
+        assertThat(send("acb.harika.020", "POST", "/cases/" + id + "/summary").statusCode()).isEqualTo(403);
+        assertThat(ai.prompts).isEmpty();
+    }
+
     // ---------- Witness notices ----------
 
     @Test

@@ -94,6 +94,7 @@ Who can change the case can write a document for it. The DG can too, and an ADG 
 | `POST /api/drafts/{id}/versions/{no}/restore` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `GET /api/drafts/{id}/check` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/drafts/{id}/case-seen` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/cases/{caseId}/summary` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/drafts/{id}/sections/{key}/write` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/drafts/{id}/suggest` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `PUT /api/drafts/{id}/signatory` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |

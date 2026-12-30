@@ -48,7 +48,7 @@ class MessageCodesTest {
     @Test
     void everyLabelTheScreensUseExists() throws IOException {
         Set<String> labels = found(Files.readString(STATIC.resolve("labels.js")), "'([^'\\n]+)': '");
-        for (String file : List.of("app", "registration", "workflow", "work", "closure", "bell", "evidence", "complaint", "admin", "session", "profile", "chat", "drafting", "stats"))
+        for (String file : List.of("app", "registration", "workflow", "work", "closure", "bell", "evidence", "complaint", "admin", "session", "profile", "chat", "drafting", "stats", "summary"))
             assertThat(found(Files.readString(STATIC.resolve(file + ".js")), "\\bt\\('([^']+)'[,)]")).as(file).allSatisfy(key -> assertThat(labels).contains(key));
     }
 
@@ -60,7 +60,7 @@ class MessageCodesTest {
         assertThat(telugu.keySet()).containsAll(english.keySet());
         english.forEach((key, text) -> assertThat(places(telugu.get(key))).as(key).isEqualTo(places(text)));
         String all = "";
-        for (String file : List.of("app", "stats", "chat", "admin", "registration", "workflow", "evidence", "work", "closure", "drafting", "bell", "complaint", "session", "profile"))
+        for (String file : List.of("app", "stats", "summary", "chat", "admin", "registration", "workflow", "evidence", "work", "closure", "drafting", "bell", "complaint", "session", "profile"))
             all += Files.readString(STATIC.resolve(file + ".js"));
         assertThat(found(all, "\\b(?:t|say)\\('([^']+)'[,)]")).hasSizeGreaterThan(400).allSatisfy(key -> assertThat(english).containsKey(key));
         String login = Files.readString(STATIC.resolve("login.js")), page = Files.readString(STATIC.resolve("login.html"));

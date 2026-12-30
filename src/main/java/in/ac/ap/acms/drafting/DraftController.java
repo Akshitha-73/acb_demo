@@ -5,6 +5,7 @@ import in.ac.ap.acms.access.Needs;
 import in.ac.ap.acms.drafting.DraftReview.FileToSend;
 import in.ac.ap.acms.drafting.DraftService.Work;
 import in.ac.ap.acms.search.AnswerWriter;
+import in.ac.ap.acms.search.SectionWriter;
 import in.ac.ap.acms.search.SectionWriter.Result;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.ContentDisposition;
@@ -27,13 +28,15 @@ public class DraftController {
     private final DraftService drafts;
     private final DraftReview review;
     private final DraftSigning signing;
+    private final CaseSummary summary;
     private final CurrentUser currentUser;
     private final ObjectMapper json;
 
-    DraftController(DraftService drafts, DraftReview review, DraftSigning signing, CurrentUser currentUser, ObjectMapper json) {
+    DraftController(DraftService drafts, DraftReview review, DraftSigning signing, CaseSummary summary, CurrentUser currentUser, ObjectMapper json) {
         this.drafts = drafts;
         this.review = review;
         this.signing = signing;
+        this.summary = summary;
         this.currentUser = currentUser;
         this.json = json;
     }
@@ -179,6 +182,44 @@ public class DraftController {
     @Needs("document:read")
     public ResponseEntity<StreamingResponseBody> change(@PathVariable UUID id, @RequestBody Map<String, Object> body, HttpServletResponse response) {
         return stream(drafts.change(currentUser.requireId(), id, body), response);
+    }
+
+    /** A summary of the whole case, one line for each document, checked sentence or quote, then "done". */
+    @PostMapping(value = "/cases/{caseId}/summary", produces = "application/x-ndjson")
+    @Needs("document:read")
+    public ResponseEntity<StreamingResponseBody> summarise(@PathVariable UUID caseId, HttpServletResponse response) {
+        UUID userId = currentUser.requireId();
+        CaseRecord.Details details = summary.open(userId, caseId);
+        StreamingResponseBody body = out -> {
+            Result result = null;
+            int[] sent = new int[1];
+            try {
+                line(out, response, Map.of("type", "started"));
+                result = summary.write(userId, details, new CaseSummary.Lines() {
+                    @Override
+                    public void document(UUID id, String title, int no, int of) {
+                        line(out, response, Map.of("type", "document", "id", id, "title", title, "no", no, "of", of));
+                    }
+
+                    @Override
+                    public void sentence(UUID document, SectionWriter.Sentence s) {
+                        line(out, response, Map.of("type", "sentence", "document", document, "text", s.text(), "sources", s.sources()));
+                        sent[0]++;
+                    }
+
+                    @Override
+                    public void quote(UUID document, List<String> lines) {
+                        line(out, response, Map.of("type", "quote", "document", document, "lines", lines));
+                    }
+                });
+                line(out, response, Map.of("type", "done", "outcome", result.outcome(), "removed", result.removed()));
+            } catch (AnswerWriter.ClientGoneException e) {
+                // The user left the page.
+            } finally {
+                summary.record(userId, caseId, result == null ? "stopped" : result.outcome(), sent[0], result == null ? 0 : result.removed());
+            }
+        };
+        return ResponseEntity.ok().header("Cache-Control", "no-store").contentType(MediaType.parseMediaType("application/x-ndjson")).body(body);
     }
 
     private ResponseEntity<StreamingResponseBody> stream(Work work, HttpServletResponse response) {

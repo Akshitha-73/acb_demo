@@ -6,7 +6,7 @@ function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show'
 // The menu, and the permission each page needs. A page that the user may not open is not shown. The server checks every request itself, so this is only for convenience.
 // Not in the menu until they are built: Reports, AI agents & rules, Data migration, and Training & handover. See docs/backlog.md.
 const MENU=[['dashboard','home'],['cases','case','case:read'],['workflow','work','workflow:read'],['admin','log','audit:read'],
-  'ai',['documents','search','document:read'],['creation','pen','document:read'],['analytics','chart','analytics:read'],
+  'ai',['documents','search','document:read'],['summary','report','document:read'],['creation','pen','document:read'],['analytics','chart','analytics:read'],
   'admin',['users','users','user:read'],['limits','calendar','configuration:read'],['sections','book','configuration:update'],['index','gear','user:read']];
 const PAGES=MENU.filter(Array.isArray),titleMap={},VIEW_NEEDS=Object.fromEntries(PAGES.map(([v,,need])=>[v,need]));
 const can=permission=>!!me.permissions?.includes(permission),canOpen=v=>!!titleMap[v]&&(!me.signedIn||!VIEW_NEEDS[v]||can(VIEW_NEEDS[v]));
@@ -18,14 +18,15 @@ function closeMenu(){$('.sidebar').classList.remove('open');$('#mobileMenu').set
 const showAddress=page=>{history.replaceState(null,'','#'+page)};
 let address='dashboard';
 // Pages without their own menu entry, opened from the case register.
-function setPage(page,at){view=page;address=at;showAddress(at);$('#content').onclick=null;markMenu(/paper$/i.test(page)?'creation':'cases');window.scrollTo(0,0);refreshBell()}
+const menuOf=page=>/paper$/i.test(page)?'creation':page==='caseSummary'?'summary':'cases';
+function setPage(page,at){view=page;address=at;showAddress(at);$('#content').onclick=null;markMenu(menuOf(page));window.scrollTo(0,0);refreshBell()}
 function setView(v){if(!leaveForm())return;if(!canOpen(v))v='dashboard';view=v;refreshBell();address=v;showAddress(v);$('#content').onclick=null;markMenu(v);$('#crumbName').textContent=titleMap[v];$('#content').innerHTML=head(titleMap[v],t('app.loading'));render()}
 const head=(title,sub,actions='')=>`<div class="page-head"><div><h1>${title}</h1><div class="sub">${sub}</div></div><div class="head-actions">${actions}</div></div>`;
 // A double quote in fn would end the attribute, and the button would do nothing.
 const button=(label,fn,cls='btn')=>`<button class="${cls}" onclick="${fn.replaceAll('"','&quot;')}">${label}</button>`;
 function stat(label,value,foot,name){return `<div class="stat"><div class="stat-top"><span>${label}</span><span class="stat-icon">${icon(name)}</span></div><div class="stat-value">${value}</div><div class="stat-foot">${foot}</div></div>`}
 function pill(s){let c=String(s).includes('Judgement')||s==='Disposed'?'pill':String(s).includes('Investigation')?'pill warn':String(s)==='High'?'pill red':String(s).includes('Chargesheet')?'pill blue':'pill';return `<span class="${c}">${esc(named(s))}</span>`}
-async function render(){if(!titleMap[view])return;try{const f={dashboard:dashboard,cases:caseView,workflow:workflow,documents:documents,creation:creation,analytics:analytics,agents:agents,migration:migration,training:training,admin:auditLog,users:usersPage,limits:limitsPage,sections:sectionsPage,index:indexPage}[view];await f()}catch(e){$('#content').innerHTML=head(titleMap[view],t('app.pageFailed'))+`<div class="panel">${esc(e.message)}</div>`}}
+async function render(){if(!titleMap[view])return;try{const f={dashboard:dashboard,cases:caseView,workflow:workflow,documents:documents,summary:summaryPage,creation:creation,analytics:analytics,agents:agents,migration:migration,training:training,admin:auditLog,users:usersPage,limits:limitsPage,sections:sectionsPage,index:indexPage}[view];await f()}catch(e){$('#content').innerHTML=head(titleMap[view],t('app.pageFailed'))+`<div class="panel">${esc(e.message)}</div>`}}
 function caseTable(rows,actions=true){return `<div class="table-wrap"><table><thead><tr>${['cases.id','cases.category','field.unit','field.officerId','case.stage','case.status'].map(x=>`<th>${t(x)}</th>`).join('')}${actions?'<th></th>':''}</tr></thead><tbody>${rows.map(c=>`<tr><td><span class="case-id">${esc(c.id)}</span>${c.complaintRef?`<small class="login-name">${esc(c.complaintRef)}</small>`:''}</td><td>${esc(named(c.category))}</td><td>${esc(named(c.unit))}</td><td>${esc(named(c.officer))}${c.officerInactive?`<span class="pill red officer-gone">${t('officer.gone.short')}</span>`:''}</td><td>${pill(c.stage)}</td><td>${pill(c.status)}</td>${actions?`<td><button class="text-link" onclick="showCase('${esc(c.caseId)}')">${t('action.open')}</button></td>`:''}</tr>`).join('')||`<tr><td colspan="7">${t('cases.none')}</td></tr>`}</tbody></table></div>`}
 // The page is drawn again while the user types: keep the cursor and the newest letters, and drop the answer to an older search.
 let caseTurn=0;
@@ -44,7 +45,7 @@ function closeDialog(){$('#modal').close()}
 function showUser(){showMenu();const n=me.displayName||'';$('#userName').textContent=n;$('#userRole').textContent=named(me.role)||'';$('#avatar').textContent=initials(n);$('#devBanner').hidden=!me.demoLogin}
 async function init(){try{me=await api('/auth/me');if(!me.signedIn||me.mustChangePassword)return goToLogin('expired');meta=await api('/meta');applyLook(me.settings);showUser();showAvatar();$('#apiStatus').textContent='';openAddress()}catch(e){$('#apiStatus').textContent=t('app.offline');$('#content').innerHTML=head('ACMS',t('app.offline'))}}
 /** Opens the page, case, complaint or document that the address names. */
-function openAddress(){const[,page,record]=location.hash.match(/^#([a-z]+)(?:\/([0-9a-f-]{36}))?$/)||[];if(page==='complaint'&&record&&can('complaint:read'))return openComplaint(record);if(page==='cases'&&record&&can('case:read'))return showCase(record);if(page==='drafts'&&record&&can('document:read'))return openPaper(record);setView(titleMap[page]?page:'dashboard')}
+function openAddress(){const[,page,record]=location.hash.match(/^#([a-z]+)(?:\/([0-9a-f-]{36}))?$/)||[];if(page==='complaint'&&record&&can('complaint:read'))return openComplaint(record);if(page==='cases'&&record&&can('case:read'))return showCase(record);if(page==='drafts'&&record&&can('document:read'))return openPaper(record);if(page==='summary'&&record&&can('document:read'))return showSummary(record);setView(titleMap[page]?page:'dashboard')}
 const hello=()=>esc(t('app.hello',{name:(me.displayName||'').split(' ')[0]}));
 /** Everything around the page, in the chosen language. Drawn at the start and again when the language changes. */
 function drawFrame(){
@@ -57,7 +58,7 @@ function drawFrame(){
 /** The page on screen is drawn again. A question of the AI search and its answer stay. */
 function setLanguage(code){
   if(code===language)return;const kept=view==='documents',form=reg&&view==='register';if(!kept&&!form&&!leaveForm())return;
-  language=code;localStorage.setItem('acms.language',code);drawFrame();showUser();showAvatar();markMenu(titleMap[view]?view:/paper$/i.test(view)?'creation':'cases');refreshBell();
+  language=code;localStorage.setItem('acms.language',code);drawFrame();showUser();showAvatar();markMenu(titleMap[view]?view:menuOf(view));refreshBell();
   if(form)return showRegistration();if(kept){$('#crumbName').textContent=titleMap.documents;return drawSearch()}
   if(view==='cases')cache.caseFilter={q:$('#caseQ')?.value,cat:$('#caseCat')?.value};if(titleMap[view])setView(view);else openAddress();
 }
