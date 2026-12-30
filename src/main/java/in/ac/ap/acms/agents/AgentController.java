@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** AI agents. Officers run them and see their own results. Administrators set them up, and have no route that leads to a result. */
+/** AI agents. Officers run them and see their own results. Administrators set up those for everyone, and have no route that leads to a result or to an officer's own agent. */
 @RestController
 @RequestMapping("/api/agents")
 public class AgentController {
@@ -65,32 +65,73 @@ public class AgentController {
         return runner.run(userId, id);
     }
 
+    // ---------- An officer's own agents ----------
+
+    @GetMapping("/mine")
+    @Needs(Needs.OWN_AGENT)
+    public Map<String, Object> mine() {
+        return agents.mine(currentUser.requireId());
+    }
+
+    @PostMapping("/mine/describe")
+    @Needs(Needs.OWN_AGENT)
+    public JobReader.Reading describeMine(@RequestBody Map<String, Object> body) {
+        return agents.read(currentUser.requireId(), body.get("description"), true);
+    }
+
+    @PostMapping("/mine")
+    @Needs(Needs.OWN_AGENT)
+    @ResponseStatus(HttpStatus.CREATED)
+    public Map<String, Object> createMine(@RequestBody Map<String, Object> body) {
+        return Map.of("id", agents.save(currentUser.requireId(), null, body, true).toString());
+    }
+
+    @PutMapping("/mine/{id}")
+    @Needs(Needs.OWN_AGENT)
+    public Map<String, Object> changeMine(@PathVariable UUID id, @RequestBody Map<String, Object> body) {
+        return Map.of("id", agents.save(currentUser.requireId(), id, body, true).toString());
+    }
+
+    @DeleteMapping("/mine/{id}")
+    @Needs(Needs.OWN_AGENT)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteMine(@PathVariable UUID id) {
+        agents.delete(currentUser.requireId(), id);
+    }
+
     // ---------- Administrator ----------
+
+    /** How many agents of their own a person may have. */
+    @PutMapping("/limit")
+    @Needs("configuration:update")
+    public Map<String, Object> changeLimit(@RequestBody Map<String, Object> body) {
+        return Map.of("limit", agents.changeOwnLimit(currentUser.requireId(), body.get("limit")));
+    }
 
     @GetMapping("/setup")
     @Needs("configuration:read")
     public Map<String, Object> setup() {
-        return Map.of("agents", agents.setup(), "options", agents.options());
+        return Map.of("agents", agents.setup(), "options", agents.options(null), "own", agents.ownCounts(), "limit", agents.ownLimit());
     }
 
     /** Turns a description into the form. Nothing is saved. */
     @PostMapping("/describe")
     @Needs("configuration:create")
     public JobReader.Reading describe(@RequestBody Map<String, Object> body) {
-        return agents.read(currentUser.requireId(), body.get("description"));
+        return agents.read(currentUser.requireId(), body.get("description"), false);
     }
 
     @PostMapping
     @Needs("configuration:create")
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String, Object> create(@RequestBody Map<String, Object> body) {
-        return Map.of("id", agents.save(currentUser.requireId(), null, body).toString());
+        return Map.of("id", agents.save(currentUser.requireId(), null, body, false).toString());
     }
 
     @PutMapping("/{id}")
     @Needs("configuration:update")
     public Map<String, Object> change(@PathVariable UUID id, @RequestBody Map<String, Object> body) {
-        return Map.of("id", agents.save(currentUser.requireId(), id, body).toString());
+        return Map.of("id", agents.save(currentUser.requireId(), id, body, false).toString());
     }
 
     @PutMapping("/{id}/active")

@@ -30,7 +30,9 @@ GRANT UPDATE (status, decided_by, decided_at, comments, reopened_by, reopened_at
 GRANT UPDATE (days, remind_days) ON workflow.time_limits TO acms_app;
 GRANT UPDATE (value) ON workflow.pattern_limits TO acms_app;
 GRANT INSERT, UPDATE (read_at) ON iam.notifications TO acms_app;
--- Only for the demo commands: see DemoCases.java.
+-- Only for the demo commands: see DemoCases.java and OldCases.java.
+GRANT SELECT, INSERT ON casework.demo_cleanup TO acms_app;
+GRANT UPDATE (undone_at) ON casework.demo_cleanup TO acms_app;
 GRANT UPDATE (source_key) ON iam.notifications TO acms_app;
 GRANT UPDATE (set_aside_at) ON workflow.progress_notes, workflow.closure_requests, docs.evidence_items TO acms_app;
 
@@ -52,6 +54,9 @@ GRANT UPDATE (resolved_at, resolved_by) ON docs.draft_comments TO acms_app;
 GRANT INSERT, UPDATE, DELETE ON docs.search_passages, docs.search_index_state TO acms_app;
 GRANT INSERT, UPDATE ON ref.lookup_values TO acms_app;
 GRANT INSERT ON ai.interactions, reporting.report_runs, ai.case_agents, ai.agent_users, ai.agent_runs, ai.agent_run_cases TO acms_app;
-GRANT UPDATE (name, job, timing, description, is_active, updated_at) ON ai.case_agents TO acms_app;
+GRANT UPDATE (name, job, timing, description, is_active, updated_at, deleted_at) ON ai.case_agents TO acms_app;
 GRANT UPDATE (is_on, next_run_at) ON ai.agent_users TO acms_app;
 GRANT UPDATE (status, finished_at, average_days, note) ON ai.agent_runs TO acms_app;
+GRANT INSERT ON ai.case_rules, ai.rule_decisions, ai.rule_runs TO acms_app;
+GRANT UPDATE (name, description, rule, version, status, is_on, active_from, paused_at, updated_at) ON ai.case_rules TO acms_app;
+GRANT UPDATE (status, results) ON ai.rule_runs TO acms_app;

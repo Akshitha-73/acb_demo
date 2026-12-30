@@ -18,6 +18,10 @@ public @interface Needs {
     String SIGN_IN = "sign-in";
     /** The ranks that may register cases: see CaseAccess.REGISTERING_OFFICERS. */
     String REGISTRAR = "registrar";
+    /** The DG only. */
+    String DIRECTOR = "director";
+    /** The ranks that may make AI agents of their own: Inspector, DSP and DG. */
+    String OWN_AGENT = "own-agent";
 
     String value();
 }

@@ -174,8 +174,32 @@ Who can change the case can write a document for it. The DG can too, and an ADG 
 | `POST /api/agents` | no| no| no| no| no| no| no| no| no | yes | no |
 | `PUT /api/agents/{id}` | no| no| no| no| no| no| no| no| no | yes | no |
 | `PUT /api/agents/{id}/active` | no| no| no| no| no| no| no| no| no | yes | no |
+| `PUT /api/agents/limit` | no | no | no | no | no | no | no | no | no | yes | no |
+| `GET /api/agents/mine` | yes | no | no | no | no | no | yes | yes | no | no | no |
+| `POST /api/agents/mine/describe` | yes | no | no | no | no | no | yes | yes | no | no | no |
+| `POST /api/agents/mine` | yes | no | no | no | no | no | yes | yes | no | no | no |
+| `PUT /api/agents/mine/{id}` | yes | no | no | no | no | no | yes | yes | no | no | no |
+| `DELETE /api/agents/mine/{id}` | yes | no | no | no | no | no | yes | yes | no | no | no |
 
 Everybody sees only their own runs, and only the cases they can open at that moment. Another person's run looks like a missing one.
+The `mine` routes are for an officer's own agents. Another person's own agent looks like a missing one on every route, for the administrator too.
+
+## AI workflow rules
+
+Only the DG sees which cases a rule fits and decides about it. The administrator sees no case and no number of cases.
+
+| Route | DG | ADG | IG | DIG | SP | ADDITIONAL_SP | DSP | INSPECTOR | SUB_INSPECTOR | ADMINISTRATOR | Signed out |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `GET /api/rules/setup` | no| no| no| no| no| no| no| no| no | yes | no |
+| `POST /api/rules/describe` | no| no| no| no| no| no| no| no| no | yes | no |
+| `POST /api/rules` | no| no| no| no| no| no| no| no| no | yes | no |
+| `PUT /api/rules/{id}` | no| no| no| no| no| no| no| no| no | yes | no |
+| `PUT /api/rules/{id}/on` | no| no| no| no| no| no| no| no| no | yes | no |
+| `GET /api/rules` | yes | no | no | no | no | no | no | no | no | no | no |
+| `GET /api/rules/{id}/preview` | yes | no | no | no | no | no | no | no | no | no | no |
+| `GET /api/rules/{id}/runs` | yes | no | no | no | no | no | no | no | no | no | no |
+| `POST /api/rules/{id}/decision` | yes | no | no | no | no | no | no | no | no | no | no |
+| `PUT /api/rules/{id}/director-on` | yes | no | no | no | no | no | no | no | no | no | no |
 
 ## Audit
 

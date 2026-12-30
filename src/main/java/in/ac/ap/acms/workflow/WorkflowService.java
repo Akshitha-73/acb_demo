@@ -149,7 +149,7 @@ public class WorkflowService {
                 select to_char(e.occurred_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI') "time", e.event_type event, e.from_status "from", e.to_status "to", e.reason, e.details ->> 'date' date, u.display_name actor
                 from workflow.events e left join iam.users u on u.user_id = e.actor_id
                 where e.case_id = :id and e.event_type in ('stage_changed', 'stage_moved_back', 'officer_confirmed', 'officer_reassigned', 'assignment_updated',
-                      'evidence_finished', 'escalated', 'date_extended', 'instructions_sent', 'closure_requested', 'closure_approved', 'closure_returned', 'case_reopened', 'demo_dates_set', 'demo_restarted') order by e.occurred_at desc
+                      'evidence_finished', 'escalated', 'date_extended', 'instructions_sent', 'closure_requested', 'closure_approved', 'closure_returned', 'case_reopened', 'demo_dates_set', 'demo_restarted', 'demo_closed', 'demo_assigned', 'demo_undone') order by e.occurred_at desc
                 """, Map.of("id", caseId)));
         result.put("handovers", jdbc.query("""
                 select h.recorded_at, f.display_name "from", o.display_name "to", h.reason, h.notes, h.open_tasks::text tasks, h.evidence_held::text evidence

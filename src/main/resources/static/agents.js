@@ -39,14 +39,63 @@ function agentNote(r) {
 
 const agents = () => can('configuration:read') ? agentSetup() : agentList();
 
+function agentCard(a, own) {
+  const id = esc(a.id);
+  return `<section class="panel agent-one"><h3>${esc(named(a.name))}</h3>${agentJob(a.job, a.names) === named(a.name) ? '' : `<p>${esc(agentJob(a.job, a.names))}</p>`}<p class="agent-when">${icon('calendar')} ${esc(agentTiming(a.timing))}</p>
+      ${a.timing.every === 'manual' ? '' : `<label class="agent-switch"><input type="checkbox" role="switch" ${a.on ? 'checked' : ''} onchange="switchAgent(this,'${id}')"><span>${t(a.on ? 'agent.on' : 'agent.off')}</span></label>${a.next ? `<small>${t('agent.next', {time: esc(a.next)})}</small>` : ''}`}
+      <div class="agent-go"><button class="btn primary" onclick="runAgent(this,'${id}')">${t('agent.run')}</button>${own ? plainButton(t('action.edit'), `editAgent('${id}')`) + plainButton(t('agent.delete'), `deleteAgent('${id}')`) : ''}</div></section>`;
+}
+
 async function agentList() {
-  const [list, runs] = await Promise.all([api('/agents'), api('/agents/runs')]);
+  const own = can('own-agent');
+  const [list, runs, mine] = await Promise.all([api('/agents'), api('/agents/runs'), own ? api('/agents/mine') : null]);
   if (view !== 'agents') return;
-  $('#content').innerHTML = head(titleMap.agents, t('agent.sub')) + (list.length ? `<div class="agent-cards">${list.map(a => `<section class="panel agent-one"><h2>${esc(named(a.name))}</h2>${agentJob(a.job, a.names) === named(a.name) ? '' : `<p>${esc(agentJob(a.job, a.names))}</p>`}<p class="agent-when">${icon('calendar')} ${esc(agentTiming(a.timing))}</p>
-      ${a.timing.every === 'manual' ? '' : `<label class="agent-switch"><input type="checkbox" role="switch" ${a.on ? 'checked' : ''} onchange="switchAgent(this,'${esc(a.id)}')"><span>${t(a.on ? 'agent.on' : 'agent.off')}</span></label>${a.next ? `<small>${t('agent.next', {time: esc(a.next)})}</small>` : ''}`}
-      <button class="btn primary" onclick="runAgent(this,'${esc(a.id)}')">${t('agent.run')}</button></section>`).join('')}</div>` : `<div class="panel"><p class="agent-empty">${t('agent.none')}</p></div>`) +
-    `<div class="panel table-panel agent-table"><div class="panel-head"><div><h2>${t('agent.history')}</h2><p>${t('agent.history.sub')}</p></div></div>${runs.length ? `<div class="table-wrap"><table><thead><tr><th>${t('agent.time')}</th><th>${t('agent.agent')}</th><th>${t('agent.how')}</th><th>${t('agent.result')}</th><th></th></tr></thead><tbody>
+  if (own) cache.agentSetup = mine;
+  $('#content').innerHTML = head(titleMap.agents, t('agent.sub')) + (own ? myAgents(mine) : '') +
+    `<section class="agent-group"><div class="agent-group-head"><div><h2>${t('agent.shared')}</h2><p>${t('agent.shared.sub')}</p></div></div>${list.length ? `<div class="agent-cards">${list.map(a => agentCard(a, false)).join('')}</div>` : `<div class="panel"><p class="agent-empty">${t('agent.none')}</p></div>`}</section>
+    <div class="panel table-panel agent-table"><div class="panel-head"><div><h2>${t('agent.history')}</h2><p>${t('agent.history.sub')}</p></div></div>${runs.length ? `<div class="table-wrap"><table><thead><tr><th>${t('agent.time')}</th><th>${t('agent.agent')}</th><th>${t('agent.how')}</th><th>${t('agent.result')}</th><th></th></tr></thead><tbody>
       ${runs.map(r => `<tr><td>${esc(r.time)}</td><td>${esc(named(r.name))}</td><td>${t(r.scheduled ? 'agent.how.schedule' : 'agent.how.hand')}</td><td>${r.status !== 'done' ? t('agent.status.' + r.status) : r.count ? t(r.count === 1 ? 'figures.total.one' : 'figures.total', {n: r.count}) : t('agent.nothing')}</td><td><button class="text-link" onclick="openAgentRun('${esc(r.id)}')">${t('action.open')}</button></td></tr>`).join('')}</tbody></table></div>` : `<p class="agent-empty">${t('agent.history.none')}</p>`}</div>`;
+  if (own) drawAgentDraft();
+}
+
+/* ---------- An officer's own agents ---------- */
+
+/** Whether the box for the description is open. */
+let agentCreating = false;
+
+function myAgents(mine) {
+  const full = mine.agents.length >= mine.limit, empty = !mine.agents.length;
+  return `<section class="agent-group"><div class="agent-group-head"><div><h2>${t('agent.mine')}</h2><p>${t('agent.mine.sub')} ${t('agent.mine.count', {n: mine.agents.length, most: mine.limit})}</p></div>
+      ${agentCreating ? '' : `<button class="btn primary" id="agentCreate" onclick="createAgent()" ${full ? 'disabled' : ''}>${t('agent.create')}</button>`}</div>
+      ${full ? `<p class="field-hint">${t('agent.mine.full')}</p>` : ''}
+      ${agentCreating ? agentDescribe() : ''}<div id="agentDraft"></div>
+      ${empty && !agentCreating ? `<div class="panel agent-start"><h3>${t('agent.start')}</h3><p>${t('agent.start.sub')}</p><p>${t('agent.start.try')}</p>${agentExamples('startAgent(this.textContent)')}</div>` : ''}
+      ${empty ? '' : `<div class="agent-cards">${mine.agents.map(a => agentCard(a, true)).join('')}</div>`}</section>`;
+}
+
+async function createAgent() {
+  agentCreating = true;
+  agentDraft = null;
+  await agentList();
+  $('#agentText')?.focus();
+}
+
+async function startAgent(text) {
+  await createAgent();
+  if (!$('#agentText')) return;
+  $('#agentText').value = text;
+  describeAgent();
+}
+
+async function deleteAgent(id) {
+  const a = cache.agentSetup.agents.find(x => x.id === id);
+  if (!confirm(t('agent.delete.ask', {name: named(a.name)}))) return;
+  try {
+    await api('/agents/mine/' + id, {method: 'DELETE'});
+    if (agentDraft?.id === id) agentDraft = null;
+    toast(t('agent.deleted'));
+    if (view === 'agents') agentList();
+  } catch (e) { toast(e.message); }
 }
 
 async function switchAgent(box, id) {
@@ -100,27 +149,47 @@ function agentCases(r, days) {
     <td><button class="text-link" onclick="showCase('${esc(c.caseId)}')">${t('action.open')}</button></td></tr>`).join('')}</tbody></table></div>`;
 }
 
-/* ---------- Administrator ---------- */
+/* ---------- Making an agent: for the administrator, and for an officer's own ---------- */
 
 /** The form on the page: typed, outcome, words, unsure, ai, id, name, job and timing. Null if there is none. */
 let agentDraft = null;
+const agentsPath = () => can('configuration:read') ? '/agents' : '/agents/mine';
 const agentSamples = () => ['agent.sample.1', 'agent.sample.2', 'agent.sample.3'].map(k => t(k));
+
+const agentExamples = click => `<div class="ask-samples agent-samples">${agentSamples().map(x => `<button type="button" onclick="${click}">${esc(x)}</button>`).join('')}</div>`;
+
+const agentDescribe = () => `<section class="panel agent-describe"><h2>${t('agent.describe')}</h2><p>${t('agent.describe.sub')}</p>
+      <form onsubmit="event.preventDefault();describeAgent()"><textarea class="input" id="agentText" maxlength="500" rows="2" aria-label="${t('agent.describe')}" placeholder="${t('agent.sample.1')}">${esc(agentDraft?.typed)}</textarea>
+      <div class="agent-go"><button class="btn primary" id="agentRead">${icon('spark')} ${t('agent.read')}</button>${plainButton(t('agent.byHand'), 'agentByHand()')}${agentCreating ? plainButton(t('action.cancel'), 'closeAgentDraft()') : ''}</div></form>
+      ${agentExamples("$('#agentText').value=this.textContent;describeAgent()")}</section>`;
 
 async function agentSetup() {
   const s = cache.agentSetup = await api('/agents/setup');
   if (view !== 'agents') return;
-  $('#content').innerHTML = head(titleMap.agents, t('agent.setup.sub')) + `<section class="panel agent-describe"><h2>${t('agent.describe')}</h2><p>${t('agent.describe.sub')}</p>
-      <form onsubmit="event.preventDefault();describeAgent()"><textarea class="input" id="agentText" maxlength="500" rows="2" aria-label="${t('agent.describe')}" placeholder="${t('agent.sample.1')}">${esc(agentDraft?.typed)}</textarea>
-      <div class="agent-go"><button class="btn primary" id="agentRead">${icon('spark')} ${t('agent.read')}</button>${plainButton(t('agent.byHand'), 'agentByHand()')}</div></form>
-      <div class="ask-samples agent-samples">${agentSamples().map(x => `<button type="button" onclick="$('#agentText').value=this.textContent;describeAgent()">${esc(x)}</button>`).join('')}</div></section>
+  $('#content').innerHTML = head(titleMap.agents, t('agent.setup.sub')) + agentDescribe() + `
     <div id="agentDraft"></div>
-    <div class="panel table-panel agent-table"><div class="panel-head"><div><h2>${t('agent.all')}</h2><p>${t('agent.all.sub')}</p></div></div><div class="table-wrap"><table><thead><tr><th>${t('agent.agent')}</th><th>${t('agent.state')}</th><th>${t('agent.timing')}</th><th>${t('agent.people')}</th><th>${t('agent.lastRuns')}</th><th></th></tr></thead><tbody>
+    <div class="panel table-panel agent-table"><div class="panel-head"><div><h2>${t('agent.shared')}</h2><p>${t('agent.all.sub')}</p></div></div><div class="table-wrap"><table><thead><tr><th>${t('agent.agent')}</th><th>${t('agent.state')}</th><th>${t('agent.timing')}</th><th>${t('agent.people')}</th><th>${t('agent.lastRuns')}</th><th></th></tr></thead><tbody>
       ${s.agents.map(a => `<tr><td><b>${esc(named(a.name))}</b>${agentJob(a.job, a.names) === named(a.name) ? '' : `<small class="login-name">${esc(agentJob(a.job, a.names))}</small>`}</td>
         <td><label class="agent-switch"><input type="checkbox" role="switch" ${a.active ? 'checked' : ''} onchange="activateAgent(this,'${esc(a.id)}')"><span>${t(a.active ? 'agent.active' : 'agent.inactive')}</span></label></td>
         <td>${esc(agentTiming(a.timing))}</td><td>${a.people}</td>
         <td>${a.runs.length ? `<ul class="agent-runs">${a.runs.map(r => `<li>${esc(r.time)}, ${esc(r.person)}: <b class="${r.status}">${t('agent.worked.' + r.status)}</b></li>`).join('')}</ul>` : t('agent.runs.none')}</td>
-        <td><button class="text-link" onclick="editAgent('${esc(a.id)}')">${t('action.edit')}</button></td></tr>`).join('')}</tbody></table></div></div>`;
+        <td><button class="text-link" onclick="editAgent('${esc(a.id)}')">${t('action.edit')}</button></td></tr>`).join('')}</tbody></table></div></div>
+    <div class="panel table-panel agent-table"><div class="panel-head"><div><h2>${t('agent.own')}</h2><p>${t('agent.own.sub')}</p></div></div>
+      <form class="limit-row agent-limit" onsubmit="event.preventDefault();saveAgentLimit(this)"><label>${t('agent.own.limit')} <input class="input" name="limit" inputmode="numeric" maxlength="3" value="${esc(s.limit)}"></label><button class="btn">${t('limits.save')}</button><p class="field-error" role="alert" hidden></p></form>
+      ${s.own.length ? `<div class="table-wrap"><table><thead><tr><th>${t('agent.own.person')}</th><th>${t('agent.own.count')}</th></tr></thead><tbody>${s.own.map(o => `<tr><td>${esc(o.person)}</td><td>${o.count}</td></tr>`).join('')}</tbody></table></div>` : `<p class="agent-empty">${t('agent.own.none')}</p>`}</div>`;
   drawAgentDraft();
+}
+
+async function saveAgentLimit(form) {
+  const problem = form.querySelector('.field-error');
+  problem.hidden = true;
+  try {
+    await postJson('/agents/limit', {limit: form.elements.limit.value}, 'PUT');
+    toast(t('agent.own.saved'));
+  } catch (e) {
+    problem.textContent = e.errors?.limit ? t('error.' + e.errors.limit) : e.message;
+    problem.hidden = false;
+  }
 }
 
 async function describeAgent() {
@@ -129,7 +198,7 @@ async function describeAgent() {
   at.disabled = true;
   $('#agentDraft').innerHTML = `<div class="panel"><p class="answer-wait"><i></i>${t('agent.reading')}</p></div>`;
   try {
-    const r = await postJson('/agents/describe', {description: typed});
+    const r = await postJson(agentsPath() + '/describe', {description: typed});
     if (view !== 'agents') return;
     agentDraft = {typed, ...r, job: r.job || {}, timing: r.timing || {every: 'manual'}};
     agentDraft.name = r.job?.check ? agentName(agentDraft.job) : '';
@@ -142,7 +211,7 @@ async function describeAgent() {
   $('#agentDraft')?.scrollIntoView({behavior: 'smooth', block: 'start'});
 }
 
-/** A first name from what was read. The administrator can change it. */
+/** A first name from what was read. It can be changed. */
 function agentName(job) {
   const o = cache.agentSetup.options, name = (list, code) => o[list].find(x => x.code === code)?.name;
   return agentJob({...job, days: null, period: null}, {caseType: name('caseTypes', job.caseType), unitId: name('units', job.unitId), district: name('districts', job.district), officerId: name('officers', job.officerId)}).slice(0, 100);
@@ -155,6 +224,11 @@ function agentByHand() {
 }
 
 function editAgent(id) {
+  if (agentCreating) {
+    agentCreating = false;
+    agentDraft = null;
+    return agentList().then(() => editAgent(id));
+  }
   const a = cache.agentSetup.agents.find(x => x.id === id);
   agentDraft = {id, typed: a.description || '', outcome: 'edit', unsure: [], job: {...a.job}, timing: {...a.timing}, name: a.name};
   drawAgentDraft();
@@ -163,11 +237,15 @@ function editAgent(id) {
 
 function closeAgentDraft() {
   agentDraft = null;
+  if (agentCreating) {
+    agentCreating = false;
+    return agentList();
+  }
   drawAgentDraft();
 }
 
-const agentUnsure = u => {
-  const words = u.field === 'stage' && u.words ? t('stage.' + u.words) : u.field === 'caseType' && u.words ? named(cache.agentSetup.options.caseTypes.find(x => x.code === u.words)?.name) : u.reason === 'ai_differs' ? t('agent.check.' + u.words) : u.words || '';
+const agentUnsure = (u, options = cache.agentSetup.options) => {
+  const words = u.field === 'stage' && u.words ? t('stage.' + u.words) : u.field === 'caseType' && u.words ? named(options.caseTypes.find(x => x.code === u.words)?.name) : u.reason === 'ai_differs' ? t('agent.check.' + u.words) : u.words || '';
   return t('agent.unsure.' + u.reason, {words});
 };
 
@@ -202,7 +280,7 @@ function drawAgentDraft() {
       ${field('every', t('agent.timing'), select('every', codes(['manual', 'daily', 'weekly', 'monthly'], timing.every, x => t('agent.every.' + x)), 'timing'))}
       ${timing.every === 'weekly' ? field('day', t('agent.weekday'), select('day', codes([1, 2, 3, 4, 5, 6, 7], timing.day, x => t('weekday.' + x)), 'timing')) : timing.every === 'monthly' ? field('day', t('agent.monthDay'), select('day', codes(Array.from({length: 28}, (_, i) => i + 1), timing.day, String), 'timing')) : ''}
       ${timing.every === 'manual' ? '' : field('hour', t('agent.hour'), select('hour', codes(Array.from({length: 24}, (_, i) => i), timing.hour, agentHour), 'timing'))}
-      <p class="field-hint agent-wide">${t('agent.result.hint')}</p>
+      <p class="field-hint agent-wide">${t(can('configuration:read') ? 'agent.result.hint' : 'agent.result.own')}</p>
       <div class="field agent-wide"><label class="agent-confirm"><input type="checkbox" id="ag-confirmed"> <span>${t('agent.confirm')}</span></label><p class="field-error" id="age-confirmed" hidden></p></div>
       <div class="agent-go agent-wide"><button class="btn primary" id="agentSave">${t(d.id ? 'agent.save.edit' : 'agent.save')}</button>${plainButton(t('action.cancel'), 'closeAgentDraft()')}</div></form></section>`;
 }
@@ -221,10 +299,11 @@ async function saveAgent() {
   for (const p of document.querySelectorAll('.agent-make .field-error')) p.hidden = true;
   at.disabled = true;
   try {
-    await postJson('/agents' + (d.id ? '/' + d.id : ''), {name: d.name, description: d.typed, job: d.job, timing: d.timing, confirmed: $('#ag-confirmed').checked}, d.id ? 'PUT' : 'POST');
+    await postJson(agentsPath() + (d.id ? '/' + d.id : ''), {name: d.name, description: d.typed, job: d.job, timing: d.timing, confirmed: $('#ag-confirmed').checked}, d.id ? 'PUT' : 'POST');
     agentDraft = null;
+    agentCreating = false;
     toast(t('agent.saved'));
-    if (view === 'agents') agentSetup();
+    if (view === 'agents') agents();
   } catch (e) {
     at.disabled = false;
     if (!e.errors) return toast(e.message);

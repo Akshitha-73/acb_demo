@@ -334,4 +334,69 @@ class DemoSetupTest extends RegistrationForms {
         assertThat(demo("archive-others")).isZero();
         assertThat(output).startsWith("0 users");
     }
+
+    // ---------- The old sample cases ----------
+
+    private static final String OLD = "c.case_no between 'ACB/2026/00001' and 'ACB/2026/00100'", OPEN = "lower(c.status) not in ('closed','disposed','judgement')";
+
+    /** All cases outside the old ones, with everything the clean-up could touch. */
+    private String fingerprint(String where) {
+        return jdbc.queryForObject("select md5(string_agg(x, '|' order by x)) from (select c::text || coalesce((select string_agg(a::text, ',' order by a.assignment_id) from casework.case_assignments a where a.case_id=c.case_id), '')"
+                + " || coalesce((select string_agg(g::text, ',' order by g.case_stage_id) from workflow.case_stages g where g.case_id=c.case_id), '') || coalesce((select r::text from casework.case_registrations r where r.case_id=c.case_id), '') x from casework.cases c where " + where + ") y", String.class);
+    }
+
+    private List<String> oldState() {
+        return jdbc.queryForList("select c.case_no || c.status || c.current_stage_id || coalesce(c.closed_at::text, '-') || coalesce((select g.due_at::text || g.owner_user_id || g.started_at from workflow.case_stages g where g.case_id=c.case_id and g.status='in_progress'), '-')"
+                + " || (select a.assignment_id from casework.case_assignments a where a.case_id=c.case_id and a.status='active' and a.effective_to is null) from casework.cases c where " + OLD + " order by 1", String.class);
+    }
+
+    @Test
+    @Order(11)
+    void theOldSampleCasesAreCleanedUpAndPutBack() throws Exception {
+        String others = "not (" + OLD + ")", untouched = fingerprint(others);
+        List<String> start = oldState();
+        int pending = count("select count(*) from casework.cases c where " + OLD + " and " + OPEN), decided = count("select count(*) from workflow.closure_requests");
+        List<Integer> asPeople = List.of(recordedAs(DG), recordedAs(DSP), recordedAs(OFFICER));
+        assertThat(demo(false, List.of(), "clean-up")).as("only in demo mode").isEqualTo(1);
+        assertThat(oldState()).isEqualTo(start);
+
+        assertThat(demo("clean-up")).as(output).isZero();
+        assertThat(fingerprint(others)).as("no other case changes").isEqualTo(untouched);
+        assertThat(pending).isEqualTo(90);
+        assertThat(count("select count(*) from casework.cases c where " + OLD + " and " + OPEN)).isEqualTo(35);
+        assertThat(count("select count(*) from casework.cases c join workflow.case_stages g on g.case_id=c.case_id and g.status='in_progress' where " + OLD + " and " + OPEN + " and g.due_at < now() - interval '1 day'")).isEqualTo(6);
+        assertThat(count("select count(*) from casework.cases c left join casework.case_registrations r using (case_id) where " + OLD + " and (r.district is null or c.department_id is null)")).isZero();
+        assertThat(count("select max(n) - min(n) from (select count(*) n from casework.cases c join casework.case_registrations r using (case_id) where " + OLD + " group by r.district) x")).as("uneven").isGreaterThan(8);
+        assertThat(count("select count(*) from casework.cases c join workflow.case_stages g using (case_id) where " + OLD + " and " + OPEN + " = false and (c.closed_at < c.registered_at or c.closed_at > now() or g.completed_at < g.started_at)")).isZero();
+        assertThat(count("select count(distinct date_trunc('month', closed_at)) from casework.cases c where " + OLD)).isGreaterThan(2);
+        assertThat(jdbc.queryForList("select distinct t.code || ' ' || e.to_status from workflow.events e join casework.cases c using (case_id) join ref.case_types t using (case_type_id) where e.event_type='demo_closed'", String.class))
+                .contains("TRAP judgement", "TRAP no_action", "SURPRISE_CHECK register_case", "DISCREET_ENQUIRY no_action").doesNotContain("TRAP register_case", "DISCREET_ENQUIRY judgement", "SURPRISE_CHECK judgement");
+
+        assertThat(List.of(recordedAs(DG), recordedAs(DSP), recordedAs(OFFICER))).as("nothing in the name of a demo user").isEqualTo(asPeople);
+        assertThat(count("select count(*) from workflow.closure_requests")).isEqualTo(decided);
+        assertThat(count("select count(*) from audit.events where action in ('demo_close','demo_assign','demo_fill') and (actor_user_id<>? or occurred_at < now() - interval '5 minutes' or reason not like 'Demo setup:%')", userId("system.demo-setup"))).isZero();
+        assertThat(count("select count(*) from audit.events where action='demo_close'")).isEqualTo(55);
+        assertThat(count("select count(*) from workflow.events where event_type in ('demo_closed','demo_assigned') and occurred_at < now() - interval '5 minutes'")).isZero();
+        assertThat(count("select count(*) from workflow.events e join casework.cases c using (case_id) where " + OLD + " and e.event_type in ('case_registered','stage_changed','closure_requested')")).as("no workflow rule can start").isZero();
+
+        for (String login : List.of("sravani.meda", "naveen.dasari", "haritha.bolla", "kiran.palepu", "prakash.yerra")) for (String password : List.of(PASSWORD, "", login)) assertThat(new Browser().login(login, password).statusCode()).as(login).isEqualTo(401);
+        String shut = caseId("ACB/2026/00099"), open = caseId("ACB/2026/00007");
+        HttpResponse<String> page = as(DG).get("/api/cases/" + shut);
+        assertThat(page.statusCode()).isEqualTo(200);
+        assertThat((List<String>) json(page, "$.workflow.history[*].actor")).containsOnly("System (demo setup)");
+        assertThat((String) json(as(DG).get("/api/cases/" + open), "$.workflow.officer.name")).isEqualTo("Sravani Meda");
+        assertThat(demo("clean-up")).as("only once").isEqualTo(1);
+
+        // Somebody works on one of them. Undo must not throw that away.
+        assertThat(jdbc.update("insert into workflow.events(case_id, event_type) values (?::uuid, 'instructions_sent')", open)).isEqualTo(1);
+        long audits = audits();
+        assertThat(demo("undo-clean-up")).as(output).isZero();
+        assertThat(output).contains("ACB/2026/00007: left as it is");
+        List<String> back = oldState();
+        assertThat(back.stream().filter(x -> !x.contains("/00007"))).containsExactlyElementsOf(start.stream().filter(x -> !x.contains("/00007")).toList());
+        assertThat(fingerprint(others)).isEqualTo(untouched);
+        assertThat(audits()).as("undo is recorded too").isGreaterThan(audits + 80);
+        assertThat(count("select count(*) from iam.users where login_name='haritha.bolla' and is_active")).isZero();
+        assertThat(count("select count(*) from iam.users where login_name='sravani.meda' and is_active")).as("still has a case").isEqualTo(1);
+    }
 }

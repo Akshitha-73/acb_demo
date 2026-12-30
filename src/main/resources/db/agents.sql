@@ -12,6 +12,11 @@ CREATE TABLE IF NOT EXISTS ai.case_agents (
     updated_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- An officer's own agent has an owner and is private to that person. An agent for everyone has none. A deleted agent is only put away.
+ALTER TABLE ai.case_agents ADD COLUMN IF NOT EXISTS owner_id uuid REFERENCES iam.users(user_id);
+ALTER TABLE ai.case_agents ADD COLUMN IF NOT EXISTS deleted_at timestamptz;
+CREATE INDEX IF NOT EXISTS ix_case_agents_owner ON ai.case_agents (owner_id) WHERE owner_id IS NOT NULL;
+
 -- Who switched on the scheduled runs of an agent. Each person has their own run, with their own access.
 CREATE TABLE IF NOT EXISTS ai.agent_users (
     case_agent_id uuid NOT NULL REFERENCES ai.case_agents(case_agent_id),

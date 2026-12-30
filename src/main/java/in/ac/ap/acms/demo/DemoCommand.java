@@ -42,6 +42,9 @@ public class DemoCommand {
             Before a demo:
               demo reset-dates [day]        sets the dates of the 10 listed cases again
               demo restart DEMO-013 [day]   puts the closure practice case back to its starting state
+            The 100 old sample cases:
+              demo clean-up                 closes some, gives the others to fictional officers and adds missing districts
+              demo undo-clean-up            puts those cases back
             The day is the day of the demo, such as 2027-01-15. Without it, today is used.""";
 
     public static int run(String[] args) {
@@ -68,6 +71,8 @@ public class DemoCommand {
                 case "move-cases" -> cases.move(day(args, 2)).forEach(System.out::println);
                 case "reset-dates" -> cases.resetDates(day(args, 2)).forEach(System.out::println);
                 case "restart" -> cases.restart(args.length > 2 ? args[2] : "", day(args, 3)).forEach(System.out::println);
+                case "clean-up" -> context.getBean(OldCases.class).cleanUp().forEach(System.out::println);
+                case "undo-clean-up" -> context.getBean(OldCases.class).undo().forEach(System.out::println);
                 default -> {
                     return stop(USAGE);
                 }
@@ -104,7 +109,7 @@ public class DemoCommand {
 
     /** The same services as in the running app, so the same rules apply. No web server and no AI. Not a @Configuration, or the running app would find it too. */
     @EnableTransactionManagement(proxyTargetClass = true)
-    @Import({CaseAccess.class, AuditLog.class, NewUsers.class, AssignmentService.class, NotificationService.class, WorkflowService.class, DeadlineService.class, TaskService.class, DemoUsers.class, DemoCases.class})
+    @Import({CaseAccess.class, AuditLog.class, NewUsers.class, AssignmentService.class, NotificationService.class, WorkflowService.class, DeadlineService.class, TaskService.class, DemoUsers.class, DemoCases.class, OldCases.class})
     static class Services {
         @Bean
         JdbcTemplate jdbcTemplate(DataSource source) {
