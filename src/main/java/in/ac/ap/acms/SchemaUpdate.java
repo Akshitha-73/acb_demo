@@ -15,7 +15,7 @@ import java.util.List;
  */
 public class SchemaUpdate {
     /** In this order. permissions.sql must stay last. */
-    private static final List<String> SCRIPTS = List.of("search-tables", "case-registration", "access-control", "login", "complaints", "workflow", "workflow-part-2", "accounts", "drafting", "statistics", "agents", "permissions");
+    private static final List<String> SCRIPTS = List.of("search-tables", "case-registration", "access-control", "login", "complaints", "workflow", "workflow-part-2", "accounts", "drafting", "statistics", "agents", "rules", "permissions");
 
     public static int run() {
         try {

@@ -77,6 +77,11 @@ public class DeadlineService {
         }
     }
 
+    /** One case now, before a workflow rule looks at it, so that the rule does not repeat what is sent here. */
+    public void checkCase(UUID caseId) {
+        transaction.executeWithoutResult(status -> check(caseId));
+    }
+
     /** One case. The caller has a transaction. */
     void check(UUID caseId) {
         lock(caseId);
@@ -144,7 +149,7 @@ public class DeadlineService {
     }
 
     /** The recorded supervisor, if they can open the case. Otherwise a senior officer who can, and at last the DG or an ADG. */
-    private UUID supervisorFor(UUID caseId, List<UUID> people) {
+    public UUID supervisorFor(UUID caseId, List<UUID> people) {
         List<UUID> found = people.isEmpty() ? List.of() : jdbc.queryForList("""
                 select s.supervisor_id from iam.user_supervisors s join iam.users u on u.user_id = s.supervisor_id and u.is_active
                 where s.user_id in (:people) and s.supervisor_id not in (:people) and s.valid_from <= now() and (s.valid_to is null or s.valid_to > now()) order by s.valid_from desc, u.display_name

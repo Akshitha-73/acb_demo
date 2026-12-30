@@ -107,6 +107,12 @@ public class TaskService {
         notifications.tell(recorded, owner, caseId, id, NotificationService.Code.TASK_NEW);
     }
 
+    /** A task from a workflow rule. The officer needs the same rights as for a task made by hand, but the rule is recorded and not the officer. */
+    @Transactional
+    public void createByRule(UUID officer, UUID caseId, String rule, Map<String, Object> data) {
+        create(new Actor(officer, null, "Workflow rule: " + rule), caseId, data);
+    }
+
     /**
      * The owner, the investigating officer or a senior officer changes the status. Only a senior officer who does not own the task changes its owner, due date or priority, with a reason.
      * data: status, or ownerId, dueOn, priority and reason.

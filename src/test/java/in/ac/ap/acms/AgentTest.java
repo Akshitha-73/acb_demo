@@ -284,11 +284,11 @@ class AgentTest extends RegistrationForms {
         runner.runDue();
         assertThat(List.of(runs(id, DG), runs(id, IO), runs(id, SP))).as("five days missed, one run each, and none for a person who did not switch it on").containsExactly(1, 1, 0);
         HttpResponse<String> bell = signedInAs(IO).get("/api/notifications");
-        assertThat((List<String>) json(bell, "$.items[?(@.code=='AGENT_READY')].agent")).containsExactly("Test agent");
-        String run = ((List<String>) json(bell, "$.items[?(@.code=='AGENT_READY')].runId")).getFirst();
-        assertThat(((List<Map<String, Object>>) json(bell, "$.items[?(@.code=='AGENT_READY')]")).getFirst()).containsEntry("caseNo", null).containsEntry("caseId", null).doesNotContainKey("count");
+        assertThat((List<String>) json(bell, "$.items[?(@.code=='AGENT_READY' && @.agent=='Test agent')].agent")).containsExactly("Test agent");
+        String run = ((List<String>) json(bell, "$.items[?(@.code=='AGENT_READY' && @.agent=='Test agent')].runId")).getFirst();
+        assertThat(((List<Map<String, Object>>) json(bell, "$.items[?(@.code=='AGENT_READY' && @.agent=='Test agent')]")).getFirst()).containsEntry("caseNo", null).containsEntry("caseId", null).doesNotContainKey("count");
         assertThat(new TreeSet<>((List<String>) json(signedInAs(IO).get("/api/agents/runs/" + run), "$.rows[*].caseId"))).isEqualTo(expected(IO, OPEN));
-        assertThat((List<?>) json(signedInAs(SP).get("/api/notifications"), "$.items[?(@.code=='AGENT_READY')]")).isEmpty();
+        assertThat((List<?>) json(signedInAs(SP).get("/api/notifications"), "$.items[?(@.code=='AGENT_READY' && @.agent=='Test agent')]")).isEmpty();
 
         assertThat(signedInAs(IO).send("PUT", "/api/agents/" + id + "/on", "{\"on\":false}").statusCode()).isEqualTo(204);
         time.ahead = Duration.ofDays(6);

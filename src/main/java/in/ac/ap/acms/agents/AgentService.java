@@ -79,11 +79,20 @@ public class AgentService {
 
     /** The names of the unit, the district and the officer in the filters. */
     Map<String, Object> names(Job job) {
-        MapSqlParameterSource values = new MapSqlParameterSource().addValue("unit", job.unitId(), Types.OTHER).addValue("officer", job.officerId(), Types.OTHER).addValue("district", job.district(), Types.VARCHAR).addValue("type", job.caseType(), Types.VARCHAR);
+        return names(job.unitId(), job.officerId(), job.district(), job.caseType());
+    }
+
+    Map<String, Object> names(UUID unit, UUID officer, String district, String type) {
+        MapSqlParameterSource values = new MapSqlParameterSource().addValue("unit", unit, Types.OTHER).addValue("officer", officer, Types.OTHER).addValue("district", district, Types.VARCHAR).addValue("type", type, Types.VARCHAR);
         return jdbc.queryForMap("""
                 select (select unit_name from org.units where unit_id = :unit) "unitId", (select display_name from iam.users where user_id = :officer) "officerId", (select name from ref.case_types where code = :type) "caseType",
                        (select label from ref.lookup_values where lookup_type = 'district' and code = :district) district
                 """, values);
+    }
+
+    /** For the lists of a workflow rule. */
+    List<Map<String, Object>> agentNames() {
+        return agents("", Map.of()).stream().map(a -> Map.<String, Object>of("code", a.id().toString(), "name", a.name(), "active", a.active())).toList();
     }
 
     // ---------- For the people who run agents ----------
@@ -202,7 +211,7 @@ public class AgentService {
     // ---------- The form: only what is on the lists ----------
 
     @SuppressWarnings("unchecked")
-    private static Map<String, Object> map(Object value) {
+    static Map<String, Object> map(Object value) {
         return value instanceof Map<?, ?> m ? (Map<String, Object>) m : Map.of();
     }
 
@@ -223,13 +232,13 @@ public class AgentService {
         return new Job(check, type, stage, unit == null ? null : UUID.fromString(unit), district, officer == null ? null : UUID.fromString(officer), check.hasDays() ? days : null, check == Check.MISSING_DOCUMENT ? document : null, check.hasDays() ? null : period);
     }
 
-    private static String listed(FieldReader form, Map<String, Object> m, String key, List<Map<String, Object>> list) {
+    static String listed(FieldReader form, Map<String, Object> m, String key, List<Map<String, Object>> list) {
         String code = form.text(key, m.get(key), false, 100);
         if (code != null && list.stream().noneMatch(x -> code.equals(x.get("code")))) form.errors.put(key, "unknown_choice");
         return code;
     }
 
-    private static Integer whole(FieldReader form, String key, Object value, int least, int most) {
+    static Integer whole(FieldReader form, String key, Object value, int least, int most) {
         String text = form.text(key, value, false, 10);
         if (text == null) return null;
         if (!text.matches("\\d{1,5}") || Integer.parseInt(text) < least || Integer.parseInt(text) > most) {

@@ -136,14 +136,24 @@ public class AgentRunner {
                 int mine = jdbc.update("update ai.agent_users set next_run_at = :next where case_agent_id = :agent and user_id = :user and next_run_at = :due",
                         new MapSqlParameterSource("agent", agentId).addValue("user", userId).addValue("due", d.get("next_run_at")).addValue("next", next == null ? null : Timestamp.from(next), Types.TIMESTAMP));
                 if (mine == 0 || access.account(userId).filter(a -> a.permissions().contains("agent:read")).isEmpty()) continue;
-                UUID run = run(userId, agentId, true);
-                boolean worked = "done".equals(run(userId, run).get("status"));
-                if (worked) writeNote(userId, run);
-                notifications.tellAgentRun(userId, run, worked);
+                runAndTell(userId, agentId);
             } catch (RuntimeException e) {
                 log.error("A scheduled run of agent {} failed", agentId, e);
             }
         }
+    }
+
+    /** Without the person: the note is written, and the bell tells them. Returns whether it worked. */
+    boolean runAndTell(UUID userId, UUID agentId) {
+        UUID run = run(userId, agentId, true);
+        boolean worked = "done".equals(run(userId, run).get("status"));
+        if (worked) writeNote(userId, run);
+        notifications.tellAgentRun(userId, run, worked);
+        return worked;
+    }
+
+    boolean ranLately(UUID userId, UUID agentId, Instant since) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from ai.agent_runs where user_id = :user and case_agent_id = :agent and scheduled and status <> 'failed' and started_at > :since)", Map.of("user", userId, "agent", agentId, "since", Timestamp.from(since)), Boolean.class));
     }
 
     // ---------- Reading a run ----------

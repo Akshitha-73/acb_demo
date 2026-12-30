@@ -166,8 +166,8 @@ function closeAgentDraft() {
   drawAgentDraft();
 }
 
-const agentUnsure = u => {
-  const words = u.field === 'stage' && u.words ? t('stage.' + u.words) : u.field === 'caseType' && u.words ? named(cache.agentSetup.options.caseTypes.find(x => x.code === u.words)?.name) : u.reason === 'ai_differs' ? t('agent.check.' + u.words) : u.words || '';
+const agentUnsure = (u, options = cache.agentSetup.options) => {
+  const words = u.field === 'stage' && u.words ? t('stage.' + u.words) : u.field === 'caseType' && u.words ? named(options.caseTypes.find(x => x.code === u.words)?.name) : u.reason === 'ai_differs' ? t('agent.check.' + u.words) : u.words || '';
   return t('agent.unsure.' + u.reason, {words});
 };
 

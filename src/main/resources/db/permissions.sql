@@ -55,3 +55,6 @@ GRANT INSERT ON ai.interactions, reporting.report_runs, ai.case_agents, ai.agent
 GRANT UPDATE (name, job, timing, description, is_active, updated_at) ON ai.case_agents TO acms_app;
 GRANT UPDATE (is_on, next_run_at) ON ai.agent_users TO acms_app;
 GRANT UPDATE (status, finished_at, average_days, note) ON ai.agent_runs TO acms_app;
+GRANT INSERT ON ai.case_rules, ai.rule_decisions, ai.rule_runs TO acms_app;
+GRANT UPDATE (name, description, rule, version, status, is_on, active_from, paused_at, updated_at) ON ai.case_rules TO acms_app;
+GRANT UPDATE (status, results) ON ai.rule_runs TO acms_app;

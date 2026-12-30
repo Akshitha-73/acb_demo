@@ -36,7 +36,7 @@ class JobReader {
         }
     }
 
-    private static Pattern p(String words) {
+    static Pattern p(String words) {
         return QuestionReader.p(words);
     }
 
@@ -64,7 +64,7 @@ class JobReader {
         DOCUMENTS.put("any", new Words("documents?|papers?|files? attached", "పత్ర|డాక్యుమెంట్|దస్తావేజ"));
     }
     private static final String TASKS_OPEN = "open|pending|unfinished|incomplete|outstanding|overdue|late|waiting|not (?:yet )?(?:done|completed?|finished)|left";
-    private static final Map<Check, Pattern> CHECKS = new LinkedHashMap<>();
+    static final Map<Check, Pattern> CHECKS = new LinkedHashMap<>();
     static {
         CHECKS.put(Check.NO_EVIDENCE, p(NONE + "evidence\\b|\\bevidence" + ABSENT + "|(?:సాక్ష్య|ఆధార)" + NONE_TE));
         CHECKS.put(Check.OPEN_TASKS, p("\\b(?:" + TASKS_OPEN + ") (?:work )?tasks?\\b|\\btasks? (?:\\b(?:that|which|are|is|still|have|has|been) )*(?:" + TASKS_OPEN + ")\\b|(?:పెండింగ్|పూర్తి ?కాని|మిగిలిన|మిగిలి)[\\p{L}\\p{M}\\u200c]*(?: ఉన్న)? (?:పనులు|పనుల|టాస్క్)|(?:పనులు|టాస్క్)[\\p{L}\\p{M}\\u200c]* (?:ఇంకా )?(?:పెండింగ్|పూర్తి ?కా|మిగిలి)[\\p{L}\\p{M}\\u200c]*"));
@@ -85,7 +85,7 @@ class JobReader {
         NUMBERS.putAll(Map.of("fifteen", 15, "twenty", 20, "thirty", 30, "sixty", 60, "ninety", 90, "పదిహేను", 15, "ఇరవై", 20, "ముప్పై", 30, "అరవై", 60, "తొంభై", 90));
         NUMBERS.putAll(Map.of("a", 1, "the last", 1, "the past", 1));
     }
-    private static final Pattern DAYS = p("(?:\\b(more than|over|older than|longer than|exceeding|at least|for|by|in|within|since)\\s+)?(?:the (?:last|past)\\s+(?=\\d))?(?<![\\p{L}\\p{M}\\d])(\\d{1,4}|" + NUMBERS.keySet().stream().sorted(Comparator.comparing(String::length).reversed()).collect(Collectors.joining("|")) + ")[\\s-]*(days?|weeks?|months?|రోజు[\\p{L}\\p{M}\\u200c]*|వారాల?[\\p{L}\\p{M}\\u200c]*|నెలల?[\\p{L}\\p{M}\\u200c]*)(?:\\s+(or more|కంటే ఎక్కువ|పైగా|మించి|దాటిన))?(?:\\s+(?:ago|old|late))?");
+    static final Pattern DAYS = p("(?:\\b(more than|over|older than|longer than|exceeding|at least|for|by|in|within|since)\\s+)?(?:the (?:last|past)\\s+(?=\\d))?(?<![\\p{L}\\p{M}\\d])(\\d{1,4}|" + NUMBERS.keySet().stream().sorted(Comparator.comparing(String::length).reversed()).collect(Collectors.joining("|")) + ")[\\s-]*(days?|weeks?|months?|రోజు[\\p{L}\\p{M}\\u200c]*|వారాల?[\\p{L}\\p{M}\\u200c]*|నెలల?[\\p{L}\\p{M}\\u200c]*)(?:\\s+(or more|కంటే ఎక్కువ|పైగా|మించి|దాటిన))?(?:\\s+(?:ago|old|late))?");
 
     // ---------- When ----------
 
@@ -96,7 +96,7 @@ class JobReader {
             CLOCK = p("(?:\\b(?:at|by|around) )?\\b(\\d{1,2})(?:[:.](\\d{2}))?\\s*(am|pm|a\\.m\\.?|p\\.m\\.?|o'?clock)\\b|\\bat (\\d{1,2})[:.](\\d{2})\\b|(ఉదయం|మధ్యాహ్నం|సాయంత్రం|రాత్రి)\\s+(\\d{1,2})(?:[:.](\\d{2}))?\\s*గంట[\\p{L}\\p{M}]*");
 
     /** Words that say nothing about what to look for. A word that is not here, and not read by a rule, is shown as not used. */
-    private static final Pattern USUAL = p("\\b(?:a|an|the|of|in|on|at|for|from|to|by|with|and|or|all|any|every|each|our|us|me|i|we|you|it|its|their|them|they|there|this|that|these|those|which|who|what|whose|where|when|is|are|was|were|be|been|have|has|had|having|do|does|did|will|would|should|could|can|must|"
+    static final Pattern USUAL = p("\\b(?:a|an|the|of|in|on|at|for|from|to|by|with|and|or|all|any|every|each|our|us|me|i|we|you|it|its|their|them|they|there|this|that|these|those|which|who|what|whose|where|when|is|are|was|were|be|been|have|has|had|having|do|does|did|will|would|should|could|can|must|"
             + "cases?|files?|matters?|acb|acms|list|lists|show|find|give|tell|get|check|look|search|see|send|make|prepare|report|display|bring|please|want|need|like|agent|status|details?|names?|run|runs|only|still|yet|now|currently|today|also|just|more|than|least|not|no|under|stage|stages|open|active|pending|ongoing|"
             + "morning|evening|officers?|investigating|district|range|unit|units|type|kind|days?|time|new|older|old|long|some|up|out|remind|notify|inform|alert|warn|so|far|as|if|about|ones?|month|week|year|last|past|since|recorded|due|date|dates|enquir\\w+|inquir\\w+|investigations?|number|many|how|average|per)\\b"
             + "|(?<![\\p{L}\\p{M}])(?:కేసు|జాబితా|చూప|చూడ|ఇవ్వ|ఇచ్చ|ఉన్న|ఉండ|అన్ని|తయారు|చేయ|ఇప్పటి|వరకు|నుండి|నుంచి|ప్రస్తుత|ఏవి|గల|మరియు|నాకు|మాకు|దశ|దయచేసి|పెండింగ్|ఉదయం|సాయంత్రం|గంట|కావాలి|చెప్ప|వివరా|యొక్క|వద్ద|కంటే|ఎక్కువ|పైగా|రోజు|పాటు|లో|ని|వాటి|వాటిని|అధికారి|జిల్లా|రేంజ్|యూనిట్|వెతక|వెతికి|కనుగొన|ఇంకా|గత|కూడా|ఒక|పంప|గడువు|విచారణ|దర్యాప్తు|నెల|వారం|ప్రతి)[\\p{L}\\p{M}\\u200c]*");
@@ -110,7 +110,7 @@ class JobReader {
     }
 
     /** The text that is still to be read. Each part that a rule has read is taken out, so it is not read twice. */
-    private static class Rest {
+    static class Rest {
         String text;
 
         Rest(String text) {
@@ -189,15 +189,7 @@ class JobReader {
             }
         } else if (check != null && byAi != null && byAi != check) unsure.add(new Unsure("check", "ai_differs", byAi.code()));
 
-        List<String> types = new ArrayList<>();
-        for (var t : QuestionReader.TYPES.entrySet()) if (rest.drop(t.getValue())) types.add(t.getKey());
-        if (!types.isEmpty()) job.put("caseType", types.getFirst());
-        if (types.size() > 1) unsure.add(new Unsure("caseType", "one_only", types.get(1)));
-        List<String> stages = new ArrayList<>();
-        for (var s : QuestionReader.STAGES.entrySet()) if (rest.drop(p(s.getValue().pattern() + stageWords(s.getKey())))) stages.add(s.getKey());
-        if (!stages.isEmpty()) job.put("stage", stages.getFirst());
-        if (stages.size() > 1) unsure.add(new Unsure("stage", "one_only", stages.get(1)));
-        places(rest, options, job, unsure);
+        filters(rest, options, job, unsure);
 
         if (days == null && check != null && check.hasDays()) days = rest.take(DAYS);
         if (days != null) job.put("days", days(days));
@@ -208,6 +200,29 @@ class JobReader {
         } else if (period != null && check == Check.QUIET && !job.containsKey("days") && period.endsWith("month")) job.put("days", 30);
         else if (period != null && check != null) unsure.add(new Unsure("days", "no_period", null));
 
+        unknownPlaces(rest, unsure);
+
+        if (check != null) job.put("check", check.code());
+        if (check != null && !check.hasDays()) job.remove("days");
+
+        notUsed(rest, unsure);
+        return new Reading(check == null ? "unclear" : "ok", null, job, timing, unsure, answered);
+    }
+
+    /** The case type, the stage and the places. */
+    static void filters(Rest rest, Map<String, List<Map<String, Object>>> options, Map<String, Object> job, List<Unsure> unsure) {
+        List<String> types = new ArrayList<>();
+        for (var t : QuestionReader.TYPES.entrySet()) if (rest.drop(t.getValue())) types.add(t.getKey());
+        if (!types.isEmpty()) job.put("caseType", types.getFirst());
+        if (types.size() > 1) unsure.add(new Unsure("caseType", "one_only", types.get(1)));
+        List<String> stages = new ArrayList<>();
+        for (var s : QuestionReader.STAGES.entrySet()) if (rest.drop(p(s.getValue().pattern() + stageWords(s.getKey())))) stages.add(s.getKey());
+        if (!stages.isEmpty()) job.put("stage", stages.getFirst());
+        if (stages.size() > 1) unsure.add(new Unsure("stage", "one_only", stages.get(1)));
+        places(rest, options, job, unsure);
+    }
+
+    static void unknownPlaces(Rest rest, List<Unsure> unsure) {
         Matcher place = QuestionReader.PLACE.matcher(rest.text);
         while (place.find()) {
             if (USUAL.matcher(place.group(1)).matches()) continue;
@@ -215,14 +230,12 @@ class JobReader {
             rest.text = rest.text.replace(place.group(1), " ");
             place = QuestionReader.PLACE.matcher(rest.text);
         }
+    }
 
-        if (check != null) job.put("check", check.code());
-        if (check != null && !check.hasDays()) job.remove("days");
-
+    static void notUsed(Rest rest, List<Unsure> unsure) {
         String left = USUAL.matcher(rest.text).replaceAll(" ").replaceAll("[^\\p{L}\\p{M}\\p{Nd}\\u200c]+", " ").strip();
         left = Stream.of(left.split(" ")).filter(w -> w.length() > 1 || w.matches("\\d")).distinct().collect(Collectors.joining(", "));
         if (!left.isEmpty()) unsure.add(new Unsure("description", "not_used", left));
-        return new Reading(check == null ? "unclear" : "ok", null, job, timing, unsure, answered);
     }
 
     private static boolean hasOwnCheck(String text) {
@@ -240,13 +253,13 @@ class JobReader {
         };
     }
 
-    private static int number(String text) {
+    static int number(String text) {
         Integer n = NUMBERS.get(text.toLowerCase(Locale.ROOT));
         return n != null ? n : Integer.parseInt(text);
     }
 
     /** The form says "at least", so "more than 30 days" is 31. */
-    private static int days(Matcher found) {
+    static int days(Matcher found) {
         String unit = found.group(3).toLowerCase(Locale.ROOT), before = Objects.toString(found.group(1), "").toLowerCase(Locale.ROOT), after = Objects.toString(found.group(4), "");
         int days = number(found.group(2)) * (unit.startsWith("week") || unit.startsWith("వార") ? 7 : unit.startsWith("month") || unit.startsWith("నెల") ? 30 : 1);
         return days + (before.matches("more than|over|older than|longer than|exceeding") || after.matches("కంటే ఎక్కువ|పైగా|మించి|దాటిన") ? 1 : 0);
@@ -294,7 +307,7 @@ class JobReader {
         return new Timing(every, day, hour != null ? hour : evening ? 18 : Timing.USUAL_HOUR).toMap();
     }
 
-    private static void places(Rest rest, Map<String, List<Map<String, Object>>> options, Map<String, Object> job, List<Unsure> unsure) {
+    static void places(Rest rest, Map<String, List<Map<String, Object>>> options, Map<String, Object> job, List<Unsure> unsure) {
         Matcher range = QuestionReader.RANGE.matcher(rest.text);
         if (range.find()) {
             String name = Objects.requireNonNullElse(range.group(1), range.group(2)).toUpperCase(Locale.ROOT), said = rest.text.toLowerCase(Locale.ROOT);

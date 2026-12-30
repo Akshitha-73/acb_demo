@@ -177,6 +177,23 @@ Who can change the case can write a document for it. The DG can too, and an ADG 
 
 Everybody sees only their own runs, and only the cases they can open at that moment. Another person's run looks like a missing one.
 
+## AI workflow rules
+
+Only the DG sees which cases a rule fits and decides about it. The administrator sees no case and no number of cases.
+
+| Route | DG | ADG | IG | DIG | SP | ADDITIONAL_SP | DSP | INSPECTOR | SUB_INSPECTOR | ADMINISTRATOR | Signed out |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `GET /api/rules/setup` | no| no| no| no| no| no| no| no| no | yes | no |
+| `POST /api/rules/describe` | no| no| no| no| no| no| no| no| no | yes | no |
+| `POST /api/rules` | no| no| no| no| no| no| no| no| no | yes | no |
+| `PUT /api/rules/{id}` | no| no| no| no| no| no| no| no| no | yes | no |
+| `PUT /api/rules/{id}/on` | no| no| no| no| no| no| no| no| no | yes | no |
+| `GET /api/rules` | yes | no | no | no | no | no | no | no | no | no | no |
+| `GET /api/rules/{id}/preview` | yes | no | no | no | no | no | no | no | no | no | no |
+| `GET /api/rules/{id}/runs` | yes | no | no | no | no | no | no | no | no | no | no |
+| `POST /api/rules/{id}/decision` | yes | no | no | no | no | no | no | no | no | no | no |
+| `PUT /api/rules/{id}/director-on` | yes | no | no | no | no | no | no | no | no | no | no |
+
 ## Audit
 
 | Route | DG | ADG | IG | DIG | SP | ADDITIONAL_SP | DSP | INSPECTOR | SUB_INSPECTOR | ADMINISTRATOR | Signed out |

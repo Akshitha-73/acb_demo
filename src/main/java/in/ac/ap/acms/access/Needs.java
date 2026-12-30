@@ -18,6 +18,8 @@ public @interface Needs {
     String SIGN_IN = "sign-in";
     /** The ranks that may register cases: see CaseAccess.REGISTERING_OFFICERS. */
     String REGISTRAR = "registrar";
+    /** The DG only. */
+    String DIRECTOR = "director";
 
     String value();
 }

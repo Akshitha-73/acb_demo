@@ -33,7 +33,7 @@ public class StatsService {
      * One row for each visible case. The district is the one recorded at registration. If none is recorded, it is the place in the name of the unit.
      * Overdue: the due date of the present stage, or a date that the hourly check watches, has passed.
      */
-    public static final String FACTS = CaseAccess.WITH_VISIBLE_CASES + """
+    private static final String FACTS_OF_VISIBLE = """
             , dated as (
                 select c.case_id, c.case_no, t.code case_type, c.primary_unit_id unit_id, c.department_id, s.code stage, o.user_id officer_id, c.status,
                        coalesce(r.district, (select l.code from ref.lookup_values l where l.lookup_type = 'district' and u.unit_name like l.label || ' %' limit 1)) district,
@@ -54,6 +54,11 @@ public class StatsService {
                 select *, pending and due < :today overdue from dated
             )
             """;
+
+    public static final String FACTS = CaseAccess.WITH_VISIBLE_CASES + FACTS_OF_VISIBLE;
+
+    /** Without anybody's access. Only for the workflow rules, which act on a case and show it to nobody. Never use it for something a person sees. */
+    public static final String FACTS_OF_ALL = "with recursive visible_cases as (select case_id from casework.cases)" + FACTS_OF_VISIBLE;
 
     private final NamedParameterJdbcTemplate jdbc;
     private final AuditLog audit;

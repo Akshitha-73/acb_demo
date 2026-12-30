@@ -104,7 +104,7 @@ These did nothing, or showed the same sample figures, so they are not on the scr
 | "Add document" | AI search | Upload of documents that are not evidence. Evidence files are added on the case page |
 | Classification filter | AI search | A filter in `GET /api/documents` |
 | Chart period | Overview | A period in `GET /api/dashboard` |
-| Rule cards | My work | Rules that really run. Nothing ran from the sample cards: see `docs/backlog.md`, 4.1.9 |
+| Rule cards | My work | Replaced by **AI workflow rules**: see `docs/ai-rules.md` |
 | "View migration runbook" | Data migration | The runbook |
 | "Open training plan" | Training & handover | The training plan |
 | 100 reports, "Run report" | AI analytics | A query for each report, and a file to download. Every one gave the same totals. The rows are still in `reporting.report_definitions` |
@@ -195,6 +195,7 @@ confirmed by ACB.
   `acms_owner` or `postgres` password could still remove the protection. The app has neither.
 - **Supervisors:** an administrator sets one per officer under Users. That person can then open the officer's Discreet
   Enquiries, so every change is audited for DG and ADG to see.
+- **AI workflow rules:** an administrator sets them up, and nothing runs until the DG approves: `docs/ai-rules.md`.
 - **AI agents:** only administrators create them. An agent is given no case data.
 
 ## Case registration
@@ -263,7 +264,7 @@ Known faults of the AI summaries are in `docs/backlog.md`.
 | Users, Time limits, Legal sections, Search index | Administration | Access & audit |
 | Your name, at the bottom | Profile, settings, password, sign out | Top right |
 
-Reports, AI agents & rules, Data migration, and Training & handover are hidden until they are built: `docs/backlog.md`.
+Reports, Data migration, and Training & handover are hidden until they are built: `docs/backlog.md`.
 
 ## Documents written in the app
 
