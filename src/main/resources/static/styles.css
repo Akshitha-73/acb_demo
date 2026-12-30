@@ -17,7 +17,7 @@
 .profile-menu{position:absolute;left:0;right:0;bottom:calc(100% - 4px);z-index:6;background:var(--paper);border:1px solid var(--line-strong);border-radius:10px;box-shadow:var(--shadow-high);padding:6px}
 .profile-menu button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);padding:10px 12px;border-radius:7px}
 .profile-menu button:hover,.profile-menu button:focus-visible{background:var(--chip)}
-.sidebar.collapsed{width:68px}.sidebar.collapsed :is(.nav span,.logo div,.logo i,.nav-label b,.profile span:not(.avatar),.profile .icon){display:none}
+.sidebar.collapsed{width:68px}.sidebar.collapsed :is(.nav span,.logo div,.logo img,.nav-label b,.profile span:not(.avatar),.profile .icon){display:none}
 .sidebar.collapsed .nav,.sidebar.collapsed .logo{justify-content:center;padding-left:0;padding-right:0}.sidebar.collapsed .collapse{margin:0;transform:scaleX(-1)}
 .sidebar.collapsed .profile{padding:3px}.sidebar.collapsed .profile-menu{position:fixed;left:12px;right:auto;bottom:70px;width:200px}
 
