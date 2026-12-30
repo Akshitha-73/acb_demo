@@ -174,6 +174,16 @@ After practising closure on DEMO-013, put it back to its starting state. No othe
 docker exec acms-app java -jar app.jar demo restart DEMO-013 2027-01-15
 ```
 
+The 100 oldest sample cases (ACB/2026/00001 to 00100) can be made to look like the work of a real office. No other case is changed:
+
+```powershell
+docker exec acms-app java -jar app.jar demo clean-up
+docker exec acms-app java -jar app.jar demo undo-clean-up   # puts them back
+```
+
+55 are closed with outcomes that fit their type and stage, and 35 go to five fictional officers who have no password. Six of those are overdue. Missing districts are added.
+Undo leaves the districts, and a case that somebody has worked on since. To get back exactly the old database, restore the backup.
+
 - **Audit:** the commands pass the same checks as the screens, but every entry names "System (demo setup)" and says "Approved by: project
   owner". Nothing is recorded under the name of a demo user.
 - **Nothing is deleted.** Archived users keep their names in old cases, reports and the audit log. What a closure practice added is set

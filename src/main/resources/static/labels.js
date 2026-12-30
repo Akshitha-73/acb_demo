@@ -200,7 +200,7 @@ const LABELS = {
     'state.done': 'Done', 'state.current': 'Now', 'state.pending': 'Pending', 'state.not_applicable': 'Not applicable', 'state.ended': 'Ended before this workflow',
     'step.assignment.name': 'Assignment', 'step.evidence.name': 'Evidence', 'step.enquiry.name': 'Enquiry', 'step.closure.name': 'Closure',
     'next.reassign': 'Officer no longer active - needs reassignment. {officer} can no longer sign in. Another officer can be chosen by: {who}.',
-    'event.demo_dates_set': 'Demo dates set', 'event.demo_restarted': 'Closure practice started again', 'evidence.noHolder': 'Holder not recorded',
+    'event.demo_dates_set': 'Demo dates set', 'event.demo_restarted': 'Closure practice started again', 'event.demo_closed': 'Closed by the demo setup: {outcome}', 'event.demo_assigned': 'Demo setup: given to {to}', 'event.demo_undone': 'Demo setup undone', 'closure.outcome.judgement': 'Judgement given', 'evidence.noHolder': 'Holder not recorded',
     'next.nothing': 'Nothing more to do in this part.', 'next.record_supervisor': 'An administrator must record a supervisor for {officer} in Access & audit.', 'next.confirm_officer': 'Confirm the investigating officer. This can be done by: {who}.',
     'next.move_forward': '{who} moves the case to the next stage when this one is finished.', 'next.investigate': '{who} collects evidence and carries out the enquiry.', 'next.director': 'the DG or an ADG',
     'event.stage_changed': '{from} → {to}', 'event.stage_moved_back': 'Moved back: {from} → {to}', 'event.officer_confirmed': 'Officer confirmed: {to}', 'event.officer_reassigned': 'Officer changed: {from} → {to}', 'event.assignment_updated': 'New due date or instructions for {to}',

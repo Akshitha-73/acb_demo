@@ -39,7 +39,7 @@ const deadlineName = code => t('deadline.' + code);
 /** One line of the history of a case. */
 function eventText(h) {
   const word = {stage_changed: stageName, stage_moved_back: stageName, case_reopened: stageName, escalated: deadlineName, date_extended: deadlineName, instructions_sent: deadlineName};
-  return t('event.' + h.event, {outcome: h.event.startsWith('closure') ? t('closure.outcome.' + h.to) : '', from: h.from ? (word[h.event] || String)(h.from) : '', to: h.to ? (h.event.startsWith('stage') || h.event === 'case_reopened' ? stageName(h.to) : h.to) : ''});
+  return t('event.' + h.event, {outcome: h.event.startsWith('closure') || h.event === 'demo_closed' ? t('closure.outcome.' + h.to) : '', from: h.from ? (word[h.event] || String)(h.from) : '', to: h.to ? (h.event.startsWith('stage') || h.event === 'case_reopened' ? stageName(h.to) : h.to) : ''});
 }
 const escalationText = e => e.deadline === 'manual' ? t('escalate.byHand') : t('escalate.overdue', {what: e.task ? t('deadline.task.named', {task: e.task}) : deadlineName(e.deadline), date: e.dueOn});
 

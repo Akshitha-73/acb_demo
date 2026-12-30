@@ -30,7 +30,9 @@ GRANT UPDATE (status, decided_by, decided_at, comments, reopened_by, reopened_at
 GRANT UPDATE (days, remind_days) ON workflow.time_limits TO acms_app;
 GRANT UPDATE (value) ON workflow.pattern_limits TO acms_app;
 GRANT INSERT, UPDATE (read_at) ON iam.notifications TO acms_app;
--- Only for the demo commands: see DemoCases.java.
+-- Only for the demo commands: see DemoCases.java and OldCases.java.
+GRANT SELECT, INSERT ON casework.demo_cleanup TO acms_app;
+GRANT UPDATE (undone_at) ON casework.demo_cleanup TO acms_app;
 GRANT UPDATE (source_key) ON iam.notifications TO acms_app;
 GRANT UPDATE (set_aside_at) ON workflow.progress_notes, workflow.closure_requests, docs.evidence_items TO acms_app;
 
