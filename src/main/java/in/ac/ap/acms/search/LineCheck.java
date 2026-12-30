@@ -130,7 +130,7 @@ final class LineCheck {
             if (!parts.isEmpty() && new Facts(part).words().size() < 2) parts.add(parts.removeLast() + ", " + part);
             else parts.add(part);
         }
-        if (parts.size() > 1 && new Facts(parts.getFirst()).words().size() < 2) parts.set(1, parts.removeFirst() + ", " + parts.getFirst());
+        if (parts.size() > 1 && new Facts(parts.getFirst()).words().size() < 2) parts.set(0, parts.removeFirst() + ", " + parts.getFirst());
         return parts;
     }
 

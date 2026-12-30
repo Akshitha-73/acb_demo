@@ -20,8 +20,7 @@ function workflowPart(c) {
     m.back ? button(t('move.back', {stage: esc(stageName(m.back))}), "moveForm('back')") : '', m.forward ? button(t('move.forward', {stage: esc(stageName(m.forward))}), "moveForm('forward')", 'btn primary') : ''].join('');
   const d = c.deadlines, more = [w.canFinishEvidence ? button(t('evidence.finish'), 'finishEvidence()') : '', d.extend.length ? button(t('extend.title'), 'extendDate()') : '', d.canEscalate ? button(t('escalate.title'), 'escalateCase()') : ''].join('');
   const escalations = d.escalations.map(e => `<div class="reg-note escalation"><div><b>${esc(escalationText(e))}</b><br>${esc(t('escalate.sent', {from: e.from || '', to: e.to, time: e.time}))}${e.reason ? `<br>${esc(e.reason)}` : ''}</div>${e.canAnswer ? button(t('escalate.answer'), `answerEscalation('${e.id}')`) : ''}</div>`).join('');
-  const word = {stage_changed: stageName, stage_moved_back: stageName, case_reopened: stageName, escalated: deadlineName, date_extended: deadlineName, instructions_sent: deadlineName};
-  const history = w.history.map(h => `<section class="flow-event"><b>${esc(t('event.' + h.event, {outcome: h.event.startsWith('closure') ? t('closure.outcome.' + h.to) : '', from: h.from ? (word[h.event] || String)(h.from) : '', to: h.to ? (h.event.startsWith('stage') || h.event === 'case_reopened' ? stageName(h.to) : h.to) : ''}))}</b>
+  const history = w.history.map(h => `<section class="flow-event"><b>${esc(eventText(h))}</b>
     <small>${[h.time, h.actor, h.date && t('flow.date', {date: h.date})].filter(Boolean).map(esc).join(' · ')}</small>${h.reason ? `<p>${esc(h.reason)}</p>` : ''}</section>`).join('');
   const handovers = w.handovers.map(h => `<section class="review-part"><p class="field-hint">${esc(h.on)} · ${esc(h.from)} → ${esc(h.to)}</p>${lines([[t('assign.reason'), h.reason], [t('assign.handover'), h.notes, true],
     [t('assign.openTasks'), h.openTasks.join('\n') || t('assign.nothing')], [t('assign.evidenceHeld'), h.evidenceHeld.join('\n') || t('assign.nothing')]])}</section>`).join('');
@@ -35,6 +34,11 @@ function workflowPart(c) {
 /* ---------- Due dates and escalation ---------- */
 
 const deadlineName = code => t('deadline.' + code);
+/** One line of the history of a case. */
+function eventText(h) {
+  const word = {stage_changed: stageName, stage_moved_back: stageName, case_reopened: stageName, escalated: deadlineName, date_extended: deadlineName, instructions_sent: deadlineName};
+  return t('event.' + h.event, {outcome: h.event.startsWith('closure') ? t('closure.outcome.' + h.to) : '', from: h.from ? (word[h.event] || String)(h.from) : '', to: h.to ? (h.event.startsWith('stage') || h.event === 'case_reopened' ? stageName(h.to) : h.to) : ''});
+}
 const escalationText = e => e.deadline === 'manual' ? t('escalate.byHand') : t('escalate.overdue', {what: e.task ? t('deadline.task.named', {task: e.task}) : deadlineName(e.deadline), date: e.dueOn});
 
 function escalationsPanel(items) {

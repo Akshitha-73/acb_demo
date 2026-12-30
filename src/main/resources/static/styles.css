@@ -536,3 +536,9 @@ td.late{color:var(--bad-text);font-weight:600}
 @media(max-width:650px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi{padding:11px 12px}.kpi.big{grid-column:1/-1}.kpi:nth-child(even){border-left:0}.kpi:nth-child(odd){border-left:1px solid var(--line)}.kpi:first-child{border-left:0}.filter-row label{flex:1 1 100%;justify-content:space-between}.filter-row .input{flex:0 1 62%;max-width:none;font-size:16px}
   .waiting-row{grid-template-columns:96px minmax(0,1fr) auto;gap:6px;font-size:13.5px}.waiting-row small{min-width:52px}.bar-row{grid-template-columns:110px minmax(0,1fr) 48px}.tile span{font-size:10.5px}.ask-box .input,.figure-form .input{font-size:16px}
   .demo-label{display:none}.languages button{padding:0 8px;font-size:13px}}
+
+/* ---------- Case summary (summary.js) ---------- */
+.summary-text{font-size:15.5px;line-height:1.65;color:var(--ink);margin:10px 0;max-width:95ch}.summary-papers{list-style:none;margin:0;padding:0}.summary-papers>li{border-top:1px solid var(--line);padding:4px 0 10px}.summary-page h3{font:700 14.5px var(--head);margin:14px 0 0}
+.summary-list{margin:0;padding-left:20px;font-size:14.5px;line-height:1.7}.summary-list small{color:var(--muted);font-size:13px}.summary-sources{font-size:14px;margin-top:8px}.summary-sources summary{cursor:pointer;color:var(--teal-text);font-weight:600;padding:5px 0}.summary-sources li{margin:6px 0;line-height:1.5}
+.summary-cases{max-height:none;margin-top:10px}
+@media print{body:has(.summary-page) :is(.sidebar,.topbar,.head-actions,footer,#toast,#devBanner,.summary-page button){display:none!important}body:has(.summary-page) *{overflow:visible!important}.summary-page .panel{border:0;box-shadow:none;padding:6px 0;break-inside:auto}.summary-page li,.summary-page .detail{break-inside:avoid}}

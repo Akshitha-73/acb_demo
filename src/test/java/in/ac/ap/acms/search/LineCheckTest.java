@@ -43,6 +43,13 @@ class LineCheckTest {
         return new Source(UUID.randomUUID(), title, 1, text);
     }
 
+    /** A short first part used to stop the check, and in a longer sentence one part was not checked at all. */
+    @org.junit.jupiter.api.Test
+    void aShortFirstPartIsCheckedToo() {
+        assertThat(CHECK.support("Witness 2 and Witness 3 went to Paris, and the marked notes were burnt.")).isEmpty();
+        assertThat(CHECK.support("The complainant and the marked notes were recovered in Paris.")).isEmpty();
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {
             "The complainant requested ₹10,000 to release a building permit, and the office assistant refused to comply.",

@@ -496,7 +496,7 @@ public class DraftService {
     }
 
     /** The papers often say "office assistant" where the case record has a name. */
-    private static Map<String, List<String>> roles(Details c) {
+    static Map<String, List<String>> roles(Details c) {
         Map<String, List<String>> roles = new LinkedHashMap<>();
         roles.put("accused", c.accused().stream().flatMap(a -> java.util.stream.Stream.of(a.name(), a.designation())).filter(Objects::nonNull).toList());
         roles.put("complainant", c.complainants());

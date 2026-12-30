@@ -450,6 +450,15 @@ async function discardDraft(id) {
 
 let casePage = null;
 
+/** What was recorded about the case, and the details of its type, as rows for lines(). */
+function caseRows(c) {
+  const r = c.registration;
+  const extra = [[t('field.source'), named(r.sourceName)], [t('field.sourceDetails'), r.sourceDetails], [t('field.district'), named(r.districtName)], [t('field.incidentDate'), r.incidentDate], [t('field.incidentPlace'), r.incidentPlace, true],
+    [t('field.accused'), r.accused.map(a => [a.name, a.designation, named(a.department)].filter(Boolean).join(' · ')).join('\n'), true], [t('field.legalSections'), r.legalSections.map(s => s.label).join('\n'), true]];
+  const details = c.fields.map(f => [t('field.' + f.name), f.kind === 'OFFICER' ? r.details?.enquiryOfficerName : f.kind === 'CONFIDENTIALITY' ? named(r.details?.confidentialityName) : shown(f.kind, r.details?.[f.name]), f.kind === 'LONG_TEXT']);
+  return {extra, details};
+}
+
 /** The case as a page. It remembers where the user came from, for the way back. */
 async function showCase(id) {
   const returnTo = titleMap[view] ? {view, q: $('#caseQ')?.value, cat: $('#caseCat')?.value} : casePage?.returnTo || {view: 'cases'};
@@ -470,10 +479,8 @@ async function showCase(id) {
   const r = c.registration, item = (title, sub, label, action) => `<div class="settings-row"><div><b>${esc(title)}</b><small>${esc(sub)}</small></div><button class="text-link" onclick="${action}">${label}</button></div>`;
   const part = (title, body) => `<div class="panel page-part"><h2>${title}</h2>${body}</div>`;
   const rows = [[t('field.type'), named(c.category)], [t('field.unit'), named(c.unit)], [t('field.priority'), named(c.priority)], [t('case.status'), named(c.status)], [t('field.summary'), c.description, true]];
-  const extra = [[t('field.source'), named(r.sourceName)], [t('field.sourceDetails'), r.sourceDetails], [t('field.district'), named(r.districtName)], [t('field.incidentDate'), r.incidentDate], [t('field.incidentPlace'), r.incidentPlace, true],
-    [t('field.accused'), r.accused.map(a => [a.name, a.designation, named(a.department)].filter(Boolean).join(' · ')).join('\n'), true], [t('field.legalSections'), r.legalSections.map(s => s.label).join('\n'), true]];
-  const details = c.fields.map(f => [t('field.' + f.name), f.kind === 'OFFICER' ? r.details?.enquiryOfficerName : f.kind === 'CONFIDENTIALITY' ? named(r.details?.confidentialityName) : shown(f.kind, r.details?.[f.name]), f.kind === 'LONG_TEXT']);
-  const actions = back + (c.canRegisterLinked ? button(t('action.linked'), `openCreate({id:'${esc(c.caseId)}',no:'${esc(c.caseNo)}'})`) : '') + (c.canEdit ? button(t('action.edit'), `openEdit('${esc(c.caseId)}')`, 'btn primary') : '');
+  const {extra, details} = caseRows(c);
+  const actions = back + (can('document:read') ? button(t('summary.button'), `showSummary('${esc(c.caseId)}')`) : '') + (c.canRegisterLinked ? button(t('action.linked'), `openCreate({id:'${esc(c.caseId)}',no:'${esc(c.caseNo)}'})`) : '') + (c.canEdit ? button(t('action.edit'), `openEdit('${esc(c.caseId)}')`, 'btn primary') : '');
   $('#content').innerHTML = head(t('case.title') + ' ' + esc(c.caseNo), t('case.sub'), actions) + `<div class="panel">${lines(rows)}</div>` + workflowPart(c) + closurePart(c) + workPart(c) + evidencePart(c) + documentsPart(c)
     + part(t('field.complaint'), c.complaints.map(x => item(x.complaintNo, x.receiptNo, t('complaint.open'), `openComplaint('${esc(x.id)}','${esc(c.caseId)}')`)).join('') || `<p class="field-hint">${t('record.none')}</p>`)
     + (r.recorded ? part(t('record.details'), lines(extra) + `<p class="field-hint">${t('field.legalSections')}: ${t('hint.legal')}</p>`) + part(t('step.details'), lines(details) + (r.type === 'DA' && r.details ? calculation(r.details) : ''))
