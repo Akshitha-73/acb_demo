@@ -1,5 +1,6 @@
 package in.ac.ap.acms.drafting;
 
+import in.ac.ap.acms.access.CaseVersion;
 import in.ac.ap.acms.access.CurrentUser;
 import in.ac.ap.acms.access.Needs;
 import in.ac.ap.acms.drafting.DraftReview.FileToSend;
@@ -186,7 +187,7 @@ public class DraftController {
 
     @GetMapping("/cases/{caseId}/summary")
     @Needs("document:read")
-    CaseSummary.State summaryState(@PathVariable UUID caseId) {
+    CaseVersion.State summaryState(@PathVariable UUID caseId) {
         return summary.state(currentUser.requireId(), caseId);
     }
 

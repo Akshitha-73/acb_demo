@@ -2,6 +2,7 @@ package in.ac.ap.acms.drafting;
 
 import in.ac.ap.acms.access.AuditLog;
 import in.ac.ap.acms.access.CaseAccess;
+import in.ac.ap.acms.access.CaseVersion;
 import in.ac.ap.acms.drafting.CaseRecord.Details;
 import in.ac.ap.acms.search.KeyLines;
 import in.ac.ap.acms.search.SectionWriter;
@@ -28,33 +29,24 @@ class CaseSummary {
         void sentence(Sentence sentence, boolean quoted);
     }
 
-    /** version changes when anything in the case changes. */
-    record State(String version, String madeAt) {
-    }
-
     private static final String TOPIC = "what this paper records: who did what, when, where and with what result";
     private static final int SENTENCES = 3, PIECES = 5, DOCUMENTS_FOR_AI = 5;
-    /** What a summary is made from. */
-    private static final List<String> TABLES = List.of("casework.cases", "casework.case_registrations", "casework.case_parties", "casework.case_legal_sections", "casework.case_assignments", "casework.trap_details", "casework.da_details",
-            "casework.misconduct_details", "casework.surprise_check_details", "casework.discreet_enquiry_details", "casework.regular_enquiry_details", "workflow.case_stages", "workflow.tasks", "workflow.events",
-            "workflow.escalations", "workflow.closure_requests", "workflow.deadline_extensions", "docs.evidence_items", "docs.documents");
-    private static final String VERSION = "select md5(concat_ws('|', " + String.join(", ", TABLES.stream().map(t -> "(select string_agg(md5(to_jsonb(x)::text), ',' order by md5(to_jsonb(x)::text)) from " + t + " x where x.case_id = :id)").toList())
-            + ")) version, to_char(now() at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI') made_at";
-
     private final NamedParameterJdbcTemplate jdbc;
     private final CaseAccess access;
     private final CaseRecord records;
     private final SectionWriter writer;
     private final DraftCheck check;
     private final AuditLog audit;
+    private final CaseVersion versions;
 
-    CaseSummary(NamedParameterJdbcTemplate jdbc, CaseAccess access, CaseRecord records, SectionWriter writer, DraftCheck check, AuditLog audit) {
+    CaseSummary(NamedParameterJdbcTemplate jdbc, CaseAccess access, CaseRecord records, SectionWriter writer, DraftCheck check, AuditLog audit, CaseVersion versions) {
         this.jdbc = jdbc;
         this.access = access;
         this.records = records;
         this.writer = writer;
         this.check = check;
         this.audit = audit;
+        this.versions = versions;
     }
 
     /** A case that the user cannot open looks like one that does not exist. */
@@ -64,9 +56,9 @@ class CaseSummary {
     }
 
     /** To show when a summary was made, and to see later whether the case has changed. */
-    State state(UUID userId, UUID caseId) {
+    CaseVersion.State state(UUID userId, UUID caseId) {
         access.requireReader(userId, caseId);
-        return jdbc.queryForObject(VERSION, Map.of("id", caseId), (r, i) -> new State(r.getString(1), r.getString(2)));
+        return versions.of(caseId);
     }
 
     Result write(UUID userId, Details c, Lines lines) {

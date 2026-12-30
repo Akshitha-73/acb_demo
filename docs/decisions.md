@@ -227,3 +227,12 @@ Demo assumptions, to be confirmed by ACB.
   without signing in. They hold no data.
 - The menu shows only what the user may open, and only what works. Hidden pages are listed in `docs/backlog.md`.
 - The language switch of the design is left out until there are translations.
+
+## AI search as a chat
+
+- **DEMO ASSUMPTION, not confirmed by ACB:** a chat is deleted 90 days after its last question. The administrator can set 1 to 365 days under
+  "Time limits". Each change is in the audit log. The audit log keeps the questions themselves, also after a chat is deleted.
+- Only its owner can open a chat. The DG and the administrator cannot.
+- An earlier AI answer is never used as evidence. Only earlier questions are used, by fixed rules without AI.
+- One question about a case that the user can no longer open also hides the title of the chat, because the title can name the case.
+- Details: `docs/ai-chat.md`.

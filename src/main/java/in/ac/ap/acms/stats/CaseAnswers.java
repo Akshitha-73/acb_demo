@@ -47,6 +47,10 @@ class CaseAnswers implements RecordAnswers {
         ROWS.put("district", list("(select l.label from ref.lookup_values l where l.lookup_type = 'district' and l.locale = 'en' and l.code = z.district)", "from facts z where z.case_id = :id", "name"));
         ROWS.put("department", list("(select d.name from org.departments d where d.department_id = z.department_id)", "from facts z where z.case_id = :id", "name"));
         ROWS.put("officer", list(who.formatted("z.officer_id"), "from facts z where z.case_id = :id", "name"));
+        // The highest rank, as in the assignment screens. The administrator is no rank.
+        String rank = "(select r.name from iam.user_roles ur join iam.roles r using (role_id) where ur.user_id = %s and ur.valid_from <= now() and (ur.valid_to is null or ur.valid_to > now()) and r.code <> 'ADMINISTRATOR' order by array_position(array['DG','ADG','IG','DIG','SP','ADDITIONAL_SP','DSP','INSPECTOR','SUB_INSPECTOR'], r.code::text) limit 1)";
+        ROWS.put("officerRank", list(rank.formatted("z.officer_id"), "from facts z where z.case_id = :id", "name"));
+        ROWS.put("supervisorRank", list(rank.formatted("s.supervisor_id"), "from facts z join iam.user_supervisors s on s.user_id = z.officer_id where z.case_id = :id and (s.valid_to is null or s.valid_to > now())", "name"));
         ROWS.put("stage", list("z.stage", "from facts z where z.case_id = :id", "stage"));
         ROWS.put("stageHistory", "select jsonb_build_array(" + part("stage", "l.code") + "," + part("date", day.formatted("g.started_at")) + "," + part("date", day.formatted("g.completed_at")) + "," + part("days", "greatest(0, coalesce(" + day.formatted("g.completed_at") + ", " + day2 + ") - " + day.formatted("g.started_at") + ")")
                 + ") from workflow.case_stages g join ref.lifecycle_stages l using (stage_id) where g.case_id = :id and g.started_at is not null order by g.started_at, l.sequence_no");
@@ -82,6 +86,8 @@ class CaseAnswers implements RecordAnswers {
         ask("percent(?:age)?", "excessPercentage");
         ask("escalat\\w*|(?:sent|referred) to (?:the |a |his |her |their )?supervis\\w+|పర్యవేక్షణ అధికారికి పంప" + END, "escalations");
         ask("(?:re-?assign\\w*|chang\\w+)(?: (?:from|to|of) (?:the |an?)?\\s*(?:other|another|new)?\\s*(?:investigating )?officers?)?|అధికారి మార" + END, "reassignments");
+        ask("(?<!accused )(?<!enquiry )(?:investigating )?officer(?:['’]s)? (?:designation|rank)|(?:designation|rank) of (?:the )?(?:investigating )?officer|దర్యాప్తు అధికారి హోదా", "officerRank");
+        ask("supervisor(?:['’]s)? (?:designation|rank)|(?:designation|rank) of (?:the )?supervisor|పర్యవేక్షణ అధికారి హోదా", "supervisorRank");
         ask("supervis(?:or|ors|ing officer|ed)|పర్యవేక్షణ అధికారి" + END + "|పర్యవేక్షక" + END, "supervisor");
         ask("(?:accused|suspects?)(?: officers?| persons?)?(?:['’]s)? designations?|designations? of (?:the )?accused(?: officers?)?", "designation");
         ask("(?:accused|suspects?)(?: officers?| persons?)?(?:['’]s)? departments?|departments? of (?:the )?accused(?: officers?)?|నిందిత" + END + " (?:అధికారి )?శాఖ", "accusedDepartment");
@@ -199,6 +205,8 @@ class CaseAnswers implements RecordAnswers {
 
     /** The details that the question asks for, in its order. Empty if any word is not understood. */
     private static List<String> fields(String question) {
+        // Of these people ACMS stores no such detail. The rank of the officer and the supervisor is their role.
+        if (p("\\b(?:(?:complainant|witness|enquiry officer)(?:['’]s) (?:designation|department|rank)|(?:officer|supervisor)(?:['’]s) department)").matcher(question).find() && !p("\\baccused\\b").matcher(question).find()) return List.of();
         QuestionReader.Rest rest = new QuestionReader.Rest(question);
         TreeMap<Integer, List<String>> at = new TreeMap<>();
         ASKED.forEach((words, codes) -> take(rest, words, codes, at));

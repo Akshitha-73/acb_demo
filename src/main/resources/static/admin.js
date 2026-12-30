@@ -27,8 +27,26 @@ async function usersPage() {
   showUsers();
 }
 
-const limitsPage = async () => drawAdmin('limits', limitsPanel(await api('/time-limits')) + await patternLimitsPanel());
+const limitsPage = async () => drawAdmin('limits', limitsPanel(await api('/time-limits')) + await patternLimitsPanel() + await chatDaysPanel());
 const sectionsPage = async () => drawAdmin('sections', await legalSectionsPanel());
+
+/** How long chats of the AI search are kept. */
+async function chatDaysPanel() {
+  const {days} = await api('/ai/chat-days');
+  return `<div class="panel users-panel"><div class="panel-head"><div><h2>${t('chat.days.title')}</h2><p>${t('chat.days.sub')}</p></div></div><form class="limit-row" onsubmit="event.preventDefault();saveChatDays(this)"><label>${t('chat.days')} <input class="input" name="days" inputmode="numeric" maxlength="3" value="${esc(days)}"></label><button class="btn">${t('limits.save')}</button><p class="field-error" role="alert" hidden></p></form></div>`;
+}
+
+async function saveChatDays(form) {
+  const problem = form.querySelector('.field-error');
+  problem.hidden = true;
+  try {
+    await postJson('/ai/chat-days', {days: form.elements.days.value}, 'PUT');
+    toast(t('chat.days.saved'));
+  } catch (e) {
+    problem.textContent = e.errors?.days ? t('error.' + e.errors.days) : e.message;
+    problem.hidden = false;
+  }
+}
 
 async function indexPage() {
   drawAdmin('index', indexPanel());

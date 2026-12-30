@@ -70,7 +70,7 @@ class DatabaseUserTest extends ApiTest {
     void theAppMayDeleteOnlyWhatItReplaces() {
         assertThat(jdbc.queryForList("select t.schemaname||'.'||t.tablename from pg_tables t where t.schemaname not in ('pg_catalog','information_schema') "
                 + "and has_table_privilege('acms_app',format('%I.%I',t.schemaname,t.tablename),'DELETE') order by 1", String.class))
-                .containsExactlyInAnyOrder("casework.case_legal_sections", "casework.case_parties", "docs.search_index_state", "docs.search_passages", "iam.login_attempts");
+                .containsExactlyInAnyOrder("ai.chat_turns", "ai.chats", "casework.case_legal_sections", "casework.case_parties", "docs.search_index_state", "docs.search_passages", "iam.login_attempts");
         assertThat(jdbc.queryForObject("select count(*) from information_schema.column_privileges where grantee='acms_app' and table_schema||'.'||table_name in " + LOGS + " and privilege_type='UPDATE'", Integer.class)).isZero();
         for (String sql : List.of("update iam.user_roles set valid_to=now()", "insert into iam.role_permissions select * from iam.role_permissions limit 1", "create table casework.x(a int)", "create table public.x(a int)", "create schema x"))
             assertThatThrownBy(() -> app.execute(sql)).as(sql).hasStackTraceContaining("permission denied");
