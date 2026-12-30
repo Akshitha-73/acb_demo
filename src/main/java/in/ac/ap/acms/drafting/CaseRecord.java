@@ -1,5 +1,6 @@
 package in.ac.ap.acms.drafting;
 
+import in.ac.ap.acms.search.CaseText;
 import in.ac.ap.acms.search.Mentions;
 import in.ac.ap.acms.registration.FieldReader;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -15,7 +16,7 @@ import java.util.*;
 
 /** What the database says about a case, for its documents. Names, dates, amounts, sections and evidence in a document come from here, never from the AI. */
 @Component
-class CaseRecord {
+class CaseRecord implements CaseText {
     static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH), TIME = DateTimeFormatter.ofPattern("d MMMM yyyy, HH:mm", Locale.ENGLISH);
 
     /** code ends the label code field.*. value is null if it is not recorded. */
@@ -41,7 +42,7 @@ class CaseRecord {
         /** For the AI and for the source check. A press note is written without what it must not reveal. */
         String text(boolean forPress) {
             StringBuilder text = new StringBuilder();
-            for (Fact f : facts) if (f.value() != null && !(forPress && Set.of("complainant", "witnesses").contains(f.code()))) text.append(f.label()).append(": ").append(f.value()).append(".\n");
+            for (Fact f : facts) if (f.value() != null && !(forPress && Set.of("complainant", "witnesses").contains(f.code()))) text.append(f.label()).append(": ").append(f.value()).append(f.value().matches("(?s).*[.!?]") ? "\n" : ".\n");
             accused.forEach(a -> text.append("Accused: ").append(a.line()).append(".\n"));
             if (!forPress) complainants.forEach(c -> text.append("Complainant: ").append(c).append(".\n"));
             if (!forPress) witnesses.forEach(w -> text.append("Witness: ").append(w).append(".\n"));
@@ -67,6 +68,11 @@ class CaseRecord {
 
     CaseRecord(NamedParameterJdbcTemplate jdbc) {
         this.jdbc = jdbc;
+    }
+
+    @Override
+    public String of(UUID caseId) {
+        return read(caseId).text(false);
     }
 
     /** The caller has checked that the user can open the case. */

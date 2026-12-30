@@ -32,3 +32,6 @@ CREATE TABLE IF NOT EXISTS docs.search_index_state (
     attempted_at timestamptz NOT NULL DEFAULT now(),
     indexed_at timestamptz
 );
+
+-- While the AI is off, a new document is kept with its words only, so that a search by words finds it. The meaning is added later.
+ALTER TABLE docs.search_passages ALTER COLUMN embedding DROP NOT NULL;

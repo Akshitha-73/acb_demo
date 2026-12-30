@@ -24,6 +24,7 @@ public class AnswerWriter {
     private static final String NO_ANSWER = "NO_ANSWER";
     private static final int PASSAGES_FOR_MODEL = 3;
     private static final int MAX_SENTENCES = 3;
+    private static final Set<String> COMMON = Set.of("what", "when", "where", "which", "case", "this", "that", "does", "were", "have", "with", "from", "about", "tell", "there", "their", "they");
     /** A sentence ends at a full stop, or a line break. Citations written after the full stop belong to it. */
     static final Pattern SENTENCE_END = Pattern.compile("(?<!\\b(?:Rs|No|Dr|Mr|Mrs|Sri|Smt))[.!?](?:\\s*\\[[\\d,\\s]+])*(?=\\s+[^\\s\\[])|\\n+");
 
@@ -79,6 +80,8 @@ public class AnswerWriter {
         List<Result> sources = new ArrayList<>(usable.subList(0, Math.min(PASSAGES_FOR_MODEL, usable.size())));
         if (sources.stream().noneMatch(Result::otherLanguage))
             usable.stream().filter(Result::otherLanguage).findFirst().ifPresent(sources::add);
+        // The details of the case answer many questions that no document does.
+        if (sources.stream().noneMatch(Result::caseRecord)) usable.stream().filter(Result::caseRecord).findFirst().ifPresent(sources::add);
         List<Result> ordered = new ArrayList<>(sources);
         results.passages().stream().filter(p -> !sources.contains(p)).forEach(ordered::add);
         return new Arranged(new Results(ordered, results.aiAvailable(), results.caseNumbers()), sources.size());
@@ -147,18 +150,34 @@ public class AnswerWriter {
         return "Text: " + part.strip().replaceAll("\\s*\\n\\s*", " / ") + "\n\nSummary in " + (isTelugu(part) ? "Telugu (తెలుగు)" : "English") + ", at most " + sentences + " sentences:";
     }
 
-    private static StringBuilder numbered(List<Result> sources) {
+    /** Of the case details only the lines that share a word with the question, because the small model otherwise reads out the first lines. Without such a line, what the case is about. */
+    static String forModel(String question, Result source) {
+        if (!source.caseRecord()) return source.text();
+        Set<String> asked = beginnings(question.replace(source.caseNo(), " "));
+        List<String> lines = source.text().lines().filter(line -> !line.contains(source.caseNo()) && !Collections.disjoint(beginnings(line), asked)).toList();
+        if (lines.isEmpty()) lines = source.text().lines().filter(line -> line.matches("(?:Summary|Case type|Accused|Allegations?|Subject|Nature|Purpose|Irregularities).*")).toList();
+        return lines.isEmpty() ? source.text() : String.join("\n", lines);
+    }
+
+    /** The first five letters of the longer words, so that "demanded" and "demand" are the same. */
+    private static Set<String> beginnings(String text) {
+        Set<String> words = new HashSet<>();
+        for (String word : text.toLowerCase(Locale.ROOT).split("[^\\p{L}\\p{M}]+")) if (word.length() > 3 && !COMMON.contains(word)) words.add(word.substring(0, Math.min(5, word.length())));
+        return words;
+    }
+
+    private static StringBuilder numbered(String question, List<Result> sources) {
         StringBuilder prompt = new StringBuilder();
         for (int i = 0; i < sources.size(); i++) {
             Result p = sources.get(i);
             prompt.append('[').append(i + 1).append("] ").append(withoutBrackets(p.title())).append(", case ").append(p.caseNo()).append(":\n")
-                    .append(withoutBrackets(p.text())).append("\n\n");
+                    .append(withoutBrackets(forModel(question, p))).append("\n\n");
         }
         return prompt;
     }
 
     private static String prompt(String question, List<Result> sources) {
-        return numbered(sources).append("Question: ").append(withoutBrackets(question)).append("\nAnswer in ").append(isTelugu(question) ? "Telugu (తెలుగు)" : "English")
+        return numbered(question, sources).append("Question: ").append(withoutBrackets(question)).append("\nAnswer in ").append(isTelugu(question) ? "Telugu (తెలుగు)" : "English")
                 .append(". Put the passage number in square brackets after each fact, or reply NO_ANSWER.\nAnswer:").toString();
     }
 

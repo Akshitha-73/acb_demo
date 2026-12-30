@@ -184,7 +184,13 @@ public class DraftController {
         return stream(drafts.change(currentUser.requireId(), id, body), response);
     }
 
-    /** A summary of the whole case, one line for each document, checked sentence or quote, then "done". */
+    @GetMapping("/cases/{caseId}/summary")
+    @Needs("document:read")
+    CaseSummary.State summaryState(@PathVariable UUID caseId) {
+        return summary.state(currentUser.requireId(), caseId);
+    }
+
+    /** What the documents of a case say, one line for each document and each checked sentence, then "done". The menu page, the case page and the AI search all use it. */
     @PostMapping(value = "/cases/{caseId}/summary", produces = "application/x-ndjson")
     @Needs("document:read")
     public ResponseEntity<StreamingResponseBody> summarise(@PathVariable UUID caseId, HttpServletResponse response) {
@@ -197,19 +203,14 @@ public class DraftController {
                 line(out, response, Map.of("type", "started"));
                 result = summary.write(userId, details, new CaseSummary.Lines() {
                     @Override
-                    public void document(UUID id, String title, int no, int of) {
-                        line(out, response, Map.of("type", "document", "id", id, "title", title, "no", no, "of", of));
+                    public void document(String title, int no, int of) {
+                        line(out, response, Map.of("type", "document", "title", title, "no", no, "of", of));
                     }
 
                     @Override
-                    public void sentence(UUID document, SectionWriter.Sentence s) {
-                        line(out, response, Map.of("type", "sentence", "document", document, "text", s.text(), "sources", s.sources()));
+                    public void sentence(SectionWriter.Sentence s, boolean quoted) {
+                        line(out, response, Map.of("type", "sentence", "text", s.text(), "sources", s.sources(), "quoted", quoted));
                         sent[0]++;
-                    }
-
-                    @Override
-                    public void quote(UUID document, List<String> lines) {
-                        line(out, response, Map.of("type", "quote", "document", document, "lines", lines));
                     }
                 });
                 line(out, response, Map.of("type", "done", "outcome", result.outcome(), "removed", result.removed()));

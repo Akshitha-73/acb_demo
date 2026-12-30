@@ -8,7 +8,7 @@ function evidencePart(c) {
   const e = c.evidence, mine = e.items.filter(i => i.canConfirm);
   const row = i => `<li class="${i.status === 'withdrawn' ? 'withdrawn' : ''}"><div class="evidence-main"><b>${esc(i.number)} <span class="pill ${i.status === 'withdrawn' ? 'red' : ''}">${t('evidence.status.' + i.status)}</span>${i.transferId ? ` <span class="pill warn">${esc(t('evidence.onTheWay', {name: i.transferTo}))}</span>` : ''}${i.outsideId ? ` <span class="pill warn">${esc(t('outside.at', {name: i.outsideName}))}</span>` : ''}</b>
       <p>${esc(named(i.type))}${i.description ? ' · ' + esc(i.description) : ''}</p>
-      <small>${t('evidence.holder')}: ${holderText(i.holder)} · ${t('evidence.location')}: ${esc(i.location) || t('record.none')}<br>${i.fileName ? `${t('evidence.file')}: ${esc(i.fileName)} (${fileSize(i.fileSize)})` : t('evidence.noFile')}${i.outsideId ? `<br><b class="outside-label">${t('outside.recorded')}</b> · ${esc(t('outside.short', {person: i.outsidePerson, date: i.outsideOn, reference: i.outsideReference}))}` : ''}</small></div>
+      <small>${t('evidence.holder')}: ${holderText(i.holder)} · ${t('evidence.location')}: ${esc(i.location) || t('record.none')}<br>${i.fileName ? `${t('evidence.file')}: ${esc(i.fileName)} (${fileSize(i.fileSize)})${i.status === 'withdrawn' ? '' : ' ' + searchState(i.documentId)}` : t('evidence.noFile')}${i.outsideId ? `<br><b class="outside-label">${t('outside.recorded')}</b> · ${esc(t('outside.short', {person: i.outsidePerson, date: i.outsideOn, reference: i.outsideReference}))}` : ''}</small></div>
     <div class="evidence-actions">${i.canConfirm ? button(t('evidence.confirm'), `confirmTransfer('${i.id}')`, 'btn primary') : ''}${button(t('action.open'), `openEvidence('${i.id}')`)}${i.canTransfer ? button(t('evidence.send'), `sendEvidence('${i.id}')`) + button(t('outside.send'), `sendOutside('${i.id}')`) : ''}${i.canReturn ? button(t('outside.return'), `returnFromOutside('${i.id}')`, 'btn primary') : ''}
       ${i.canCancel ? button(t('evidence.cancel'), `cancelTransfer('${i.id}')`) : ''}${i.canWithdraw ? button(t('evidence.withdraw'), `withdrawEvidence('${i.id}')`) : ''}</div></li>`;
   return `<div class="panel page-part evidence"><div class="part-head"><h2>${t('step.evidence.name')} (${e.items.length})</h2>${e.canAdd ? button(t('evidence.add'), 'addEvidence()', 'btn primary') : ''}</div>
@@ -24,17 +24,18 @@ const evidenceItem = id => casePage.data.evidence.items.find(i => i.id === id);
 async function openEvidence(id) {
   let e;
   try { e = await api('/evidence/' + id); } catch (x) { return toast(x.message); }
-  const f = e.file, words = f && (f.text === 'complete' || f.text === 'partial') ? f.searchable ? 'evidence.text.' + f.text : 'evidence.text.waiting' : f && f.text !== 'none' ? 'evidence.text.' + f.text : '';
+  const f = e.file;
   const history = e.history.map(h => `<section class="flow-event"><b>${esc(t('evidence.event.' + h.event, {from: h.from || t('record.none'), to: h.to || ''}))}</b><small>${[h.time, h.actor].filter(Boolean).map(esc).join(' · ')}</small>${h.notes ? `<p>${esc(h.notes)}</p>` : ''}</section>`).join('');
   dialog(esc(e.number), `<div class="flow">${e.withdrawalReason ? `<p class="reg-note bad"><b>${t('evidence.status.withdrawn')}:</b> ${esc(e.withdrawalReason)}</p>` : ''}
     ${lines([[t('evidence.type'), named(e.type)], [t('evidence.state'), t('evidence.status.' + e.status)], [t('evidence.description'), e.description, true], [t('evidence.collectedOn'), e.collectedOn], [t('evidence.collectedPlace'), e.collectedPlace],
       [t('evidence.collectedBy'), e.collectedBy], [t('evidence.holder'), e.holder || t('evidence.noHolder')], [t('evidence.location'), e.location, true]])}
     <h3>${t('evidence.file')}</h3>${f ? `${lines([[t('evidence.fileName'), `${f.name} (${fileSize(f.size)})`, true], [t('evidence.uploaded'), [f.uploadedAt, f.uploadedBy].filter(Boolean).join(' · '), true], [t('evidence.fingerprint'), f.sha256, true]])}
-      ${words ? `<p class="field-hint">${t(words)}</p>` : ''}<p class="field-hint">${t('evidence.notScanned')}</p>
+      ${e.status === 'withdrawn' ? '' : `<p>${searchState(f.documentId)}</p>`}<p class="field-hint">${t('evidence.notScanned')}</p>
       <div class="flow-actions">${button(t('evidence.verify'), `verifyEvidence('${e.id}')`)}${e.canPreview ? button(t('evidence.preview'), `previewEvidence('${e.id}')`) : ''}<a class="btn" href="/api/evidence/${e.id}/file" download>${t('evidence.download')}</a></div>
       <p id="verifyResult" class="reg-note" role="status" hidden></p><div id="evidencePreview"></div>` : `<p class="field-hint">${t('evidence.noFile')}</p>`}
     ${e.outside.length ? `<h3>${t('outside.title')}</h3>${e.outside.map(x => outsideTransfer(e, x)).join('')}` : ''}
     <h3>${t('evidence.history')}</h3>${history || `<p class="field-hint">${t('evidence.noHistory')}</p>`}</div>`, `<button class="btn primary" onclick="closeDialog()">${t('action.close')}</button>`);
+  showSearchStates();
 }
 
 const caseFile = (caseId, id, label) => `<a class="btn" href="/api/cases/${caseId}/files/${id}" download>${label}</a>`;
@@ -43,7 +44,7 @@ function outsideTransfer(e, x) {
   return `<section class="review-part outside-transfer"><p><span class="pill">${t('outside.recorded')}</span> <small>${esc(x.recordedBy)} · ${esc(x.recordedAt)}</small></p>
     ${lines([[t('outside.organisation'), `${x.organisation} (${t('outside.kind.' + x.kind)})`], [t('outside.person'), x.person], [t('outside.sentOn'), x.sentOn], [t('outside.reference'), x.reference], [t('evidence.purpose'), x.purpose, true],
       [t('outside.returnedOn'), x.returnedOn || t('outside.notReturned')], ...(x.returnNote ? [[t('outside.note'), x.returnNote, true]] : [])])}
-    <div class="flow-actions">${caseFile(e.caseId, x.receiptId, t('outside.receipt.open'))}${x.reportId ? caseFile(e.caseId, x.reportId, t('outside.report.open')) : ''}</div></section>`;
+    <div class="flow-actions">${caseFile(e.caseId, x.receiptId, t('outside.receipt.open'))}${searchState(x.receiptId)}${x.reportId ? caseFile(e.caseId, x.reportId, t('outside.report.open')) + searchState(x.reportId) : ''}</div></section>`;
 }
 
 async function verifyEvidence(id) {
@@ -107,7 +108,7 @@ function addEvidence() {
       {name: 'file', label: 'evidence.file', type: 'file', accept: FILE_KINDS, optional: true, hint: 'evidence.file.hint'}],
     send: async values => {
       const saved = await sendFile(`/cases/${id}/evidence`, values);
-      if (saved.text === 'no_text' || saved.text === 'failed') openForm.done = t('evidence.added') + '. ' + t('evidence.text.' + saved.text);
+      if (saved.text === 'no_text' || saved.text === 'failed') openForm.done = t('evidence.added') + '. ' + t('search.state.' + saved.text);
       return saved;
     },
   });

@@ -5,9 +5,11 @@ const stageName = code => t('stage.' + code);
 const tile = (label, value, extra = '') => `<div class="detail"><small>${label}</small><b>${esc(value) || `<i>${t('record.none')}</i>`}${extra}</b></div>`;
 const warning = (show, key) => show ? ` <span class="pill red">${t(key)}</span>` : '';
 
+const nextText = w => t('next.' + w.next.action, {officer: w.next.officer, who: w.next.who.join(', ') || t('next.director')});
+
 function workflowPart(c) {
-  const w = c.workflow, s = w.stage, o = w.officer, who = w.next.who.join(', ');
-  const next = `<p class="reg-note ${{nothing: 'plain', reassign: 'bad'}[w.next.action] || 'good'}"><b>${t('flow.next')}:</b> ${esc(t('next.' + w.next.action, {officer: w.next.officer, who: who || t('next.director')}))}</p>`;
+  const w = c.workflow, s = w.stage, o = w.officer;
+  const next = `<p class="reg-note ${{nothing: 'plain', reassign: 'bad'}[w.next.action] || 'good'}"><b>${t('flow.next')}:</b> ${esc(nextText(w))}</p>`;
   const tiles = `<div class="detail-grid flow-tiles">
     ${tile(t('case.stage'), s.code && stageName(s.code))}${tile(t('flow.days'), s.closed ? t('flow.closed') : s.days == null ? '' : t(s.days === 1 ? 'flow.day' : 'flow.nDays', {n: s.days}))}
     ${tile(t('flow.stageDue'), s.dueOn, warning(s.overdue, 'flow.overdue'))}

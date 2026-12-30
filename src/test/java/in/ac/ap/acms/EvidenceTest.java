@@ -58,6 +58,9 @@ class EvidenceTest extends RegistrationForms {
         }
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private in.ac.ap.acms.search.DocumentIndexer indexer;
+
     private static byte[] zip(String... namesAndTexts) throws Exception {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (ZipOutputStream zip = new ZipOutputStream(bytes)) {
@@ -363,12 +366,81 @@ class EvidenceTest extends RegistrationForms {
         for (String login : List.of("demo.io2", "demo.io3", "acb.arun.007"))
             assertThat(signedInAs(login).post("/api/ai/search", "{\"question\":\"Zebrafish ledger payment Heronbeak\"}").body()).as(login).doesNotContain("Zebrafish ledger shows").doesNotContain("recorded at noon");
         assertThat((Integer) jdbc.queryForObject("select page_from from docs.search_passages where content like '%Zebrafish%'", Integer.class)).isEqualTo(2);
-        assertThat((String) json(signedInAs("demo.io1").get("/api/evidence/" + scan), "$.file.text")).isEqualTo("no_text");
+        assertThat(state("demo.io1", scan)).isEqualTo("unreadable no_text");
 
         post("demo.io1", pdf + "/withdraw", "reason", "Wrong");
         assertThat(signedInAs("demo.io1").post("/api/ai/search", "{\"question\":\"Zebrafish ledger payment\"}").body()).as("withdrawn").doesNotContain("Zebrafish ledger shows");
         indexDocuments();
         assertThat(signedInAs("demo.io1").post("/api/ai/search", "{\"question\":\"Zebrafish ledger payment\"}").body()).doesNotContain("Zebrafish ledger shows");
+    }
+
+    /** The state and its reason, as the page shows them beside the file. */
+    private String state(String login, String evidence) throws Exception {
+        String document = jdbc.queryForObject("select document_id::text from docs.evidence_items where evidence_id=?::uuid", String.class, evidence);
+        List<Map<String, Object>> found = json(signedInAs(login).post("/api/ai/search/states", "{\"ids\":[\"" + document + "\"]}"), "$");
+        return found.isEmpty() ? "" : (found.getFirst().get("state") + " " + Objects.toString(found.getFirst().get("reason"), "")).strip();
+    }
+
+    private boolean finds(String login, String question, String text) throws Exception {
+        return signedInAs(login).post("/api/ai/search", "{\"question\":\"" + question + "\"}").body().contains(text);
+    }
+
+    private void waitForState(String evidence, String wanted) throws Exception {
+        for (int i = 0; i < 200 && !state("demo.io1", evidence).equals(wanted); i++) Thread.sleep(50);
+        assertThat(state("demo.io1", evidence)).isEqualTo(wanted);
+    }
+
+    @Test
+    void anUploadedFileBecomesReadyByItselfAndDisappearsWhenItIsWithdrawn() throws Exception {
+        String file = added("a.pdf", pdf("Marmalade ledger shows a payment of 7000 rupees"));
+        waitForState(file, "ready");
+        assertThat(state("demo.io3", file)).as("not for someone who cannot open the case").isEmpty();
+        assertThat(finds("demo.io1", "Marmalade ledger payment", "Marmalade ledger shows")).isTrue();
+        assertThat(state("demo.io1", added("photo.png", PNG))).isEqualTo("unreadable not_text");
+
+        assertThat(post("demo.io1", file + "/withdraw", "reason", "Wrong").statusCode()).isLessThan(300);
+        assertThat(finds("demo.io1", "Marmalade ledger payment", "Marmalade ledger shows")).isFalse();
+        assertThat(state("demo.io1", file)).isEmpty();
+        assertThat(count("select count(*) from docs.search_passages where content like ?", "%Marmalade ledger%")).isZero();
+        indexer.catchUp();
+        assertThat(finds("demo.io1", "Marmalade ledger payment", "Marmalade ledger shows")).as("it does not come back").isFalse();
+    }
+
+    @Test
+    void withoutTheAiANewFileIsFoundByItsWordsAndIndexedLater() throws Exception {
+        ai.down = true;
+        String file = added("a.pdf", pdf("Tamarind ledger shows a payment of 7000 rupees"));
+        waitForState(file, "waiting ai_off");
+        for (int i = 0; i < 200 && !finds("demo.io1", "Tamarind ledger payment", "Tamarind ledger shows"); i++) Thread.sleep(50);
+        assertThat(finds("demo.io1", "Tamarind ledger payment", "Tamarind ledger shows")).as("by its words").isTrue();
+        ai.down = false;
+        assertThat(finds("demo.io1", "Tamarind ledger payment", "Tamarind ledger shows")).as("the AI is back, the index is not ready").isTrue();
+        waitForRun();
+        indexer.catchUp();
+        waitForState(file, "ready");
+        waitForRun();
+        Object started = indexer.progress().startedAt();
+        indexer.catchUp();
+        assertThat(indexer.progress().startedAt()).as("nothing left to do").isEqualTo(started);
+    }
+
+    @Test
+    void aFileTheAiCannotProcessKeepsItsWordsAndIsTriedAgainLater() throws Exception {
+        ai.failOnText = "Persimmon";
+        String file = added("a.pdf", pdf("Persimmon ledger shows a payment"));
+        waitForState(file, "waiting again");
+        waitForRun();
+        assertThat(finds("demo.io1", "Persimmon ledger payment", "Persimmon ledger shows")).isTrue();
+        ai.failOnText = null;
+        indexer.catchUp();
+        assertThat(state("demo.io1", file)).as("not at once").isEqualTo("waiting again");
+        jdbc.update("update docs.search_index_state set attempted_at = now() - interval '11 minutes' where status = 'failed'");
+        indexer.catchUp();
+        waitForState(file, "ready");
+    }
+
+    private void waitForRun() throws Exception {
+        for (int i = 0; i < 200 && indexer.progress().running(); i++) Thread.sleep(50);
     }
 
     @Test
