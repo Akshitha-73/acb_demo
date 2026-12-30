@@ -46,7 +46,7 @@ the same documents: `docs/ai-search-unseen-questions.md`.
 - **Rule cards:** the sample cards on Investigation workflow are hidden, because nothing ran from them. The rows are still in
   `ai.workflow_rules`. Bring the cards back when rules run and an administrator can change them. Reminders and escalation do run, but from
   code: see "Reminders and escalation" in `docs/decisions.md`.
-- **AI agents & workflows** is no longer in the menu. It showed a sample table with two rules marked "Active", and nothing ran from it.
+- **AI agents** (RFP 4.1.9, item 3) are built: see `docs/ai-agents.md`. The rules (item 4) are not. The old sample agents and rules stay in the database and are not shown.
 
 ## Documents written in the app (4.1.9, item 1)
 
@@ -64,7 +64,7 @@ Not built. Each needs a decision of the ACB first.
 | Hidden page | RFP module | What is missing |
 |---|---|---|
 | Reports | 7 Unique and periodical reporting (also 3 and 9) | A query for each report, and a file to download. There is no screen |
-| AI agents & rules | 4.1.9, AI workflow setup | Rules that really run, and a page where an administrator changes them |
+| AI workflow rules | 4.1.9, AI workflow setup | Rules that really run, and a page where an administrator changes them |
 | Data migration | 8 Data migration | Upload, mapping, checks and import of real old data. The page showed a sample |
 | Training & handover | 13 Training and support (also 14 Deliverables) | The training plan, manuals and handover papers |
 

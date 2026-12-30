@@ -11,7 +11,6 @@ import in.ac.ap.acms.workflow.ClosureService;
 import in.ac.ap.acms.workflow.DeadlineService;
 import in.ac.ap.acms.workflow.TaskService;
 import in.ac.ap.acms.workflow.WorkflowService;
-import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -29,7 +28,6 @@ import java.util.*;
 @RequestMapping("/api")
 public class AcmsController {
     private final JdbcTemplate jdbc;
-    private final ChatClient chat;
     private final CurrentUser currentUser;
     private final CaseAccess access;
     private final NamedParameterJdbcTemplate named;
@@ -44,7 +42,7 @@ public class AcmsController {
     @Value("${acms.overdue-check.button}")
     private boolean checkButton;
 
-    public AcmsController(JdbcTemplate jdbc, ChatClient.Builder chatBuilder, CurrentUser currentUser, CaseAccess access,
+    public AcmsController(JdbcTemplate jdbc, CurrentUser currentUser, CaseAccess access,
                           NamedParameterJdbcTemplate named, RegistrationService registration, AuditLog auditLog, WorkflowService workflow, EvidenceService evidence, TaskService tasks, DeadlineService deadlines, ClosureService closure,
                           DraftService drafts) {
         this.drafts = drafts;
@@ -52,7 +50,6 @@ public class AcmsController {
         this.tasks = tasks;
         this.deadlines = deadlines;
         this.jdbc = jdbc;
-        this.chat = chatBuilder.build();
         this.currentUser = currentUser;
         this.access = access;
         this.named = named;
@@ -183,40 +180,6 @@ public class AcmsController {
                 where e.status = 'open' and e.source_key is not null order by e.triggered_at
                 """, signedIn());
         return row("stages", stages.stream().map(x -> x.get("name")).toList(), "stageRows", stages, "cases", active, "escalations", escalations);
-    }
-
-    @GetMapping("/agents")
-    @Needs(Needs.SIGN_IN)
-    public List<Map<String, Object>> agents() {
-        return jdbc.queryForList("select a.agent_id::text id,a.name,coalesce(a.description,a.instructions) purpose,case when a.is_active then 'Active' else 'Inactive' end status,(select count(*) from ai.interactions i where i.agent_id=a.agent_id) runs from ai.agents a order by a.name");
-    }
-
-    @PostMapping("/agents")
-    @Needs("configuration:create")
-    @ResponseStatus(HttpStatus.CREATED)
-    public Map<String, Object> addAgent(@RequestBody Map<String, Object> body) {
-        required(body, "name");
-        String name = str(body.get("name"));
-        String code = "UI_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12).toUpperCase(Locale.ROOT);
-        String purpose = str(body.getOrDefault("purpose", "Administrator-configured ACMS assistant"));
-        String id = jdbc.queryForObject("insert into ai.agents(code,name,description,instructions,input_schema,output_schema,model_profile,created_by) values (?,?,?,?,'{}'::jsonb,'{}'::jsonb,'ollama-local',?) returning agent_id::text", String.class, code, name, purpose, purpose, currentUser.requireId());
-        auditLog.record(currentUser.requireId(), "create", "agent", UUID.fromString(id), null, null, row("name", name, "purpose", purpose), "AI agent created");
-        return row("id", id, "name", name, "purpose", purpose, "status", "Active", "runs", 0);
-    }
-
-    /** An agent is given no case data. If that changes, read it through CaseAccess like everything else. */
-    @PostMapping("/agents/{id}/run")
-    @Needs("agent:read")
-    public Map<String, Object> runAgent(@PathVariable UUID id, @RequestBody(required = false) Map<String, Object> body) {
-        List<Map<String, Object>> found = jdbc.queryForList("select agent_id::text id,name,instructions purpose from ai.agents where agent_id=? and is_active", id);
-        if (found.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Agent not found");
-        Map<String, Object> agent = found.getFirst();
-        String prompt = str(body == null ? null : body.get("prompt"));
-        if (prompt.isBlank())
-            prompt = "Give a short, safe demonstration of your configured objective using no case-specific facts.";
-        String result = chat.prompt().system("Follow the agent objective below, but do not call tools, change records or claim access to information not supplied. Output is a suggestion for human review. Agent objective: " + agent.get("purpose")).user(prompt).call().content();
-        jdbc.update("insert into ai.interactions(agent_id,user_id,request_type,status,started_at,finished_at,model_name) values (?,?,'agent_run','completed',now(),now(),?)", id, currentUser.requireId(), "ollama-local");
-        return row("agent", agent, "result", result, "reviewRequired", true);
     }
 
     @GetMapping("/reports")

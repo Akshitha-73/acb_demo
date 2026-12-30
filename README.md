@@ -27,6 +27,15 @@ docker compose -f docker-compose.test.yml run --build --rm test
 docker compose -f docker-compose.test.yml down
 ```
 
+This runs everything, also `DemoSetupTest`. That test archives every other user, so it needs a database of its own. The full run does this by
+itself: first all other tests, then `DemoSetupTest` on a second temporary database. Never run it together with other tests on one database.
+To run only `DemoSetupTest`, keep the single quotes:
+
+```powershell
+docker compose -f docker-compose.test.yml run --build --rm test sh -c 'cp -r /src /work && cd /work && TEST_DB_URL=$TEST_DEMO_DB_URL mvn -B -ntp test -Dtest=DemoSetupTest'
+docker compose -f docker-compose.test.yml down
+```
+
 The tests use their own temporary database, never the real one. To check that every case opens in the running app:
 
 ```powershell

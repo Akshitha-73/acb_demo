@@ -11,17 +11,17 @@ import java.util.*;
 
 /**
  * The bell. A row says only which case and which kind of news, never what the case is about.
- * The wording is made when it is read: a case the user can no longer open is left out, and a Discreet Enquiry says only that there is an update.
+ * The wording is made when it is read: news of an agent names only the agent, a case the user can no longer open is left out, and a Discreet Enquiry says only that there is an update.
  */
 @Service
 public class NotificationService {
     /** The codes with wording under 'notice.' in labels.js. */
-    public enum Code { ASSIGNED, TASK_NEW, DUE_SOON, OVERDUE, ESCALATED, DATE_CHANGED, INSTRUCTIONS, CLOSURE_REQUESTED, CLOSURE_APPROVED, CLOSURE_RETURNED, CASE_REOPENED, REGISTER_CASE, DOCUMENT_SENT, DOCUMENT_SIGN, DOCUMENT_RETURNED, DOCUMENT_APPROVED }
+    public enum Code { ASSIGNED, TASK_NEW, DUE_SOON, OVERDUE, ESCALATED, DATE_CHANGED, INSTRUCTIONS, CLOSURE_REQUESTED, CLOSURE_APPROVED, CLOSURE_RETURNED, CASE_REOPENED, REGISTER_CASE, DOCUMENT_SENT, DOCUMENT_SIGN, DOCUMENT_RETURNED, DOCUMENT_APPROVED, AGENT_READY, AGENT_FAILED }
 
     /** What a user may switch off in General settings. Everything else asks somebody to act, so it always arrives. */
     public static final Map<String, Set<Code>> CHOICES = Map.of("reminders", Set.of(Code.DUE_SOON), "updates", Set.of(Code.DATE_CHANGED, Code.CLOSURE_APPROVED, Code.CASE_REOPENED, Code.DOCUMENT_APPROVED));
 
-    private static final String READABLE = CaseAccess.WITH_VISIBLE_CASES + ", mine as (select n.* from iam.notifications n join visible_cases using (case_id) where n.user_id = :userId and n.source_key is not null) ";
+    private static final String READABLE = CaseAccess.WITH_VISIBLE_CASES + ", mine as (select n.* from iam.notifications n where n.user_id = :userId and n.source_key is not null and (n.case_id in (select case_id from visible_cases) or n.case_id is null and n.agent_run_id is not null)) ";
 
     private final NamedParameterJdbcTemplate jdbc;
     private final CaseAccess access;
@@ -46,6 +46,13 @@ public class NotificationService {
                 .addValue("deadline", deadline, Types.VARCHAR).addValue("due", dueOn, Types.DATE)) == 1;
     }
 
+    /** A scheduled run is ready, or it did not work. It never says how many cases were found. */
+    public void tellAgentRun(UUID to, UUID runId, boolean worked) {
+        jdbc.update("""
+                insert into iam.notifications(user_id, agent_run_id, template_code, title, body, source_key) values (:to, :run, :code, 'An agent has run', 'An agent has run', 'agent:' || :run) on conflict (user_id, source_key) do nothing
+                """, Map.of("to", to, "run", runId, "code", (worked ? Code.AGENT_READY : Code.AGENT_FAILED).name()));
+    }
+
     private boolean isMuted(UUID userId, Code code) {
         return CHOICES.entrySet().stream().filter(c -> c.getValue().contains(code)).anyMatch(c -> Boolean.TRUE.equals(jdbc.queryForObject(
                 "select exists (select 1 from iam.user_settings where user_id = :user and :choice = any(muted))", Map.of("user", userId, "choice", c.getKey()), Boolean.class)));
@@ -56,8 +63,8 @@ public class NotificationService {
         result.put("unread", jdbc.queryForObject(READABLE + "select count(*) from mine where read_at is null", user, Integer.class));
         result.put("items", jdbc.query(READABLE + """
                 select m.notification_id::text id, m.case_id::text case_id, m.template_code, m.deadline, m.due_on::text due_on, m.read_at is not null is_read, to_char(m.created_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI') "time",
-                       c.case_no, t.code = 'DISCREET_ENQUIRY' discreet, k.title task
-                from mine m join casework.cases c using (case_id) join ref.case_types t using (case_type_id) left join workflow.tasks k on k.task_id = m.task_id order by m.created_at desc, m.notification_id limit 50
+                       c.case_no, coalesce(t.code = 'DISCREET_ENQUIRY', false) discreet, k.title task, m.agent_run_id::text run_id, a.name agent
+                from mine m left join casework.cases c using (case_id) left join ref.case_types t using (case_type_id) left join ai.agent_runs a on a.run_id = m.agent_run_id left join workflow.tasks k on k.task_id = m.task_id order by m.created_at desc, m.notification_id limit 50
                 """, user, (r, i) -> {
             boolean discreet = r.getBoolean("discreet");
             Map<String, Object> row = new LinkedHashMap<>();
@@ -70,6 +77,8 @@ public class NotificationService {
             row.put("deadline", discreet ? null : r.getString("deadline"));
             row.put("dueOn", discreet ? null : r.getString("due_on"));
             row.put("task", discreet ? null : r.getString("task"));
+            row.put("runId", r.getString("run_id"));
+            row.put("agent", r.getString("agent"));
             return row;
         }));
         return result;

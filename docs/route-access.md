@@ -46,7 +46,6 @@ A complaint linked to a case follows that case. An unlinked one is open to DG, A
 | `DELETE /api/profile/photo` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | no |
 | `GET /api/meta` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | no |
 | `GET /api/training` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | no |
-| `GET /api/agents` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | no |
 
 ## Case content
 
@@ -164,8 +163,19 @@ Who can change the case can write a document for it. The DG can too, and an ADG 
 
 | Route | DG | ADG | IG | DIG | SP | ADDITIONAL_SP | DSP | INSPECTOR | SUB_INSPECTOR | ADMINISTRATOR | Signed out |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| `POST /api/agents/{id}/run` | yes | yes | yes | yes | yes | yes | yes | yes | yes | no | no |
-| `POST /api/agents` | no | no | no | no | no | no | no | no | no | yes | no |
+| `GET /api/agents` | yes| yes| yes| yes| yes| yes| yes| yes| yes | no | no |
+| `POST /api/agents/{id}/run` | yes| yes| yes| yes| yes| yes| yes| yes| yes | no | no |
+| `PUT /api/agents/{id}/on` | yes| yes| yes| yes| yes| yes| yes| yes| yes | no | no |
+| `GET /api/agents/runs` | yes| yes| yes| yes| yes| yes| yes| yes| yes | no | no |
+| `GET /api/agents/runs/{id}` | yes| yes| yes| yes| yes| yes| yes| yes| yes | no | no |
+| `POST /api/agents/runs/{id}/note` | yes| yes| yes| yes| yes| yes| yes| yes| yes | no | no |
+| `GET /api/agents/setup` | no| no| no| no| no| no| no| no| no | yes | no |
+| `POST /api/agents/describe` | no| no| no| no| no| no| no| no| no | yes | no |
+| `POST /api/agents` | no| no| no| no| no| no| no| no| no | yes | no |
+| `PUT /api/agents/{id}` | no| no| no| no| no| no| no| no| no | yes | no |
+| `PUT /api/agents/{id}/active` | no| no| no| no| no| no| no| no| no | yes | no |
+
+Everybody sees only their own runs, and only the cases they can open at that moment. Another person's run looks like a missing one.
 
 ## Audit
 

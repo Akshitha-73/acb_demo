@@ -74,6 +74,9 @@ acms:
   overdue-check:
     hourly: true
     button: ${OVERDUE_CHECK_BUTTON:false}
+  # Looks every minute whether a scheduled AI agent should run.
+  agents:
+    scheduled: true
   # Lets people sign in by picking a user, with no password. For development and automated tests only.
   demo-login:
     enabled: ${DEMO_LOGIN:false}

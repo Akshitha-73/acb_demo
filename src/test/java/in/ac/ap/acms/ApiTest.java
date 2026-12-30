@@ -32,6 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         "acms.evidence.dir=target/evidence-test",
         "acms.overdue-check.hourly=false",
         "acms.search.auto-index=false",
+        "acms.agents.scheduled=false",
         "acms.demo-login.enabled=true"})
 @Import({FakeAiClient.class, TestClock.class, in.ac.ap.acms.drafting.FakePdfMaker.class})
 abstract class ApiTest {

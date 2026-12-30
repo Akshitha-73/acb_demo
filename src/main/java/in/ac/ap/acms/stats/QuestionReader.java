@@ -23,7 +23,7 @@ import java.util.stream.Stream;
  * what to count is the AI asked, and it may only answer with a measure and a grouping from the lists.
  */
 @Component
-class QuestionReader {
+public class QuestionReader {
     private static final Logger log = LoggerFactory.getLogger(QuestionReader.class);
 
     /** outcome: ok, unclear, unsupported, unknown_name, one_type or ai_unavailable. name: what was not found. */
@@ -35,15 +35,15 @@ class QuestionReader {
 
     private static final int WORDS = Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE;
 
-    private static Pattern p(String words) {
+    public static Pattern p(String words) {
         return Pattern.compile(words, WORDS);
     }
 
     /** Things the app does not store, or that no figure can tell. */
-    private static final Pattern UNSUPPORTED = p("\\b(?:sanctions?|hearings?|convict\\w*|acquit\\w*|guilty|corrupt(?:ion)?|brib\\w+|money|rupees|amounts?|salar\\w+|why|predict\\w*|forecast\\w*|next (?:week|month|year)|tomorrow|best officer|worst|innocent|punish\\w*|budget|weather)\\b|₹|శిక్ష|ఎందుకు|డబ్బు|లంచం|విచారణ తేదీ|వచ్చే|దోషి");
+    public static final Pattern UNSUPPORTED = p("\\b(?:sanctions?|hearings?|convict\\w*|acquit\\w*|guilty|corrupt(?:ion)?|brib\\w+|money|rupees|amounts?|salar\\w+|why|predict\\w*|forecast\\w*|next (?:week|month|year)|tomorrow|best officer|worst|innocent|punish\\w*|budget|weather)\\b|₹|శిక్ష|ఎందుకు|డబ్బు|లంచం|విచారణ తేదీ|వచ్చే|దోషి");
 
     /** In this order: the first that fits is what to count. */
-    private static final Map<Measure, Pattern> MEASURES = new LinkedHashMap<>();
+    public static final Map<Measure, Pattern> MEASURES = new LinkedHashMap<>();
     static {
         MEASURES.put(Measure.STAGE_DAYS, p("\\b(?:average|avg|mean)\\b.*\\b(?:days?|time)\\b|\\bhow long\\b|\\bhow many days\\b|\\bstuck\\b|\\bslow\\w*\\b|\\bdays (?:per|in|at) \\b|సగటు|ఎన్ని రోజులు|ఆగిపో|నిలిచిపో|ఎంత సమయం"));
         MEASURES.put(Measure.REASSIGNED, p("\\bre-?assign\\w*\\b|\\bchanged? (?:of )?officers?\\b|\\banother officer\\b|అధికారి మార|అధికారిని మార్చ|మరో అధికారి"));
@@ -61,7 +61,7 @@ class QuestionReader {
     private static final Pattern ABOUT_CASES = p("\\b(?:cases?|enquir\\w+|inquir\\w+|investigat\\w+|officers?|districts?|stages?|traps?|complaints?|files?|matters?|work|backlog|units?|ranges?)\\b|కేసు|విచారణ|దర్యాప్తు|అధికారి|జిల్లా|దశ|ట్రాప్|ఫిర్యాదు");
     /** What a plain "How many Trap cases are there in Guntur this year?" is made of. Any other word may say what to count, so it is not passed over. */
     private static final Pattern PLAIN = p("\\b(?:how|many|much|number|count|total|most|fewest|the|a|an|of|in|on|at|for|from|to|by|per|each|every|and|or|all|any|our|we|us|you|i|me|my|do|does|did|have|has|had|is|are|was|were|be|been|there|with|which|what|who|show|tell|give|list|please|this|last|past|year|month|week|day|months|years|so|far|now|today|till|until|since|between|during|every|wise|system|app|acb|bureau|andhra|pradesh|demo|office|department|district|stage|officer|type|kind|category|under|handled|recorded|overall|altogether|exist|only|about|across|compare|different)s?\\b");
-    private static final Pattern PLACE = Pattern.compile("\\b(?:in|at|from) ([A-Z][a-z]{2,})\\b");
+    public static final Pattern PLACE = Pattern.compile("\\b(?:in|at|from) ([A-Z][a-z]{2,})\\b");
     private static final Pattern FOLLOW_UP = p("^\\s*(?:and\\b|what about\\b|how about\\b|only\\b|now\\b|same\\b|but\\b|also\\b|then\\b|మరి\\b|మరి |ఇంకా |అలాగే |మరియు )");
 
     private static final String BY = "\\b(?:by|per|each|every|which|what|across|between|for all|compare)\\s+(?:the\\s+)?(?:different\\s+)?";
@@ -77,7 +77,7 @@ class QuestionReader {
         GROUPS.put(Group.UNIT, p(BY + "(?:ranges?|units?|offices?)\\b|\\b(?:range|unit)[- ]wise\\b|రేంజ్ వారీ|రేంజ్‌ల వారీ|యూనిట్ వారీ|ఏ రేంజ్|ఏ యూనిట్|ప్రతి రేంజ్|ప్రతి యూనిట్"));
     }
 
-    private static final Map<String, Pattern> TYPES = new LinkedHashMap<>();
+    public static final Map<String, Pattern> TYPES = new LinkedHashMap<>();
     static {
         TYPES.put("TRAP", p("\\btraps?\\b(?! stage)|ట్రాప్(?! దశ)|ట్రాపు"));
         TYPES.put("DA", p("\\bdisproportionate\\b|\\bDA\\b|\\bassets?\\b|ఆదాయానికి మించిన|ఆస్తుల"));
@@ -86,7 +86,7 @@ class QuestionReader {
         TYPES.put("DISCREET_ENQUIRY", p("\\bdiscreet\\b|\\bdiscrete\\b|\\bsecret (?:enquir|inquir)|రహస్య"));
         TYPES.put("REGULAR_ENQUIRY", p("\\bregular (?:enquir|inquir)\\w*|సాధారణ విచారణ"));
     }
-    private static final Map<String, Pattern> STAGES = new LinkedHashMap<>();
+    public static final Map<String, Pattern> STAGES = new LinkedHashMap<>();
     static {
         STAGES.put("GOVERNMENT_ACTION", p("\\bgovernment action\\b|\\bwith (?:the )?government\\b|ప్రభుత్వ చర్య"));
         STAGES.put("CHARGESHEET_FILING", p("\\bcharge-?\\s?sheet\\w*\\b|ఛార్జిషీట్|చార్జిషీట్"));
@@ -100,9 +100,9 @@ class QuestionReader {
         STAGES.put("JUDGEMENT", p("\\bat judge?ment\\b|\\bjudge?ment stage\\b|\\bawaiting judge?ment\\b|తీర్పు దశ"));
     }
     /** Telugu names of the districts, without the last letters, which change with the ending. English names come from the database. */
-    private static final Map<String, String> DISTRICTS = Map.ofEntries(Map.entry("VIJAYAWADA", "విజయవాడ"), Map.entry("ANANTAPUR", "అనంతపుర"), Map.entry("GUNTUR", "గుంటూరు"), Map.entry("ONGOLE", "ఒంగోలు"), Map.entry("VISAKHAPATNAM", "విశాఖ"),
+    public static final Map<String, String> DISTRICTS = Map.ofEntries(Map.entry("VIJAYAWADA", "విజయవాడ"), Map.entry("ANANTAPUR", "అనంతపుర"), Map.entry("GUNTUR", "గుంటూరు"), Map.entry("ONGOLE", "ఒంగోలు"), Map.entry("VISAKHAPATNAM", "విశాఖ"),
             Map.entry("TIRUPATI", "తిరుపతి"), Map.entry("MACHILIPATNAM", "మచిలీపట్న"), Map.entry("NELLORE", "నెల్లూరు"), Map.entry("RAJAMAHENDRAVARAM", "రాజమహేంద్రవర"), Map.entry("KURNOOL", "కర్నూలు"), Map.entry("SRIKAKULAM", "శ్రీకాకుళ"), Map.entry("ELURU", "ఏలూరు"), Map.entry("KADAPA", "కడప"));
-    private static final Pattern RANGE = p("\\b(?:range|unit)\\s+([a-z]|\\d{1,3})\\b|(?:రేంజ్|యూనిట్)\\s*([a-z]|\\d{1,3})\\b"), LAST = p("\\b(?:last|past|previous) (\\d{1,2}|three|six|twelve) months\\b|గత (\\d{1,2}|మూడు|ఆరు|పన్నెండు) నెల"), YEAR = p("\\b(20[0-9]{2})\\b");
+    public static final Pattern RANGE = p("\\b(?:range|unit)\\s+([a-z]|\\d{1,3})\\b|(?:రేంజ్|యూనిట్)\\s*([a-z]|\\d{1,3})\\b"), LAST = p("\\b(?:last|past|previous) (\\d{1,2}|three|six|twelve) months\\b|గత (\\d{1,2}|మూడు|ఆరు|పన్నెండు) నెల"), YEAR = p("\\b(20[0-9]{2})\\b");
     private static final Map<String, Integer> NUMBERS = Map.of("three", 3, "six", 6, "twelve", 12, "మూడు", 3, "ఆరు", 6, "పన్నెండు", 12);
     private static final List<String> MONTHS_TE = List.of("జనవరి", "ఫిబ్రవరి", "మార్చి", "ఏప్రిల్", "మే నెల", "జూన్", "జూలై", "ఆగస్టు", "సెప్టెంబర్", "అక్టోబర్", "నవంబర్", "డిసెంబర్");
 
@@ -140,7 +140,7 @@ class QuestionReader {
         List<Map<String, Object>> people = list(options, "officers").stream().filter(o -> Stream.of(((String) o.get("name")).toLowerCase(Locale.ROOT).split("[^\\p{L}\\p{M}]+")).anyMatch(w -> w.length() > 3 && !w.equals("officer") && !w.equals("demo") && said.contains(w))).toList();
         if (people.size() == 1) officer = UUID.fromString((String) people.getFirst().get("code"));
 
-        String period = period(question);
+        String period = period(question, stats.today());
         Group group = GROUPS.entrySet().stream().filter(e -> e.getValue().matcher(question).find()).map(Map.Entry::getKey).findFirst().orElse(null);
         Measure measure = MEASURES.entrySet().stream().filter(e -> e.getValue().matcher(question).find()).map(Map.Entry::getKey).findFirst().orElse(null);
         // A place that is not on the lists must not turn into the number of all places.
@@ -207,8 +207,8 @@ class QuestionReader {
         }
     }
 
-    private String period(String question) {
-        LocalDate today = stats.today();
+    /** The code of the time a text names, or null. */
+    public static String period(String question, LocalDate today) {
         if (p("\\bthis month\\b|ఈ నెల").matcher(question).find()) return "this_month";
         if (p("\\blast month\\b|\\bprevious month\\b|గత నెల(?!ల)|పోయిన నెల").matcher(question).find()) return "last_month";
         if (p("\\bthis year\\b|\\bso far this year\\b|ఈ (?:సంవత్సరం|ఏడాది|సంవత్సరంలో)").matcher(question).find()) return "this_year";

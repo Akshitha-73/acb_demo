@@ -164,7 +164,7 @@ class AccessControlTest extends ApiTest {
     @Test
     void onlyAnAdministratorCreatesAnAgentAndItIsAudited() throws Exception {
         assertThat(signedInAs("demo.dg").post("/api/agents", "{\"name\":\"X\"}").statusCode()).isEqualTo(403);
-        assertThat(signedInAs(ADMIN).post("/api/agents", "{\"name\":\"Checklist helper\"}").statusCode()).isEqualTo(201);
+        assertThat(signedInAs(ADMIN).post("/api/agents", "{\"name\":\"Checklist helper\",\"job\":{\"check\":\"overdue\"},\"timing\":{\"every\":\"manual\"},\"confirmed\":true}").statusCode()).isEqualTo(201);
         assertThat(jdbc.queryForObject("select count(*) from audit.events where resource_type = 'agent' and after_data->>'name' = 'Checklist helper'", Integer.class)).isEqualTo(1);
     }
 }
