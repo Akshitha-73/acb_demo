@@ -1,5 +1,6 @@
 package in.ac.ap.acms.search;
 
+import in.ac.ap.acms.Problem;
 import in.ac.ap.acms.access.CurrentUser;
 import in.ac.ap.acms.access.Needs;
 import in.ac.ap.acms.search.AnswerWriter.Answer;
@@ -32,7 +33,10 @@ public class SearchController {
     static final String KEYWORDS_ONLY = "The AI service is not available. These are keyword matches only.";
     private static final int MAX_QUESTION = 500;
 
-    public record SearchRequest(String question, String caseType, String stage, UUID unitId, LocalDate from, LocalDate to, UUID documentId) {
+    public record SearchRequest(String question, String caseType, String stage, UUID unitId, LocalDate from, LocalDate to, UUID documentId, UUID caseId, String documentType) {
+    }
+
+    public record WrongAnswer(String question, UUID documentId, String note) {
     }
 
     private final PassageSearch search;
@@ -100,6 +104,9 @@ public class SearchController {
                 done.put("message", answer.message());
                 done.put("answer", answer.text());
                 done.put("citations", answer.citations());
+                SourceLines.Shown shown = SourceLines.of(answer.text(), results.passages());
+                done.put("sources", shown.sources());
+                done.put("differences", shown.differences());
                 done.put("correctedCitations", answer.corrected());
                 done.put("removedSentences", answer.removed());
                 send(out, servletResponse, done);
@@ -110,6 +117,27 @@ public class SearchController {
             }
         };
         return ResponseEntity.ok().header("Cache-Control", "no-store").contentType(MediaType.parseMediaType("application/x-ndjson")).body(body);
+    }
+
+    /**
+     * Somebody says that an answer was wrong. It goes to the audit log, under the case of the first source, so that only people who can open
+     * that case can read it. The answer itself is not stored, as for every search.
+     */
+    @PostMapping("/report")
+    @Needs("document:read")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void report(@RequestBody WrongAnswer wrong) {
+        UUID userId = currentUser.requireId();
+        String question = clean(wrong.question()), note = clean(wrong.note());
+        if (question.isEmpty() || question.length() > MAX_QUESTION) throw new Problem(HttpStatus.BAD_REQUEST, "report_question", "The question is missing or too long");
+        if (note.isEmpty() || note.length() > MAX_QUESTION) throw new Problem(HttpStatus.BAD_REQUEST, "report_note", "Say what is wrong, in at most 500 characters");
+        UUID caseId = wrong.documentId() == null ? null : search.caseOf(userId, wrong.documentId())
+                .orElseThrow(() -> new Problem(HttpStatus.NOT_FOUND, "document_not_found", "Document not found"));
+        audit.reportWrong(userId, question, wrong.documentId(), caseId, note);
+    }
+
+    private static String clean(String text) {
+        return text == null ? "" : text.replace("\u0000", "").trim();
     }
 
     /** Flushes the response itself: Spring ignores flush() on the stream, which would hold everything back until the end. */
@@ -139,7 +167,7 @@ public class SearchController {
     }
 
     private static Filters filtersFrom(SearchRequest request) {
-        return new Filters(blankToNull(request.caseType()), blankToNull(request.stage()), request.unitId(), request.from(), request.to(), request.documentId());
+        return new Filters(blankToNull(request.caseType()), blankToNull(request.stage()), request.unitId(), request.from(), request.to(), request.documentId(), request.caseId(), blankToNull(request.documentType()));
     }
 
     private static String blankToNull(String value) {
