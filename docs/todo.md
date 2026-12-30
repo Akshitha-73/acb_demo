@@ -13,16 +13,16 @@ The short list of what is done and what comes next. Details are in `docs/backlog
 | 2026-12-30 | AI analytics on every case field, with amounts, follow-ups and what stands out | demo-v15 |
 | 2026-12-30 | AI search answers questions about every recorded field and explains a case. Highest and lowest show the case. 40 questions tested | demo-v16 |
 | 2026-12-30 | ACB logo on the login page and in the side panel | demo-v16 |
+| 2026-12-30 | AI search as a chat: earlier chats, remembers the case, only for its owner. See `docs/ai-chat.md` | demo-v17 |
 
 ## Next, one at a time
 
-1. **AI search as a chat:** built on `feature/ai-chat`, waits for approval. See `docs/ai-chat.md`.
-2. **Sample chargesheets and enquiry reports** for AI search.
-3. **Reports** (RFP Modules 3 and 7): summary with drill-down, weekly, monthly and quarterly, scheduled, average time for each stage, custom templates.
-4. **Word templates** in AI document creation: default ones, and ones that are uploaded.
-5. **UI fixes** from `docs/ui-fixes.md`.
-6. **Small data migration demo** (RFP Module 8).
-7. **Convictions, municipality hotspots, API documentation, user manual.**
+1. **Sample chargesheets and enquiry reports** for AI search.
+2. **Reports** (RFP Modules 3 and 7): summary with drill-down, weekly, monthly and quarterly, scheduled, average time for each stage, custom templates.
+3. **Word templates** in AI document creation: default ones, and ones that are uploaded.
+4. **UI fixes** from `docs/ui-fixes.md`.
+5. **Small data migration demo** (RFP Module 8).
+6. **Convictions, municipality hotspots, API documentation, user manual.**
 
 ## Waiting for a decision
 
