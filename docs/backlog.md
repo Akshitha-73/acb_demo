@@ -72,7 +72,7 @@ more than 1,000 rows in one file, and comparing totals with the old system.
 
 | Hidden page | RFP module | What is missing |
 |---|---|---|
-| Training & handover | 13 Training and support (also 14 Deliverables) | The training plan, manuals and handover papers |
+| Training & handover | 13 Training and support (also 14 Deliverables) | The training plan and handover papers. The user manual and the API documentation are built |
 
 The old sample pages are still in `static/app.js`, without a way to open them.
 

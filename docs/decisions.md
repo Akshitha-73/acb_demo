@@ -304,3 +304,9 @@ Demo assumptions, to be confirmed by ACB.
 - The officer comes in as a suggestion that a supervisor can change.
 - Undo needs a reason. The cases are set aside, not deleted: nobody sees them and nothing counts them. A case that somebody worked on since the import stays.
 - The format of the old ACMS data is not known: **to be confirmed by ACB**.
+
+## API documentation and user manual (piece 6)
+
+- Only an administrator sees the API page. The list comes from the running app, so ranks and addresses are always right.
+- There are four manuals: Inspector, DSP and other supervising officers, DG, and administrator. An administrator can read all four.
+- The manuals are in English only. They use pictures with fictional data.

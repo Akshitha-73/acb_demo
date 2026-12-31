@@ -1,5 +1,9 @@
 /* Telugu for every label of labels.js, and for the names that the server sends in English. TO BE CHECKED by a Telugu reader of ACB. */
 LABELS.te = {
+    'menu.group.help': 'సహాయం', 'menu.manual': 'వినియోగదారు మార్గదర్శి', 'manual.sub': 'వీరి కోసం: {who}. మార్గదర్శి ఇంగ్లీషులో ఉంది.', 'manual.for': 'ఎవరి కోసం', 'manual.for.inspector': 'ఇన్‌స్పెక్టర్',
+    'manual.for.dsp': 'DSP, ఇతర పర్యవేక్షక అధికారులు', 'manual.for.dg': 'డైరెక్టర్ జనరల్', 'manual.for.administrator': 'అడ్మినిస్ట్రేటర్', 'manual.pdf': 'PDF గా డౌన్‌లోడ్', 'menu.apidocs': 'API పత్రాలు',
+    'apidocs.sub': 'సర్వర్ యొక్క {n} చిరునామాలు, వాటిని ఎవరు వాడవచ్చో. డెవలపర్ల కోసం, ఇంగ్లీషులో.', 'apidocs.file': 'OpenAPI ఫైల్ డౌన్‌లోడ్', 'apidocs.search': 'చిరునామా, పదం లేదా హోదాతో వెతకండి',
+    'apidocs.none': 'ఏదీ సరిపోలేదు.',
     'menu.migration': 'పాత కేసుల దిగుమతి', 'import.sub': 'Excel లేదా CSV ఫైల్ నుండి పాత కేసులను ACMS లోకి తీసుకురండి. ముందుగా ప్రతి వరుస తనిఖీ అవుతుంది, దిగుమతిని రద్దు చేయవచ్చు.',
     'import.sample': 'నమూనా ఫైల్ డౌన్‌లోడ్', 'import.step.file': '1. ఫైల్ ఎంచుకోండి',
     'import.file.sub': '1,000 కేసులు, 5 MB వరకు. మొదటి వరుసలో శీర్షికలు ఉండాలి. మొదటి షీట్ మాత్రమే చదవబడుతుంది. మాక్రోలు ఉన్న ఫైళ్లు తీసుకోబడవు.', 'import.file': 'ఫైల్', 'import.upload': 'అప్‌లోడ్ చేసి తనిఖీ చేయండి',

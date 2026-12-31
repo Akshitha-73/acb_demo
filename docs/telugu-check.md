@@ -626,3 +626,17 @@ Words in {brackets} are filled in by the app and must stay as they are.
 | No case in this file is ready | ఈ ఫైల్‌లో ఏ కేసూ సిద్ధంగా లేదు | |
 | The check gave another result now. Look at it again. | ఇప్పుడు తనిఖీ ఫలితం మారింది. మళ్లీ చూడండి. | |
 | Only a finished import can be undone, and only once | పూర్తయిన దిగుమతిని మాత్రమే, ఒక్కసారే రద్దు చేయవచ్చు | |
+| User manual | వినియోగదారు మార్గదర్శి | |
+| For: {who}. The manual is in English. | వీరి కోసం: {who}. మార్గదర్శి ఇంగ్లీషులో ఉంది. | |
+| Manual for | ఎవరి కోసం | |
+| Inspector | ఇన్‌స్పెక్టర్ | |
+| DSP and other supervising officers | DSP, ఇతర పర్యవేక్షక అధికారులు | |
+| Director General | డైరెక్టర్ జనరల్ | |
+| Administrator | అడ్మినిస్ట్రేటర్ | |
+| Download as PDF | PDF గా డౌన్‌లోడ్ | |
+| API documentation | API పత్రాలు | |
+| All {n} addresses of the server, and who may use them. In English, for developers. | సర్వర్ యొక్క {n} చిరునామాలు, వాటిని ఎవరు వాడవచ్చో. డెవలపర్ల కోసం, ఇంగ్లీషులో. | |
+| Download OpenAPI file | OpenAPI ఫైల్ డౌన్‌లోడ్ | |
+| Search by address, word or rank | చిరునామా, పదం లేదా హోదాతో వెతకండి | |
+| Nothing fits. | ఏదీ సరిపోలేదు. | |
+| Help | సహాయం | |

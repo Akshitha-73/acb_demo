@@ -18,10 +18,9 @@ The short list of what is done and what comes next. Details are in `docs/backlog
 
 ## Next, one at a time
 
-Built in the test copy, waiting for approval: sample chargesheets and enquiry reports, Reports, Word templates, court results with municipality hotspots, and the import of old cases.
+Built in the test copy, waiting for approval: sample chargesheets and enquiry reports, Reports, Word templates, court results with municipality hotspots, the import of old cases, API documentation and user manual.
 
 1. **UI fixes** from `docs/ui-fixes.md`.
-2. **API documentation and user manual.**
 
 ## Waiting for a decision
 

@@ -280,7 +280,12 @@ Known faults of the AI summaries are in `docs/backlog.md`.
 | Users, Time limits, Legal sections, Search index | Administration | Access & audit |
 | Your name, at the bottom | Profile, settings, password, sign out | Top right |
 
-Training & handover is hidden until it is built: `docs/backlog.md`.
+**User manual** is for everybody, and **API documentation** for administrators. Training & handover is hidden until it is built: `docs/backlog.md`.
+
+## Manual and API documentation
+
+- The manual is one English text for all four users: `static/manual/manual.html`. `data-for` says who a part is for. After a change, make the PDF files again: open the page as each user and print it.
+- The API page reads routes, values and ranks from the running app. Only the descriptions are written by hand, in `api-routes.txt`. A test fails if a route is missing.
 
 ## Old cases from a file
 

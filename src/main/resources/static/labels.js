@@ -1,6 +1,10 @@
 /* Every word on the registration, administration and session screens. To add Telugu, copy the "en" block to "te" and translate it. Missing entries fall back to English. */
 const LABELS = {
   en: {
+    'menu.group.help': 'Help', 'menu.manual': 'User manual', 'manual.sub': 'For: {who}. The manual is in English.', 'manual.for': 'Manual for', 'manual.for.inspector': 'Inspector', 'manual.for.dsp': 'DSP and other supervising officers',
+    'manual.for.dg': 'Director General', 'manual.for.administrator': 'Administrator', 'manual.pdf': 'Download as PDF', 'menu.apidocs': 'API documentation',
+    'apidocs.sub': 'All {n} addresses of the server, and who may use them. In English, for developers.', 'apidocs.file': 'Download OpenAPI file', 'apidocs.search': 'Search by address, word or rank',
+    'apidocs.none': 'Nothing fits.',
     'menu.migration': 'Data migration', 'import.sub': 'Bring old cases from an Excel or CSV file into ACMS. Every row is checked first, and an import can be undone.', 'import.sample': 'Download a sample file',
     'import.step.file': '1. Choose the file', 'import.file.sub': 'Up to 1,000 cases and 5 MB, with headings in the first row. Only the first sheet is read. Files with macros are not taken.', 'import.file': 'File',
     'import.upload': 'Upload and check', 'import.step.columns': '2. Match the columns', 'import.columns.sub': 'Check that each detail comes from the right column.', 'import.inAcms': 'Detail in ACMS',

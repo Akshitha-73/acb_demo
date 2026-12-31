@@ -258,6 +258,8 @@ An own rule (`/api/rules/mine`) is found only by its owner. For everybody else, 
 | `POST /api/admin/users/{id}/temporary-password` | no | no | no | no | no | no | no | no | no | yes | no |
 | `GET /api/admin/search-index` | no | no | no | no | no | no | no | no | no | yes | no |
 | `POST /api/admin/search-index` | no | no | no | no | no | no | no | no | no | yes | no |
+| `GET /api/routes` | no | no | no | no | no | no | no | no | no | yes | no |
+| `GET /api/routes/openapi` | no | no | no | no | no | no | no | no | no | yes | no |
 | `GET /api/migration` | no | no | no | no | no | no | no | no | no | yes | no |
 | `GET /api/migration/sample` | no | no | no | no | no | no | no | no | no | yes | no |
 | `POST /api/migration` | no | no | no | no | no | no | no | no | no | yes | no |

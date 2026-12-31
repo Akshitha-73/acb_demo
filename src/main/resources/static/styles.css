@@ -590,3 +590,11 @@ td.late{color:var(--bad-text);font-weight:600}
 @media(max-width:650px){.template-place{grid-template-columns:minmax(0,1fr)}}
 .import-columns td:nth-child(2){min-width:220px}.import-columns td{vertical-align:middle}.import-columns select{width:100%}
 @media(max-width:620px){.import-columns td:nth-child(3),.import-columns th:nth-child(3){display:none}.import-columns td:nth-child(2){min-width:150px}}
+
+/* ---------- User manual and API documentation (help.js) ---------- */
+.manual{max-width:900px;line-height:1.65}.manual h2{font-size:20px;margin:30px 0 8px;scroll-margin-top:80px}.manual li{margin:4px 0}.manual ol,.manual ul{padding-left:24px;margin:8px 0}.manual figure{margin:14px 0}.manual img{max-width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:8px}.manual figcaption{font-size:13px;color:var(--muted);margin-top:4px}
+.manual-contents ol{columns:2;column-gap:28px}.manual-contents button{background:none;border:0;padding:2px 0;font:inherit;color:var(--teal-text);cursor:pointer;text-align:left}.manual-contents button:hover{text-decoration:underline}.manual-for{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.api-rules{padding-left:22px;line-height:1.7}#apiRoutes h3{font:700 16px/1.4 var(--head);margin:22px 0 6px}.api-table td{vertical-align:top}.api-table td:first-child{min-width:240px}.api-table code,.api-rules code,.manual code{font:13px ui-monospace,Consolas,monospace}.api-table b{display:inline-block;min-width:54px;font-size:12px}
+@media(max-width:620px){.manual-contents ol{columns:1}.api-table td:first-child{min-width:180px}}
+@media print{body:has(.manual) :is(.sidebar,.topbar,.head-actions,footer,#toast,#devBanner){display:none!important}:root:has(.manual),body:has(.manual),body:has(.manual) :is(.app,.main,main,#content){background:#fff!important}body:has(.manual) .main{margin:0!important}body:has(.manual) #content{padding:0!important}.manual{max-width:none;border:0!important;box-shadow:none!important;padding:0!important;font-size:12pt}.manual figure,.manual li,.manual tr{break-inside:avoid}.manual h2{break-after:avoid}.manual img{max-height:95mm;width:auto}}
+.manual table{width:100%}.manual :is(td,th){white-space:normal;vertical-align:top}.manual td:first-child{width:32%}

@@ -1,0 +1,132 @@
+<!-- The user manual, in English. One text for all four users: data-for says who a part is for, and a part without it is for everybody. manual.js shows it, and adds the numbers and the contents. -->
+<section><h2>Sign in and sign out</h2>
+<ol><li>Open the address of ACMS in your browser.</li><li>Type your username and password, and press <b>Sign in</b>.</li><li>With a temporary password you must choose a new one before you can go on.</li><li>To sign out, press your name at the bottom left, then <b>Sign out</b>.</li></ol>
+<ul><li>Five wrong passwords lock the username for 15 minutes.</li><li>After 30 minutes without activity you are signed out. ACMS warns you two minutes before. Anything not saved is lost.</li><li>Forgotten password: ask an administrator for a temporary one. It works for 24 hours.</li></ul></section>
+
+<section><h2>What is on the screen</h2>
+<figure data-for="inspector"><img src="/manual/img/start-inspector.jpg" alt="The Overview of an Inspector" loading="lazy"><figcaption>The Overview of an Inspector</figcaption></figure>
+<figure data-for="dsp"><img src="/manual/img/start-dsp.jpg" alt="The Overview of a DSP" loading="lazy"><figcaption>The Overview of a DSP</figcaption></figure>
+<figure data-for="dg"><img src="/manual/img/start-dg.jpg" alt="The Overview of the DG" loading="lazy"><figcaption>The Overview of the DG</figcaption></figure>
+<figure data-for="administrator"><img src="/manual/img/start-administrator.jpg" alt="The Overview of an administrator" loading="lazy"><figcaption>The Overview of an administrator</figcaption></figure>
+<ul><li><b>Menu</b> on the left. It shows only the pages you may open. On a phone, open it with the button at the top.</li><li><b>English / తెలుగు</b> at the top changes the language at once. This manual is in English.</li><li data-for="inspector dsp dg"><b>Bell</b> at the top: due dates, new cases and tasks, documents to review and results that are ready.</li><li data-for="inspector dsp dg"><b>Ask AI</b> at the top opens AI search.</li><li><b>Your name</b> at the bottom left: profile, settings, password and sign out.</li></ul>
+<p data-for="inspector">You see the cases that are assigned to you. A case you cannot open does not appear in any list, number or search.</p>
+<p data-for="dsp">You see the cases of your range or unit. A Discreet Enquiry appears only if you are its officer or the recorded supervisor of its officer.</p>
+<p data-for="dg">You see all cases, also Discreet Enquiries. Each case you open is written to the audit log.</p>
+<p data-for="administrator">You manage users and settings. You do not see cases, documents or results of the AI, and ACMS refuses if you try.</p></section>
+
+<section data-for="inspector dsp dg"><h2>Overview</h2>
+<p>The Overview counts the cases you can open. Choose a range, district, case type or period at the top. <b>Reset</b> clears the choice.</p>
+<ul><li>The cards show pending, registered and disposed cases, the disposal rate, overdue cases, cases at Government Action and judgements.</li><li><b>What needs attention</b> lists what stands out. <b>See cases</b> opens the cases behind it.</li><li>Press a number or a bar to see its cases. <b>Table</b> shows a chart as numbers.</li></ul></section>
+
+<section data-for="inspector dsp"><h2>Register a case</h2>
+<ol><li>Press <b>Register case</b> on the Overview, or <b>New case</b> on the Cases page.</li><li>Choose one of the six case types.</li><li>Fill in the common details, and link or create the complaint.</li><li>Fill in the details of the case type.</li><li>Check the review page. ACMS lists what is missing and shows possible duplicates.</li><li>Press <b>Register case</b>. The case gets its number, such as ACB/2027/00001.</li></ol>
+<figure><img src="/manual/img/register.jpg" alt="The first step of the registration form" loading="lazy"><figcaption>Choose the case type first</figcaption></figure>
+<ul><li><b>Save as draft</b> keeps an unfinished form. Only you can see it. It is not a case yet.</li><li>You can register cases for your own unit only.</li><li>To correct details later, open the case and press <b>Edit details</b>. Every change is recorded.</li></ul></section>
+
+<section data-for="inspector dsp dg"><h2>Find and read a case</h2>
+<ol><li>Open <b>Cases</b>. Search by case number, words, unit or officer.</li><li>Press a case to open it.</li></ol>
+<figure><img src="/manual/img/case.jpg" alt="A case page" loading="lazy"><figcaption>The case page. "Next" says what has to be done, and by whom</figcaption></figure>
+<p>The page has the stages, the investigation steps, tasks, notes, evidence, documents, the court result and the history. <b>Summarise</b> writes a short summary with sources. Check the case before you use it.</p></section>
+
+<section data-for="dsp dg"><h2>Confirm the investigating officer</h2>
+<p>The officer chosen at registration is only a suggestion. A senior officer has to confirm it.</p>
+<ol><li>Open the case. In the step <b>Assignment</b>, press <b>Confirm officer</b>.</li><li>Look at how many active cases each officer has. Keep the suggestion, or choose somebody else.</li><li>Give the due date and your instructions, then press <b>Save</b>.</li></ol>
+<p>To change the officer later, press <b>Change officer</b>. A reason and a handover note are needed. The earlier officer loses access at once.</p></section>
+
+<section data-for="inspector dsp"><h2>Evidence</h2>
+<ol><li>Open the case and press <b>Add evidence</b>.</li><li>Give the type, a description, the date, the place, and where it is kept. Add a file if you have one.</li><li>Press <b>Add</b>. The item gets a number, and its file gets a fingerprint.</li></ol>
+<figure><img src="/manual/img/evidence.jpg" alt="Evidence on a case page" loading="lazy"><figcaption>Evidence with its holder and history</figcaption></figure>
+<ul><li><b>Send to</b>: gives an item to another officer. That officer must press <b>Confirm receipt</b>. Until then you are still the holder.</li><li><b>Send outside</b>: for a laboratory, a court or another office. A signed receipt is needed. <b>Record return</b> when it comes back.</li><li><b>Verify</b>: checks that the file is exactly as it was uploaded.</li><li><b>Withdraw</b>: for an item added by mistake. Nothing is deleted.</li><li>When everything is there, press <b>Evidence is collected</b>.</li><li>Uploaded files are not checked for viruses. Take care when you open one.</li></ul></section>
+
+<section data-for="inspector dsp dg"><h2>Tasks, notes and due dates</h2>
+<ul><li><b>Add a task</b>: what has to be done, by whom and by when. The owner changes it with <b>Update status</b>.</li><li><b>Add a note</b>: what was done, with its date. A note cannot be changed. <b>Correct this note</b> adds a new one.</li><li><b>Due dates</b>: the bell reminds the officer before a due date. If it is missed, the supervisor is told once.</li><li data-for="inspector"><b>Ask the supervisor</b>: use it when you need help. The answer comes in the bell and on the case page.</li><li data-for="dsp dg">Problems sent to you are on <b>My work</b>. Press <b>Send instructions</b> to answer. You can also extend a due date, with a reason.</li></ul></section>
+
+<section data-for="inspector dsp dg"><h2>Move a case to the next stage</h2>
+<p>A case goes through up to ten stages, from Complaint to Judgement, one at a time. Some case types skip stages.</p>
+<ol><li>Open the case and press <b>Move to …</b> with the name of the next stage.</li><li>Give the date and a note, then press <b>Save</b>.</li></ol>
+<p><b>Move back to …</b> needs a reason. The case cannot leave Investigation this way: that happens when closure is approved.</p></section>
+
+<section data-for="inspector dsp dg"><h2>Closure and reopening</h2>
+<div data-for="inspector dsp"><ol><li>Finish the tasks, and make sure that all evidence has a holder.</li><li>Press <b>Ask for closure</b>.</li><li>Choose the outcome, such as <b>Chargesheet recommended</b> or <b>No further action</b>. Add a summary and the final report. An approved document can be the report.</li><li>Press <b>Send for approval</b>.</li></ol><p>An SP or a higher officer decides, but never the investigating officer of the case. If it is returned, correct it and send it again.</p></div>
+<div data-for="dg"><ol><li>Open the request from the bell or from the case.</li><li>Read the summary and the final report.</li><li>Press <b>Approve closure</b>, or <b>Return with comments</b>.</li></ol></div>
+<p>A closed case is read-only. A DIG or a higher officer can press <b>Reopen</b> and give a reason and a new due date.</p></section>
+
+<section data-for="inspector dsp dg"><h2>Court result and municipality</h2>
+<ul><li data-for="inspector dsp"><b>Record municipality</b>: where the case belongs. Possible while the case is open.</li><li data-for="inspector dsp"><b>Record court result</b>: convicted, acquitted or another result. Possible when the case is at Judgement. A later change needs a reason.</li><li>The reports <b>Convictions</b> and <b>Municipality hotspots</b> use these details. The conviction rate is convicted cases out of convicted and acquitted ones.</li></ul></section>
+
+<section data-for="inspector dsp"><h2>Write a document</h2>
+<ol><li>Open <b>AI document creation</b>, press <b>New document</b> and choose the case. Or press <b>Create document</b> on the case page.</li><li>Choose the kind: press note, witness notice, enquiry report, letter to Government, chargesheet draft or another document.</li><li>Choose the layout: plain, a default template, or a Word template of your own.</li><li>The case details are already filled in. Press <b>Write with AI</b> for a part, or write it yourself.</li><li>Fill in every place that says <b>[To be completed]</b>, and choose who signs.</li><li>Press <b>Send for review</b>.</li></ol>
+<figure><img src="/manual/img/document.jpg" alt="The page of a document" loading="lazy"><figcaption>Press a sentence of the AI to see its source</figcaption></figure>
+<ul><li>The AI can make mistakes. Read every sentence before you send the document.</li><li>The final check compares names, dates, amounts and case numbers. It cannot say whether a sentence is true.</li><li>A press note and a witness notice must not name the complainant or a witness. ACMS stops them if they do.</li><li><b>Versions</b> brings an earlier text back. You can also download the Word file, change it, and upload it as a new version.</li></ul></section>
+
+<section data-for="dsp dg"><h2>Review a document</h2>
+<ol><li>Open <b>AI document creation</b>. Documents for you are under <b>Waiting for you</b>.</li><li>Read the document and the final check. Press a sentence of the AI to see its source.</li><li>Add comments to paragraphs if something is wrong.</li><li>Press <b>Approve</b>, or <b>Return</b> with a comment.</li></ol>
+<p>An approved document is locked and gets a number and a fingerprint. The name and rank below it are not a digital signature.</p></section>
+
+<section data-for="inspector dsp dg"><h2>Your own Word templates</h2>
+<ol><li>On <b>AI document creation</b>, press <b>My Word templates</b>.</li><li>Choose the kind of document, give a name and choose a Word file (.docx).</li><li>If the file has no fields, ACMS shows where case details could go. Tick the right places and press <b>Confirm the ticked places</b>.</li></ol>
+<p>Only you can see and use your templates. <b>Full list of fields</b> shows all fields, such as <code>{{case_number}}</code>.</p></section>
+
+<section data-for="inspector dsp dg"><h2>AI search</h2>
+<ol><li>Open <b>AI search</b> and ask in English or Telugu, for example "What amount was demanded in ACB/2026/00109?"</li><li>Read the answer. Press a number to see the passage it comes from.</li><li>Ask the next question. The chat remembers which case you talk about.</li></ol>
+<figure><img src="/manual/img/search.jpg" alt="An answer in AI search" loading="lazy"><figcaption>Every answer shows where it comes from</figcaption></figure>
+<ul><li>ACMS searches only documents you can open. If nothing fits, it says so.</li><li><b>Filters</b> limit the search to a case type, stage, unit or date.</li><li><b>Use in draft</b> puts a passage into a document. <b>Report wrong answer</b> tells the DG through the audit log.</li><li>Only you can see your chats. They are deleted after some time.</li><li>Scanned pages without text and photos cannot be searched.</li></ul></section>
+
+<section data-for="inspector dsp dg"><h2>AI analytics</h2>
+<ol><li>Open <b>AI analytics</b> and type a question about figures, for example "How many trap cases by district this year?"</li><li>Check how ACMS understood it. Change the lists if it is not what you meant.</li><li>Press a number to see its cases, or <b>Download CSV</b>.</li></ol>
+<figure><img src="/manual/img/analytics.jpg" alt="AI analytics" loading="lazy"><figcaption>The AI reads the question, and the database counts</figcaption></figure>
+<p>If ACMS is not sure, it asks and shows no number. It does not rank or compare people who are accused.</p></section>
+
+<section data-for="inspector dsp dg"><h2>Reports</h2>
+<ol><li>Open <b>Reports</b> and choose the kind: case summary, pending, overdue, officer workload, average time per stage, convictions, municipality hotspots or your own list.</li><li>Choose the period and which cases.</li><li>Press <b>Download Excel</b> or <b>Download PDF</b>.</li></ol>
+<figure><img src="/manual/img/reports.jpg" alt="A report" loading="lazy"><figcaption>Every number can be pressed to see its cases</figcaption></figure>
+<p><b>Save as my report</b> keeps your choice. With a schedule, ACMS makes it every week, month or quarter, and the bell tells you. Only you can see your saved reports.</p></section>
+
+<section data-for="inspector dsp dg"><h2>AI agents and rules of your own</h2>
+<ul><li>An <b>agent</b> looks for cases and lists them, for example "Every Monday, show me my cases without evidence". It never changes a case.</li><li>A <b>rule</b> does something when something happens, for example "Remind me 3 days before the due date".</li></ul>
+<ol><li>Open <b>AI agents</b> or <b>AI workflow rules</b> and press <b>Create agent</b> or <b>Create rule</b>.</li><li>Describe it in English or Telugu.</li><li>Check the form. The AI may have misunderstood you. Then save it.</li></ol>
+<p>Only you can see them. They work only for you, with your access. The administrator sees how many you have, and nothing about them.</p></section>
+
+<section data-for="dg"><h2>Approve AI workflow rules</h2>
+<ol><li>Open <b>AI workflow rules</b>. New and changed rules for everyone wait for you.</li><li>Look at when the rule starts, what it does, and which cases it would have fitted in the last 30 days.</li><li>Approve it, or send it back with a reason.</li></ol>
+<p>A rule can send messages, add a task or run an agent. It can never assign an officer, change a stage, approve or close. You can switch a rule off at any time. A rule that fits more than 20 cases in one hour stops itself, and only you can switch it on again.</p></section>
+
+<section data-for="administrator"><h2>Users</h2>
+<figure><img src="/manual/img/users.jpg" alt="The Users page" loading="lazy"><figcaption>Users and supervisors</figcaption></figure>
+<ul><li><b>Add user</b>: name, username, rank, unit and supervisor. ACMS shows a temporary password once. Give it to the person directly.</li><li><b>Temporary password</b>: for a forgotten password. It works for 24 hours. The old password stops at once.</li><li><b>Supervisor</b>: needed before an officer can be given a case. The supervisor can open the Discreet Enquiries of that officer, so choose with care.</li><li><b>Disable</b>: the person is signed out and cannot sign in. Nothing is deleted.</li></ul></section>
+
+<section data-for="administrator"><h2>Settings</h2>
+<ul><li><b>Time limits</b>: how many days each step may take, when to remind, and how long AI search chats are kept.</li><li><b>Legal sections</b>: the list offered when a case is registered. Switch a section off when it is no longer used.</li><li><b>Word templates</b>: the default templates for everybody. A change is a new version, and older versions stay.</li><li><b>Search index</b>: shows whether documents are ready for AI search. New documents are read automatically.</li></ul></section>
+
+<section data-for="administrator"><h2>AI agents and rules for everyone</h2>
+<ol><li>Open <b>AI agents</b> or <b>AI workflow rules</b>.</li><li>Describe the job or rule in English or Telugu. The AI turns it into a form.</li><li>Check the form and save it.</li></ol>
+<p>An agent is switched on when you save it. A rule waits for the DG. You see whether they work, but not which cases they find. You also set how many agents and rules of their own a person may have.</p></section>
+
+<section data-for="administrator"><h2>Data migration</h2>
+<ol><li>Open <b>Data migration</b>. <b>Download a sample file</b> gives a fictional file to try it with.</li><li>Choose an Excel (.xlsx) or CSV file with up to 1,000 cases, and press <b>Upload and check</b>.</li><li>Check that each detail comes from the right column.</li><li>Look at the mistakes. Download the list, correct the file and upload it again, or go on without these rows.</li><li>Press <b>Import the ready cases</b>.</li></ol>
+<figure><img src="/manual/img/import.jpg" alt="Mistakes in an uploaded file" loading="lazy"><figcaption>Rows with mistakes are left out</figcaption></figure>
+<ul><li>Make a backup before you import into the live system.</li><li><b>Undo import</b> needs a reason. Cases that an officer has worked on since then stay.</li><li>Discreet Enquiries cannot be imported here.</li></ul></section>
+
+<section data-for="administrator"><h2>API documentation</h2>
+<p><b>API documentation</b> in the menu lists every address of the server with who may use it. <b>Download OpenAPI file</b> gives the same list for developers and their programs.</p></section>
+
+<section data-for="dg administrator"><h2>Audit log</h2>
+<p data-for="dg">The audit log shows who did what and when: opened cases, changes, downloads, questions to the AI, sign-ins and settings. Choose cases, views or settings at the top. Entries cannot be changed.</p>
+<p data-for="administrator">The audit log shows sign-ins and changes of users and settings. Entries about cases are shown to the DG and the ADG only. Entries cannot be changed.</p></section>
+
+<section><h2>Your profile and settings</h2>
+<p>Press your name at the bottom left.</p>
+<ul><li><b>My profile</b>: photo and contact details.</li><li><b>General settings</b>: text size and light or dark colours<span data-for="inspector dsp dg">, and which notifications you get</span>.</li><li><b>Change password</b>: your other sessions are signed out.</li></ul></section>
+
+<section><h2>If something does not work</h2>
+<table><thead><tr><th>You see</th><th>What to do</th></tr></thead><tbody>
+<tr data-for="inspector dsp dg"><td>The AI is not available</td><td>Go on without it. Cases, reports, documents and the lists of AI analytics still work.</td></tr>
+<tr data-for="inspector dsp dg"><td>Case not found</td><td>The number is wrong, or the case is not yours to open. ACMS does not say which.</td></tr>
+<tr data-for="inspector dsp dg"><td>[To be completed]</td><td>The case has no such detail. Add it to the case, or type it into the document.</td></tr>
+<tr data-for="administrator"><td>Your rank cannot do this</td><td>The page or address is for officers. This is on purpose.</td></tr>
+<tr data-for="administrator"><td>An officer cannot be given a case</td><td>Check under Users that the officer is active and has a supervisor.</td></tr>
+<tr><td>The app does not answer</td><td>Reload the page. If that does not help, tell the person who runs the server.</td></tr>
+<tr><td>Somebody else has changed this</td><td>Reload the page, look at the change, and enter yours again.</td></tr></tbody></table></section>
+
+<section><h2>To be confirmed by ACB</h2>
+<p>This is a demo with fictional data. The access rules, time limits, legal sections, lists of districts and municipalities, the conviction rate, and the layouts of documents and reports are assumptions until ACB confirms them.</p></section>
