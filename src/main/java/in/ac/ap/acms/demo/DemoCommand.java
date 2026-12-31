@@ -45,6 +45,9 @@ public class DemoCommand {
             The 100 old sample cases:
               demo clean-up                 closes some, gives the others to fictional officers and adds missing districts
               demo undo-clean-up            puts those cases back
+            Fictional chargesheets and enquiry reports for AI search:
+              demo add-documents            adds 12 documents to 12 sample cases
+              demo remove-documents         withdraws them
             The day is the day of the demo, such as 2027-01-15. Without it, today is used.""";
 
     public static int run(String[] args) {
@@ -73,6 +76,8 @@ public class DemoCommand {
                 case "restart" -> cases.restart(args.length > 2 ? args[2] : "", day(args, 3)).forEach(System.out::println);
                 case "clean-up" -> context.getBean(OldCases.class).cleanUp().forEach(System.out::println);
                 case "undo-clean-up" -> context.getBean(OldCases.class).undo().forEach(System.out::println);
+                case "add-documents" -> context.getBean(SampleDocuments.class).add().forEach(System.out::println);
+                case "remove-documents" -> context.getBean(SampleDocuments.class).remove().forEach(System.out::println);
                 default -> {
                     return stop(USAGE);
                 }
@@ -109,7 +114,7 @@ public class DemoCommand {
 
     /** The same services as in the running app, so the same rules apply. No web server and no AI. Not a @Configuration, or the running app would find it too. */
     @EnableTransactionManagement(proxyTargetClass = true)
-    @Import({CaseAccess.class, AuditLog.class, NewUsers.class, AssignmentService.class, NotificationService.class, WorkflowService.class, DeadlineService.class, TaskService.class, DemoUsers.class, DemoCases.class, OldCases.class})
+    @Import({CaseAccess.class, AuditLog.class, NewUsers.class, AssignmentService.class, NotificationService.class, WorkflowService.class, DeadlineService.class, TaskService.class, DemoUsers.class, DemoCases.class, OldCases.class, SampleDocuments.class})
     static class Services {
         @Bean
         JdbcTemplate jdbcTemplate(DataSource source) {
