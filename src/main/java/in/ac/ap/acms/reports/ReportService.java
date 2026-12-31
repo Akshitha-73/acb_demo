@@ -15,8 +15,8 @@ import java.util.*;
 class ReportService {
     static final int SHOWN = 500, IN_FILE = 5000;
 
-    /** A column of numbers. days: the average days, and not the number of cases. figure is what the page asks for again to list the cases. */
-    record Head(Measure measure, boolean days, Figure figure) {
+    /** A column of numbers. days: the average days, and not the number of cases. result: convicted, acquitted, other, or rate for the conviction rate. figure is what the page asks for again to list the cases. */
+    record Head(Measure measure, boolean days, String result, Figure figure) {
     }
 
     /** cells are in the order of the heads. A null is a number that does not exist, such as the average of no stage. */
@@ -44,12 +44,40 @@ class ReportService {
             case OVERDUE -> List.of(section(userId, spec, Group.UNIT, List.of(Measure.OVERDUE)), section(userId, spec, Group.OFFICER, List.of(Measure.OVERDUE)));
             case OFFICERS -> List.of(section(userId, spec, Group.OFFICER, List.of(Measure.PENDING, Measure.OVERDUE, Measure.REGISTERED, Measure.DISPOSED)));
             case STAGES -> List.of(section(userId, spec, Group.STAGE, List.of(Measure.STAGE_DAYS)), section(userId, spec, Group.CASE_TYPE, List.of(Measure.STAGE_DAYS)), section(userId, spec, Group.UNIT, List.of(Measure.STAGE_DAYS)));
+            case CONVICTIONS -> List.of(convictions(userId, spec, Group.NONE), convictions(userId, spec, Group.CASE_TYPE), convictions(userId, spec, Group.UNIT), convictions(userId, spec, Group.YEAR));
+            case MUNICIPALITIES -> List.of(section(userId, spec, Group.MUNICIPALITY, all), section(userId, spec, Group.DISTRICT, all));
             case LIST -> List.of();
         };
         LocalDate today = stats.today();
         LocalDate[] days = spec.days(today);
         Figure listed = spec.cases() == null ? null : spec.figure(spec.cases(), Group.NONE);
         return new Report(spec, days[0], days[1], today, sections, listed == null ? null : stats.listed(userId, listed, limit), listed == null ? null : stats.count(userId, listed).cases());
+    }
+
+    /**
+     * Judgements by result. The rate is the convicted cases out of the convicted and the acquitted ones. Other results and cases without a recorded result do not count in it.
+     * Officers are not compared: what a court decides is not a measure of an officer.
+     */
+    private Section convictions(UUID userId, ReportSpec spec, Group group) {
+        List<Figure> figures = List.of(spec.figure(Measure.JUDGED, group), spec.judged("convicted", group), spec.judged("acquitted", group), spec.judged("other", group));
+        Map<String, String> names = new LinkedHashMap<>();
+        Map<String, Integer[]> counts = new HashMap<>();
+        for (int i = 0; i < figures.size(); i++) {
+            StatsService.Result result = stats.count(userId, figures.get(i));
+            for (StatsService.Row row : group == Group.NONE ? List.of(new StatsService.Row("all", null, result.cases(), null, null)) : result.rows()) {
+                String key = row.key() == null ? "none" : row.key();
+                names.putIfAbsent(key, row.key() == null ? "Not recorded" : row.name());
+                counts.computeIfAbsent(key, k -> new Integer[]{0, 0, 0, 0})[i] = row.cases();
+            }
+        }
+        List<Head> heads = new ArrayList<>(List.of(new Head(Measure.JUDGED, false, null, figures.get(0))));
+        List<String> results = List.of("convicted", "acquitted", "other");
+        for (int i = 0; i < 3; i++) heads.add(new Head(Measure.JUDGED, false, results.get(i), figures.get(i + 1)));
+        heads.add(new Head(Measure.JUDGED, false, "rate", null));
+        return new Section(group, heads, names.entrySet().stream().map(e -> {
+            Integer[] n = counts.get(e.getKey());
+            return new Line(e.getKey(), e.getValue(), Arrays.asList(n[0], n[1], n[2], n[3], n[1] + n[2] == 0 ? null : Math.round(n[1] * 100f / (n[1] + n[2]))));
+        }).toList());
     }
 
     /** One table: a row for each value of the group, and a column for each measure. */
@@ -63,8 +91,8 @@ class ReportService {
             List<StatsService.Row> rows = group == Group.NONE ? List.of(new StatsService.Row("all", null, result.cases(), result.days(), null)) : result.rows();
             boolean isDays = measure == Measure.STAGE_DAYS;
             int at = heads.size(), width = isDays ? 2 : 1;
-            heads.add(new Head(measure, false, figure));
-            if (isDays) heads.add(new Head(measure, true, figure));
+            heads.add(new Head(measure, false, null, figure));
+            if (isDays) heads.add(new Head(measure, true, null, figure));
             for (StatsService.Row row : rows) {
                 String key = row.key() == null ? "none" : row.key();
                 names.putIfAbsent(key, row.key() == null ? "Not recorded" : row.name());
@@ -106,6 +134,8 @@ class ReportService {
             case OVERDUE -> "Overdue cases";
             case OFFICERS -> "Officer workload";
             case STAGES -> "Average time per stage";
+            case CONVICTIONS -> "Convictions";
+            case MUNICIPALITIES -> "Municipality hotspots";
             case LIST -> "List of cases";
         };
     }
@@ -116,12 +146,22 @@ class ReportService {
             case UNIT -> "Range or unit";
             case STAGE -> "Stage";
             case OFFICER -> "Investigating Officer";
+            case MUNICIPALITY -> "Municipality";
+            case DISTRICT -> "District";
+            case YEAR -> "Year";
             default -> "All cases";
         };
     }
 
     static String title(Head head) {
+        if (head.result() != null) return switch (head.result()) {
+            case "convicted" -> "Convicted";
+            case "acquitted" -> "Acquitted";
+            case "rate" -> "Conviction rate, %";
+            default -> "Other result";
+        };
         return switch (head.measure()) {
+            case JUDGED -> "Reached judgement in the period";
             case REGISTERED -> "Registered in the period";
             case DISPOSED -> "Disposed in the period";
             case PENDING -> "Pending today";

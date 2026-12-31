@@ -106,6 +106,11 @@ public class CaseAccess {
         return !isClosed(caseId) && mayEdit(userId, caseId);
     }
 
+    /** The rank and the assignment of an editor, also after the case is closed. Only for what is recorded then, such as the court result. */
+    public boolean mayChangeCase(UUID userId, UUID caseId) {
+        return mayEdit(userId, caseId);
+    }
+
     private boolean mayEdit(UUID userId, UUID caseId) {
         return Boolean.TRUE.equals(jdbc.queryForObject(WITH_VISIBLE_CASES + """
                 select exists (select 1 from visible_cases where case_id = :caseId)

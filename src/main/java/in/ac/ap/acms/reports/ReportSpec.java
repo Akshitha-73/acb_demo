@@ -11,12 +11,12 @@ import java.util.*;
 
 /** What a report shows. It holds no numbers: they are counted when somebody opens the report, with the access of that person. */
 record ReportSpec(Kind kind, String period, String caseType, UUID unitId, String district, String stage, UUID officerId, Measure cases, List<Column> columns) {
-    enum Kind {SUMMARY, PENDING, OVERDUE, OFFICERS, STAGES, LIST}
+    enum Kind {SUMMARY, PENDING, OVERDUE, OFFICERS, STAGES, CONVICTIONS, MUNICIPALITIES, LIST}
 
     /** The columns of a list of cases. The case number is always there. Complainants and witnesses are not on offer. */
     enum Column {
-        CATEGORY("category", "Case type"), UNIT("unit", "Range or unit"), DISTRICT("district", "District"), DEPARTMENT("department", "Department"), OFFICER("officer", "Investigating Officer"), STAGE("stage", "Stage"),
-        STATUS("status", "Status"), PRIORITY("priority", "Priority"), REGISTERED("registered", "Registered on"), STAGE_SINCE("stageSince", "In this stage since"), DUE("due", "Due date"), DAYS_LATE("daysLate", "Days late"), CLOSED("closed", "Closed on");
+        CATEGORY("category", "Case type"), UNIT("unit", "Range or unit"), DISTRICT("district", "District"), MUNICIPALITY("municipality", "Municipality"), DEPARTMENT("department", "Department"), OFFICER("officer", "Investigating Officer"), STAGE("stage", "Stage"),
+        STATUS("status", "Status"), PRIORITY("priority", "Priority"), REGISTERED("registered", "Registered on"), STAGE_SINCE("stageSince", "In this stage since"), DUE("due", "Due date"), DAYS_LATE("daysLate", "Days late"), CLOSED("closed", "Closed on"), COURT_RESULT("courtResult", "Court result");
 
         final String key, title;
 
@@ -68,6 +68,11 @@ record ReportSpec(Kind kind, String period, String caseType, UUID unitId, String
 
     Figure figure(Measure measure, Group group) {
         return new Figure(measure, group, caseType, unitId, district, stage, officerId, isNow(measure) ? "all" : period);
+    }
+
+    /** The judgements of the period with this result. */
+    Figure judged(String result, Group group) {
+        return new Figure(Measure.JUDGED, group, caseType, unitId, district, stage, officerId, period, null, null, null, List.of(new Figure.Condition("courtResult", Figure.Op.IS, result)));
     }
 
     /** The same report for a finished week, month or quarter, such as w2026-12-21. */

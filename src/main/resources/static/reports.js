@@ -1,9 +1,9 @@
 /* The Reports page (RFP Modules 3 and 7). Uses $, esc, api, head, button, dialog and toast from app.js, postJson from workflow.js, csrf from session.js,
    numberButton, figureName, periodName, rowName, optionList and loadFigureOptions from stats.js, and t and named from labels.js.
    Every number is counted by the server when the report is opened. A saved report holds only what to show. */
-const REPORT_KINDS = ['summary', 'pending', 'overdue', 'officers', 'stages', 'list'];
+const REPORT_KINDS = ['summary', 'pending', 'overdue', 'officers', 'stages', 'convictions', 'municipalities', 'list'];
 const REPORT_PERIODS = ['this_week', 'last_week', 'this_month', 'last_month', 'this_quarter', 'last_quarter', 'this_year', 'last_year', 'all'];
-const REPORT_COLUMNS = {category: 'category', unit: 'unit', district: 'district', department: 'department', officer: 'officer', stage: 'stage', status: 'status', priority: 'priority', registered: 'registered', stage_since: 'stageSince', due: 'due', days_late: 'daysLate', closed: 'closed'};
+const REPORT_COLUMNS = {category: 'category', unit: 'unit', district: 'district', municipality: 'municipality', department: 'department', officer: 'officer', stage: 'stage', status: 'status', priority: 'priority', registered: 'registered', stage_since: 'stageSince', due: 'due', days_late: 'daysLate', closed: 'closed', court_result: 'courtResult'};
 const USUAL_COLUMNS = ['category', 'unit', 'officer', 'stage', 'registered', 'due', 'days_late'];
 /** Reports of the state today, for which a period says nothing. */
 const TODAY_REPORTS = ['pending', 'overdue'];
@@ -91,17 +91,18 @@ async function runReport() {
   } catch (e) { if (report === mine && $('#reportResult')) $('#reportResult').innerHTML = `<p class="reg-note bad">${esc(e.message)}</p>`; }
 }
 
-const reportHead = h => h.days ? t('figures.averageDays') : lower(h.measure) === 'stage_days' ? t('dash.cases') : t('reports.measure.' + lower(h.measure));
+const reportHead = h => h.result ? t('court.result.' + h.result) : h.days ? t('figures.averageDays') : lower(h.measure) === 'stage_days' ? t('dash.cases') : t('reports.measure.' + lower(h.measure));
 
 function reportResult(r) {
   const now = TODAY_REPORTS.includes(r.spec.kind) || r.spec.kind === 'list' && TODAY_REPORTS.includes(r.spec.cases);
-  const dates = now ? t('reports.today', {date: r.today}) : r.from ? t('period.quarter', {from: r.from, to: r.to}) + (['summary', 'officers'].includes(r.spec.kind) ? '. ' + t('reports.dates', {date: r.today}) : '') : t('reports.allTime', {date: r.today});
-  return `<h2 class="report-title">${esc(report.title || t('reports.kind.' + r.spec.kind))}</h2><p class="field-hint">${esc(dates)}</p>${r.sections.map(reportSection).join('')}${r.cases ? reportCases(r) : ''}`;
+  const dates = now ? t('reports.today', {date: r.today}) : r.from ? t('period.quarter', {from: r.from, to: r.to}) + (['summary', 'officers', 'municipalities'].includes(r.spec.kind) ? '. ' + t('reports.dates', {date: r.today}) : '') : t('reports.allTime', {date: r.today});
+  return `<h2 class="report-title">${esc(report.title || t('reports.kind.' + r.spec.kind))}</h2><p class="field-hint">${esc(dates)}${r.spec.kind === 'convictions' ? '<br>' + t('reports.convictions.note') : ''}</p>${r.sections.map(reportSection).join('')}${r.cases ? reportCases(r) : ''}`;
 }
 
 function reportSection(s) {
   const group = lower(s.group), cell = (h, row, value) => {
     if (h.days) return value == null ? '–' : value;
+    if (h.result === 'rate') return value == null ? '–' : value + '%';
     if (!value) return '0';
     const text = numberButton(value, h.figure, group === 'none' ? null : row.key);
     if (group !== 'none') behind.at(-1).name = rowName(group, {key: row.key === 'none' ? null : row.key, name: row.name});
@@ -115,7 +116,7 @@ function reportSection(s) {
 function reportCases(r) {
   const columns = r.spec.columns, value = (c, row) => {
     const v = row[REPORT_COLUMNS[c]];
-    return v == null ? '–' : ['registered', 'stage_since', 'due', 'days_late', 'closed'].includes(c) ? esc(v) : c === 'priority' ? t('priority.' + lower(v)) : esc(named(v)) + (c === 'officer' && row.officerInactive ? ` <span class="pill red officer-gone">${t('officer.gone.short')}</span>` : '');
+    return v == null ? '–' : ['registered', 'stage_since', 'due', 'days_late', 'closed'].includes(c) ? esc(v) : c === 'court_result' ? t('court.result.' + lower(v)) : c === 'priority' ? t('priority.' + lower(v)) : esc(named(v)) + (c === 'officer' && row.officerInactive ? ` <span class="pill red officer-gone">${t('officer.gone.short')}</span>` : '');
   };
   return `<h3>${t('reports.list', {n: r.count})}</h3>${r.count > r.cases.length ? `<p class="field-hint">${t('reports.list.first', {n: r.cases.length})}</p>` : ''}
     ${r.cases.length ? `<div class="table-wrap"><table class="report-table"><thead><tr><th>${t('cases.id')}</th>${columns.map(c => `<th class="${c === 'days_late' ? 'right' : ''}">${t('reports.column.' + c)}</th>`).join('')}</tr></thead><tbody>

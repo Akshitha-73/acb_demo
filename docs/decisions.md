@@ -282,3 +282,13 @@ Demo assumptions, to be confirmed by ACB.
 - Without the AI the case details are still filled in, and the AI parts stay "[To be completed]".
 - The witness notice check compares dates as dates. Before, "31 December" was taken for "1 December".
 - The draft mark across the page is now pale and diagonal in all Word files. Before, it was black in the plain layout.
+
+## Court results and municipalities (piece 4)
+
+- A court result is convicted, acquitted or other. It can be recorded only when the case is at Judgement, by the people who may edit the case. The day of the judgement is the day the case entered that stage.
+- A change of a recorded result needs a reason. The audit log keeps the old value.
+- **Conviction rate:** convicted cases out of convicted and acquitted ones. Other results, and cases without a recorded result, are left out. **DEMO ASSUMPTION, not confirmed by ACB.**
+- Officers are not compared by convictions. What a court decides is not a measure of an officer.
+- A reopened case has no result until its next judgement.
+- The municipality comes from a list of 17 municipal corporations and "Another town or village". **The list is to be confirmed by ACB.** It can be recorded while the case is open.
+- The real cases have no court result and no municipality yet, so both reports start empty. Fictional values exist only in the test copy.

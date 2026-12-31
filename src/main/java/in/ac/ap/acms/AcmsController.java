@@ -8,6 +8,7 @@ import in.ac.ap.acms.drafting.DraftService;
 import in.ac.ap.acms.evidence.EvidenceService;
 import in.ac.ap.acms.registration.RegistrationService;
 import in.ac.ap.acms.workflow.ClosureService;
+import in.ac.ap.acms.workflow.CourtService;
 import in.ac.ap.acms.workflow.DeadlineService;
 import in.ac.ap.acms.workflow.TaskService;
 import in.ac.ap.acms.workflow.WorkflowService;
@@ -38,15 +39,17 @@ public class AcmsController {
     private final TaskService tasks;
     private final DeadlineService deadlines;
     private final ClosureService closure;
+    private final CourtService court;
     private final DraftService drafts;
     @Value("${acms.overdue-check.button}")
     private boolean checkButton;
 
     public AcmsController(JdbcTemplate jdbc, CurrentUser currentUser, CaseAccess access,
-                          NamedParameterJdbcTemplate named, RegistrationService registration, AuditLog auditLog, WorkflowService workflow, EvidenceService evidence, TaskService tasks, DeadlineService deadlines, ClosureService closure,
+                          NamedParameterJdbcTemplate named, RegistrationService registration, AuditLog auditLog, WorkflowService workflow, EvidenceService evidence, TaskService tasks, DeadlineService deadlines, ClosureService closure, CourtService court,
                           DraftService drafts) {
         this.drafts = drafts;
         this.closure = closure;
+        this.court = court;
         this.tasks = tasks;
         this.deadlines = deadlines;
         this.jdbc = jdbc;
@@ -140,6 +143,7 @@ public class AcmsController {
         result.putAll(registration.view(currentUser.requireId(), caseId));
         result.put("workflow", workflow.view(currentUser.requireId(), caseId));
         result.put("closure", closure.view(currentUser.requireId(), caseId));
+        result.put("court", court.view(currentUser.requireId(), caseId));
         result.put("deadlines", deadlines.view(currentUser.requireId(), caseId));
         result.put("work", tasks.view(currentUser.requireId(), caseId));
         result.put("evidence", evidence.view(currentUser.requireId(), caseId));

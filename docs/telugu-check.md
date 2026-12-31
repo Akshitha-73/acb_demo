@@ -483,3 +483,45 @@ Words in {brackets} are filled in by the app and must stay as they are.
 | This template is for another kind of document | ఈ నమూనా వేరే రకం పత్రానిది | |
 | The layout comes from the Word template. Change the text here. To add or remove a paragraph, download the Word file, change it and upload it again. | లేఅవుట్ Word నమూనా నుండి వస్తుంది. ఇక్కడ పాఠ్యం మార్చండి. పేరాను చేర్చడానికి లేదా తీసివేయడానికి Word ఫైల్ డౌన్‌లోడ్ చేసి, మార్చి, మళ్ళీ అప్‌లోడ్ చేయండి. | |
 | This document was not started from a Word template, so a Word file cannot be put in its place | ఈ పత్రం Word నమూనాతో మొదలు కాలేదు, కాబట్టి దాని స్థానంలో Word ఫైల్ పెట్టలేరు | |
+| Court result and municipality | కోర్టు ఫలితం మరియు మున్సిపాలిటీ | |
+| Municipality | మున్సిపాలిటీ | |
+| Record municipality | మున్సిపాలిటీ నమోదు చేయండి | |
+| Change municipality | మున్సిపాలిటీ మార్చండి | |
+| Where the case belongs. The list is to be confirmed by ACB. | కేసు ఏ ప్రాంతానికి చెందినది. ఈ జాబితాను ACB నిర్ధారించాలి. | |
+| Judgement date | తీర్పు తేదీ | |
+| Court result | కోర్టు ఫలితం | |
+| Record court result | కోర్టు ఫలితం నమోదు చేయండి | |
+| Change court result | కోర్టు ఫలితం మార్చండి | |
+| Record only what the judgement says. | తీర్పులో ఉన్నది మాత్రమే నమోదు చేయండి. | |
+| Convicted | శిక్ష పడింది | |
+| Acquitted | నిర్దోషిగా విడుదల | |
+| Other result | ఇతర ఫలితం | |
+| Conviction rate | శిక్షల శాతం | |
+| Court | కోర్టు | |
+| Note | గమనిక | |
+| Recorded by | నమోదు చేసినవారు | |
+| The court result can be recorded when the case is at Judgement. | కేసు తీర్పు దశకు వచ్చినప్పుడు కోర్టు ఫలితం నమోదు చేయవచ్చు. | |
+| Saved | సేవ్ అయింది | |
+| Conviction rate: {n}%. {convicted} convicted of {both} convicted or acquitted. | శిక్షల శాతం: {n}%. శిక్ష పడినవి మరియు నిర్దోషిగా విడుదలైనవి కలిపి {both}, వాటిలో శిక్ష పడినవి {convicted}. | |
+| The court result can be recorded when the case is at Judgement | కేసు తీర్పు దశకు వచ్చినప్పుడు కోర్టు ఫలితం నమోదు చేయవచ్చు | |
+| Convictions | శిక్ష పడిన కేసులు | |
+| Court results and the conviction rate | కోర్టు ఫలితాలు మరియు శిక్షల శాతం | |
+| Municipality hotspots | ఎక్కువ కేసులున్న మున్సిపాలిటీలు | |
+| Where most cases come from | ఎక్కువ కేసులు ఎక్కడి నుండి వస్తున్నాయి | |
+| Conviction rate: convicted cases out of convicted and acquitted ones. Other results and cases without a recorded result are not in the rate. | శిక్షల శాతం: శిక్ష పడిన మరియు నిర్దోషిగా విడుదలైన కేసులలో శిక్ష పడినవి. ఇతర ఫలితాలు, ఫలితం నమోదు కాని కేసులు ఇందులో ఉండవు. | |
+| Reached judgement | తీర్పు వచ్చినవి | |
+| Municipality | మున్సిపాలిటీ | |
+| Court result | కోర్టు ఫలితం | |
+| Court result | కోర్టు ఫలితం | |
+| Municipality | మున్సిపాలిటీ | |
+| By court result | కోర్టు ఫలితం వారీగా | |
+| Court result | కోర్టు ఫలితం | |
+| By municipality | మున్సిపాలిటీ వారీగా | |
+| Municipality | మున్సిపాలిటీ | |
+| Chittoor | చిత్తూరు | |
+| Kakinada | కాకినాడ | |
+| Vizianagaram | విజయనగరం | |
+| Mangalagiri-Tadepalli | మంగళగిరి-తాడేపల్లి | |
+| Another town or village | మరో పట్టణం లేదా గ్రామం | |
+| court_result | కోర్టు ఫలితం నమోదు | |
+| case_municipality | మున్సిపాలిటీ నమోదు | |

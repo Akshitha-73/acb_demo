@@ -1,5 +1,16 @@
 /* Telugu for every label of labels.js, and for the names that the server sends in English. TO BE CHECKED by a Telugu reader of ACB. */
 LABELS.te = {
+    'court.title': 'కోర్టు ఫలితం మరియు మున్సిపాలిటీ', 'court.municipality': 'మున్సిపాలిటీ', 'court.municipality.set': 'మున్సిపాలిటీ నమోదు చేయండి', 'court.municipality.change': 'మున్సిపాలిటీ మార్చండి',
+    'court.municipality.note': 'కేసు ఏ ప్రాంతానికి చెందినది. ఈ జాబితాను ACB నిర్ధారించాలి.', 'court.date': 'తీర్పు తేదీ', 'court.result': 'కోర్టు ఫలితం', 'court.result.set': 'కోర్టు ఫలితం నమోదు చేయండి',
+    'court.result.change': 'కోర్టు ఫలితం మార్చండి', 'court.result.hint': 'తీర్పులో ఉన్నది మాత్రమే నమోదు చేయండి.', 'court.result.convicted': 'శిక్ష పడింది', 'court.result.acquitted': 'నిర్దోషిగా విడుదల',
+    'court.result.other': 'ఇతర ఫలితం', 'court.result.rate': 'శిక్షల శాతం', 'court.court': 'కోర్టు', 'court.note': 'గమనిక', 'court.by': 'నమోదు చేసినవారు',
+    'court.later': 'కేసు తీర్పు దశకు వచ్చినప్పుడు కోర్టు ఫలితం నమోదు చేయవచ్చు.', 'court.saved': 'సేవ్ అయింది',
+    'court.rate': 'శిక్షల శాతం: {n}%. శిక్ష పడినవి మరియు నిర్దోషిగా విడుదలైనవి కలిపి {both}, వాటిలో శిక్ష పడినవి {convicted}.', 'message.no_judgement_yet': 'కేసు తీర్పు దశకు వచ్చినప్పుడు కోర్టు ఫలితం నమోదు చేయవచ్చు',
+    'reports.kind.convictions': 'శిక్ష పడిన కేసులు', 'reports.kind.convictions.sub': 'కోర్టు ఫలితాలు మరియు శిక్షల శాతం', 'reports.kind.municipalities': 'ఎక్కువ కేసులున్న మున్సిపాలిటీలు',
+    'reports.kind.municipalities.sub': 'ఎక్కువ కేసులు ఎక్కడి నుండి వస్తున్నాయి',
+    'reports.convictions.note': 'శిక్షల శాతం: శిక్ష పడిన మరియు నిర్దోషిగా విడుదలైన కేసులలో శిక్ష పడినవి. ఇతర ఫలితాలు, ఫలితం నమోదు కాని కేసులు ఇందులో ఉండవు.', 'reports.measure.judged': 'తీర్పు వచ్చినవి',
+    'reports.column.municipality': 'మున్సిపాలిటీ', 'reports.column.court_result': 'కోర్టు ఫలితం', 'ask.field.courtResult': 'కోర్టు ఫలితం', 'ask.field.municipality': 'మున్సిపాలిటీ',
+    'group.court_result': 'కోర్టు ఫలితం వారీగా', 'group.name.court_result': 'కోర్టు ఫలితం', 'group.municipality': 'మున్సిపాలిటీ వారీగా', 'group.name.municipality': 'మున్సిపాలిటీ',
     'menu.templates': 'Word నమూనాలు', 'template.mine': 'నా Word నమూనాలు', 'template.mine.sub': 'ఇవి మీకు మాత్రమే కనిపిస్తాయి, మీరు మాత్రమే వాడగలరు. పత్రం తయారు చేసేటప్పుడు వీటిని వాడండి.',
     'template.defaults.sub': 'అందరికీ ఉన్న సాధారణ నమూనాలు. ప్రతి మార్పు ఒక కొత్త వెర్షన్. పాత వెర్షన్లు అలాగే ఉంటాయి.', 'template.upload': 'Word నమూనాను అప్‌లోడ్ చేయండి',
     'template.upload.sub': '5 MB వరకు .docx ఫైల్, మాక్రోలు మరియు బయటి విషయాలకు లింకులు లేకుండా. మీ ఫైల్ ఎప్పుడూ మారదు.', 'template.kind': 'పత్రం రకం', 'template.name': 'నమూనా పేరు', 'template.file': 'Word ఫైల్',
@@ -545,6 +556,7 @@ LABELS.te = {
 };
 
 const WORDS = {
+    'Chittoor': 'చిత్తూరు', 'Kakinada': 'కాకినాడ', 'Vizianagaram': 'విజయనగరం', 'Mangalagiri-Tadepalli': 'మంగళగిరి-తాడేపల్లి', 'Another town or village': 'మరో పట్టణం లేదా గ్రామం', 'court_result': 'కోర్టు ఫలితం నమోదు', 'case_municipality': 'మున్సిపాలిటీ నమోదు',
     'Trap': 'ట్రాప్', 'Disproportionate Assets': 'ఆదాయానికి మించిన ఆస్తులు', 'Criminal Misconduct': 'నేరపూరిత దుష్ప్రవర్తన', 'Surprise Check': 'ఆకస్మిక తనిఖీ', 'Discreet Enquiry': 'రహస్య విచారణ', 'Regular Enquiry': 'సాధారణ విచారణ',
     'Complaint': 'ఫిర్యాదు', 'Receipt': 'రసీదు', 'Trap / Case Initiation': 'ట్రాప్ / కేసు ప్రారంభం', 'Case Registration': 'కేసు నమోదు', 'Press Note / Release': 'పత్రికా ప్రకటన', 'Government Action': 'ప్రభుత్వ చర్య', 'Investigation': 'దర్యాప్తు',
     'Chargesheet Filing': 'ఛార్జిషీట్ దాఖలు', 'Court Filing': 'కోర్టులో దాఖలు', 'Judgement': 'తీర్పు', 'Director General': 'డైరెక్టర్ జనరల్', 'Additional Director General': 'అదనపు డైరెక్టర్ జనరల్', 'Inspector General': 'ఇన్‌స్పెక్టర్ జనరల్',

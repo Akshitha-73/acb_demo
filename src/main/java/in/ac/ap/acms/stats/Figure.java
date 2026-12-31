@@ -28,7 +28,7 @@ public record Figure(Measure measure, Group group, String caseType, UUID unitId,
     public enum Group {
         NONE, MONTH, YEAR, CASE_TYPE, UNIT, DISTRICT, DEPARTMENT, STAGE, OFFICER,
         PRIORITY("priority"), STATUS("status"), OUTCOME("outcome"), SOURCE("source"), SECTION("sections"), CONFIDENTIALITY("confidentiality"), EVIDENCE_TYPE("evidenceType"), EVIDENCE_STATUS("evidenceStatus"),
-        DOCUMENT_TYPE("documentType"), TASK_STATUS("taskStatus"), ACCUSED_DEPARTMENT("accusedDepartment"), DESIGNATION("designation"), ENQUIRY_OFFICER("enquiryOfficer"), SUPERVISOR("supervisor"), EVIDENCE_HOLDER("evidenceHolder");
+        DOCUMENT_TYPE("documentType"), TASK_STATUS("taskStatus"), ACCUSED_DEPARTMENT("accusedDepartment"), DESIGNATION("designation"), ENQUIRY_OFFICER("enquiryOfficer"), SUPERVISOR("supervisor"), EVIDENCE_HOLDER("evidenceHolder"), COURT_RESULT("courtResult"), MUNICIPALITY("municipality");
 
         /** The field that is compared, or null for the columns of the case itself. A case can have several values, and is then in several groups. */
         final CaseField field;

@@ -159,6 +159,8 @@ Who can change the case can write a document for it. The DG can too, and an ADG 
 | `POST /api/cases/{caseId}/closure/decision` | cases | cases | cases | cases | cases | no | no | no | no | no | no |
 | `POST /api/cases/{caseId}/reopening` | cases | cases | cases | cases | no | no | no | no | no | no | no |
 | `PUT /api/cases/{caseId}/registration` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
+| `PUT /api/cases/{caseId}/court-result` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
+| `PUT /api/cases/{caseId}/municipality` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
 | `PUT /api/complaints/{id}` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
 
 ## Registering a case

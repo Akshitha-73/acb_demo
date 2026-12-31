@@ -2,7 +2,7 @@
    postJson from workflow.js, casePage from registration.js, csrf from session.js, and t and named from labels.js.
    Every number comes from the server, which counts only the cases this user can open. Nothing is calculated here except percentages of two shown numbers. */
 const PERIODS = ['this_year', 'last_year', 'last_12_months', 'last_6_months', 'last_3_months', 'this_month', 'last_month'];
-const MEASURES = ['pending', 'registered', 'disposed', 'overdue', 'stage_days', 'escalated', 'reassigned', 'judged', 'quiet'], GROUPS = ['none', 'month', 'year', 'case_type', 'unit', 'district', 'department', 'stage', 'officer', 'priority', 'status', 'outcome', 'source', 'section', 'evidence_type', 'evidence_status', 'document_type', 'task_status', 'accused_department', 'designation', 'enquiry_officer', 'confidentiality', 'supervisor', 'evidence_holder'];
+const MEASURES = ['pending', 'registered', 'disposed', 'overdue', 'stage_days', 'escalated', 'reassigned', 'judged', 'quiet'], GROUPS = ['none', 'month', 'year', 'case_type', 'unit', 'district', 'department', 'stage', 'officer', 'priority', 'status', 'outcome', 'court_result', 'municipality', 'source', 'section', 'evidence_type', 'evidence_status', 'document_type', 'task_status', 'accused_department', 'designation', 'enquiry_officer', 'confidentiality', 'supervisor', 'evidence_holder'];
 const CALCS = ['count', 'total', 'average', 'highest', 'lowest'];
 /** Measures of the state now. The others happened on a day, so a period belongs to them. */
 const NOW = ['pending', 'overdue', 'quiet'];
@@ -17,7 +17,7 @@ const monthName = (key, year = true) => named(MONTH_NAMES[key.slice(5, 7) - 1]) 
 const quarterName = (y, q) => t('period.quarter', {from: monthName(`${y}-${String(q * 3 - 2).padStart(2, '0')}`), to: monthName(`${y}-${String(q * 3).padStart(2, '0')}`)});
 const periodName = code => /^w\d/.test(code) ? t('period.week', {date: code.slice(1)}) : /^q\d/.test(code) ? quarterName(...code.slice(1).split('-')) : /^y\d/.test(code) ? code.slice(1) : /^m\d/.test(code) ? monthName(code.slice(1)) : t('period.' + code);
 /** Groups whose values are codes of a list. */
-const GROUP_FIELDS = {priority: 'priority', status: 'status', outcome: 'outcome', evidence_status: 'evidenceStatus', document_type: 'documentType', task_status: 'taskStatus'};
+const GROUP_FIELDS = {priority: 'priority', status: 'status', outcome: 'outcome', evidence_status: 'evidenceStatus', document_type: 'documentType', task_status: 'taskStatus', court_result: 'courtResult'};
 const rowName = (group, r) => r.key == null ? t('figures.notRecorded') : lower(group) === 'month' ? monthName(r.key) : lower(group) === 'year' ? r.key : lower(group) === 'stage' ? t('stage.' + r.key) : GROUP_FIELDS[lower(group)] ? valueName(GROUP_FIELDS[lower(group)], r.key) : named(r.name);
 const choiceName = (list, code) => named(cache.figureOptions[list].find(x => x.code === code)?.name) || t('figures.notRecorded');
 
@@ -226,7 +226,7 @@ function amountText(code, value) {
 }
 /** The name of a value of a list. Most are names already; some are codes. */
 function valueName(field, value) {
-  const labels = {priority: 'priority.', outcome: 'closure.outcome.', documentType: 'search.type.', evidenceStatus: 'evidence.status.', taskStatus: 'task.status.'}[field];
+  const labels = {priority: 'priority.', outcome: 'closure.outcome.', documentType: 'search.type.', evidenceStatus: 'evidence.status.', taskStatus: 'task.status.', courtResult: 'court.result.'}[field];
   return field === 'status' ? t(value === 'active' ? 'measure.pending' : 'measure.disposed') : labels ? t(labels + value) : field === 'accusedName' ? value : named(value);
 }
 const conditionName = c => t('op.' + lower(c.op), {field: fieldName(c.field), value: c.value == null ? '' : fieldOf(c.field).kind === 'CHOICE' || c.field === 'accusedName' ? valueName(c.field, c.value) : amountText(c.field, c.value)});
@@ -358,6 +358,8 @@ function figureSentence(r, turn) {
   if (extreme(f)) return t(r.cases === 1 ? 'figures.extreme' : 'figures.extreme.tie', {what: calcName(f), value: amountText(f.field, r.value), n: r.cases, name: r.cases === 1 && asking.cases?.[0] ? `${asking.cases[0].id}, ${named(asking.cases[0].category)}` : ''});
   if (calculates(f)) return t('figures.value', {what: calcName(f), value: amountText(f.field, r.value), cases});
   if (lower(f.group) === 'year' && !days && r.rows.filter(x => x.key != null).length < 2) return cases + '. ' + t('figures.oneYear');
+  const results = Object.fromEntries(r.rows.map(x => [x.key, x.cases])), convicted = results.convicted || 0, both = convicted + (results.acquitted || 0);
+  if (lower(f.group) === 'court_result' && both) return cases + '. ' + t('court.rate', {n: Math.round(convicted / both * 100), convicted, both});
   return days ? t('figures.days', {n: r.days}) : cases;
 }
 

@@ -1,6 +1,16 @@
 /* Every word on the registration, administration and session screens. To add Telugu, copy the "en" block to "te" and translate it. Missing entries fall back to English. */
 const LABELS = {
   en: {
+    'court.title': 'Court result and municipality', 'court.municipality': 'Municipality', 'court.municipality.set': 'Record municipality', 'court.municipality.change': 'Change municipality',
+    'court.municipality.note': 'Where the case belongs. The list is to be confirmed by ACB.', 'court.date': 'Judgement date', 'court.result': 'Court result', 'court.result.set': 'Record court result',
+    'court.result.change': 'Change court result', 'court.result.hint': 'Record only what the judgement says.', 'court.result.convicted': 'Convicted', 'court.result.acquitted': 'Acquitted',
+    'court.result.other': 'Other result', 'court.result.rate': 'Conviction rate', 'court.court': 'Court', 'court.note': 'Note', 'court.by': 'Recorded by',
+    'court.later': 'The court result can be recorded when the case is at Judgement.', 'court.saved': 'Saved', 'court.rate': 'Conviction rate: {n}%. {convicted} convicted of {both} convicted or acquitted.',
+    'message.no_judgement_yet': 'The court result can be recorded when the case is at Judgement', 'reports.kind.convictions': 'Convictions', 'reports.kind.convictions.sub': 'Court results and the conviction rate',
+    'reports.kind.municipalities': 'Municipality hotspots', 'reports.kind.municipalities.sub': 'Where most cases come from',
+    'reports.convictions.note': 'Conviction rate: convicted cases out of convicted and acquitted ones. Other results and cases without a recorded result are not in the rate.',
+    'reports.measure.judged': 'Reached judgement', 'reports.column.municipality': 'Municipality', 'reports.column.court_result': 'Court result', 'ask.field.courtResult': 'Court result',
+    'ask.field.municipality': 'Municipality', 'group.court_result': 'By court result', 'group.name.court_result': 'Court result', 'group.municipality': 'By municipality', 'group.name.municipality': 'Municipality',
     'menu.templates': 'Word templates', 'template.mine': 'My Word templates', 'template.mine.sub': 'Only you can see and use these. Use them when you create a document.',
     'template.defaults.sub': 'Default templates for everybody. A change is a new version. Older versions stay.', 'template.upload': 'Upload a Word template',
     'template.upload.sub': 'A .docx file of up to 5 MB, without macros and without links to outside content. Your file is never changed.', 'template.kind': 'Kind of document', 'template.name': 'Name of the template',

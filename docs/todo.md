@@ -18,11 +18,11 @@ The short list of what is done and what comes next. Details are in `docs/backlog
 
 ## Next, one at a time
 
-Built in the test copy, waiting for approval: sample chargesheets and enquiry reports, Reports, and Word templates.
+Built in the test copy, waiting for approval: sample chargesheets and enquiry reports, Reports, Word templates, and court results with municipality hotspots.
 
 1. **UI fixes** from `docs/ui-fixes.md`.
 2. **Small data migration demo** (RFP Module 8).
-3. **Convictions, municipality hotspots, API documentation, user manual.**
+3. **API documentation and user manual.**
 
 ## Waiting for a decision
 

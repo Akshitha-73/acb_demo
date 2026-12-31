@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** Reports: every number has its cases behind it, only cases the user can open are counted, and a saved report belongs to one person. */
 class ReportTest extends RegistrationForms {
     private static final String DG = "demo.dg", DSP = "acb.arun.007", SP = "demo.range.a", IO = "demo.io1", ADMIN = "acb.harika.020", NAME = "Private weekly list";
-    private static final List<String> KINDS = List.of("summary", "pending", "overdue", "officers", "stages", "list");
+    private static final List<String> KINDS = List.of("summary", "pending", "overdue", "officers", "stages", "convictions", "municipalities", "list");
     @Autowired
     SavedReports reports;
     @Autowired
@@ -60,7 +60,7 @@ class ReportTest extends RegistrationForms {
                 for (Map<String, Object> section : sections) {
                     List<Map<String, Object>> heads = (List<Map<String, Object>>) section.get("heads"), rows = (List<Map<String, Object>>) section.get("rows");
                     for (int h = 0; h < heads.size(); h++) {
-                        if ((Boolean) heads.get(h).get("days")) continue;
+                        if ((Boolean) heads.get(h).get("days") || heads.get(h).get("figure") == null) continue;
                         for (Map<String, Object> row : rows.subList(0, Math.min(3, rows.size()))) {
                             List<Object> cells = (List<Object>) row.get("cells");
                             assertThat(cells).hasSize(heads.size());
