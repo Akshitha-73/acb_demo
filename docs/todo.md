@@ -18,12 +18,11 @@ The short list of what is done and what comes next. Details are in `docs/backlog
 
 ## Next, one at a time
 
-Built in the test copy, waiting for approval: sample chargesheets and enquiry reports, and Reports.
+Built in the test copy, waiting for approval: sample chargesheets and enquiry reports, Reports, and Word templates.
 
-1. **Word templates** in AI document creation: default ones, and ones that are uploaded.
-2. **UI fixes** from `docs/ui-fixes.md`.
-3. **Small data migration demo** (RFP Module 8).
-4. **Convictions, municipality hotspots, API documentation, user manual.**
+1. **UI fixes** from `docs/ui-fixes.md`.
+2. **Small data migration demo** (RFP Module 8).
+3. **Convictions, municipality hotspots, API documentation, user manual.**
 
 ## Waiting for a decision
 

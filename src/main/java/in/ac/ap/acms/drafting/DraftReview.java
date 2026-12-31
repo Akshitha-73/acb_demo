@@ -141,7 +141,7 @@ public class DraftReview {
             if (signature == null) throw new Problem(HttpStatus.CONFLICT, "signatory_not_confirmed", "The signatory has not confirmed yet that their name may be printed");
             String no = numbers.next(Numbers.Series.DOCUMENT, LocalDate.now(clock.withZone(FieldReader.INDIA)).getYear());
             byte[] word = drafts.word(d, no, signature), made = pdf.pdf(word);
-            CaseFiles.Approved stored = files.recordApproved(userId, d.caseId(), d.type().code, no + " · " + d.title(), fileName(d), word, made, Blocks.all(d.content()) + "\n" + signature);
+            CaseFiles.Approved stored = files.recordApproved(userId, d.caseId(), d.type().code, no + " · " + d.title(), fileName(d), word, made, TemplateFields.ANY.matcher(Blocks.all(d.content())).replaceAll("") + "\n" + signature);
             values.addValue("no", no).addValue("document", stored.documentId()).addValue("signature", signature);
             jdbc.update("update docs.drafts set status = 'approved', decided_by = :user, decided_at = now(), decision_comments = :comments, document_no = :no, document_id = :document, signatory_line = :signature, updated_at = now() where draft_id = :id", values);
             after.putAll(Map.of("status", "approved", "documentNo", no, "pdfSha256", stored.pdfSha256(), "wordSha256", stored.wordSha256()));

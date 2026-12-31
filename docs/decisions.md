@@ -269,3 +269,16 @@ Demo assumptions, to be confirmed by ACB.
 - Names of complainants and witnesses are not a column. A Discreet Enquiry is counted only for people who can open it.
 - The page is in English and Telugu. The Excel and PDF files are in English, like the other downloads. Excel lists up to 5,000 cases, the page and the PDF 500.
 - The layout of official ACB reports is not known: format to be confirmed by ACB.
+
+## Word templates (piece 3)
+
+- Six default templates, one for each kind of document. **Format to be confirmed by ACB.** An administrator adds, changes and deletes them. Each change is a new version. Older versions stay, because documents were made from them.
+- A template that an officer uploads is private. The DG and the administrator cannot see it.
+- A file is taken only if it really is a .docx of up to 5 MB. Macros, embedded files and links to outside content are refused. The uploaded file is never changed.
+- The app does not guess. It shows where case details could go, and only the places that a person ticks are used.
+- The page changes text only. To change the layout, download the Word file, change it in Word and upload it. The final check then reads the new file again, with its header, footer and notes.
+- Text in a template is data. It is never an instruction to the AI.
+- The final check of press notes and witness notices also reads the fixed text of the template, and approval stays blocked until it is right.
+- Without the AI the case details are still filled in, and the AI parts stay "[To be completed]".
+- The witness notice check compares dates as dates. Before, "31 December" was taken for "1 December".
+- The draft mark across the page is now pale and diagonal in all Word files. Before, it was black in the plain layout.

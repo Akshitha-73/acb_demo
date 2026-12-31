@@ -410,3 +410,76 @@ Words in {brackets} are filled in by the app and must stay as they are.
 | This report cannot be made. Choose from the lists. | ఈ నివేదికను తయారు చేయడం కుదరదు. జాబితాల నుండి ఎంచుకోండి. | |
 | This report was not found. | ఈ నివేదిక కనబడలేదు. | |
 | You already have the most saved reports allowed. Delete one first. | అనుమతించిన గరిష్ఠ నివేదికలు మీరు దాచారు. ముందు ఒకటి తొలగించండి. | |
+| Word templates | Word నమూనాలు | |
+| My Word templates | నా Word నమూనాలు | |
+| Only you can see and use these. Use them when you create a document. | ఇవి మీకు మాత్రమే కనిపిస్తాయి, మీరు మాత్రమే వాడగలరు. పత్రం తయారు చేసేటప్పుడు వీటిని వాడండి. | |
+| Default templates for everybody. A change is a new version. Older versions stay. | అందరికీ ఉన్న సాధారణ నమూనాలు. ప్రతి మార్పు ఒక కొత్త వెర్షన్. పాత వెర్షన్లు అలాగే ఉంటాయి. | |
+| Upload a Word template | Word నమూనాను అప్‌లోడ్ చేయండి | |
+| A .docx file of up to 5 MB, without macros and without links to outside content. Your file is never changed. | 5 MB వరకు .docx ఫైల్, మాక్రోలు మరియు బయటి విషయాలకు లింకులు లేకుండా. మీ ఫైల్ ఎప్పుడూ మారదు. | |
+| Kind of document | పత్రం రకం | |
+| Name of the template | నమూనా పేరు | |
+| Word file | Word ఫైల్ | |
+| Upload | అప్‌లోడ్ | |
+| Full list of fields for this kind of document | ఈ రకం పత్రానికి ఫీల్డ్‌ల పూర్తి జాబితా | |
+| Type a field in your Word file, with the two brackets. The case details take its place, in the same font. | మీ Word ఫైల్‌లో రెండు బ్రాకెట్లతో ఫీల్డ్‌ను టైప్ చేయండి. అదే ఫాంట్‌లో కేసు వివరాలు దాని స్థానంలోకి వస్తాయి. | |
+| Field | ఫీల్డ్ | |
+| What it becomes | దాని స్థానంలో వచ్చేది | |
+| A paragraph the AI can write: {text} | AI రాయగల పేరా: {text} | |
+| My templates | నా నమూనాలు | |
+| Default templates | సాధారణ నమూనాలు | |
+| Format to be confirmed by ACB | ఫార్మాట్‌ను ACB నిర్ధారించాలి | |
+| Version | వెర్షన్ | |
+| Last change | చివరి మార్పు | |
+| Download | డౌన్‌లోడ్ | |
+| Delete template | నమూనాను తొలగించు | |
+| Delete “{name}”? Documents made from it stay. | “{name}” తొలగించాలా? దానితో చేసిన పత్రాలు అలాగే ఉంటాయి. | |
+| Template deleted | నమూనా తొలగించబడింది | |
+| No templates yet. | ఇంకా నమూనాలు లేవు. | |
+| Template uploaded | నమూనా అప్‌లోడ్ అయింది | |
+| Correct these in Word, then upload the file again: | వీటిని Wordలో సరిచేసి, ఫైల్‌ను మళ్ళీ అప్‌లోడ్ చేయండి: | |
+| {field} is not in the list of fields | {field} ఫీల్డ్‌ల జాబితాలో లేదు | |
+| {field} cannot be used in this kind of document | {field} ను ఈ రకం పత్రంలో వాడకూడదు | |
+| {field} needs a paragraph of its own, not in a table, header or footer | {field} కు సొంత పేరా కావాలి. అది పట్టిక, హెడర్ లేదా ఫుటర్‌లో ఉండకూడదు | |
+| {field} is in a text box, a note or a comment. Move it into the text | {field} టెక్స్ట్ బాక్స్, నోట్ లేదా వ్యాఖ్యలో ఉంది. దాన్ని పాఠ్యంలోకి మార్చండి | |
+| {field} can be used only once | {field} ను ఒక్కసారి మాత్రమే వాడవచ్చు | |
+| Fields in this template | ఈ నమూనాలోని ఫీల్డ్‌లు | |
+| This file has no fields. Below is where case details could go. | ఈ ఫైల్‌లో ఫీల్డ్‌లు లేవు. కేసు వివరాలు ఎక్కడ రావచ్చో కింద ఉంది. | |
+| This file has no fields, and no place for case details was found. Add fields in Word and upload a new version. | ఈ ఫైల్‌లో ఫీల్డ్‌లు లేవు, కేసు వివరాలకు చోటు కూడా కనబడలేదు. Wordలో ఫీల్డ్‌లు చేర్చి కొత్త వెర్షన్ అప్‌లోడ్ చేయండి. | |
+| Places for case details | కేసు వివరాలకు స్థలాలు | |
+| Tick each place that is right. You can choose another field. Your file is not changed. | సరైన ప్రతి స్థలాన్ని టిక్ చేయండి. వేరే ఫీల్డ్ ఎంచుకోవచ్చు. మీ ఫైల్ మారదు. | |
+| Field for {text} | {text} కోసం ఫీల్డ్ | |
+| Confirm the ticked places | టిక్ చేసిన స్థలాలను నిర్ధారించు | |
+| Places confirmed: {n} | నిర్ధారించిన స్థలాలు: {n} | |
+| New version | కొత్త వెర్షన్ | |
+| Change the file in Word and upload it here. New documents use the newest version. | ఫైల్‌ను Wordలో మార్చి ఇక్కడ అప్‌లోడ్ చేయండి. కొత్త పత్రాలు తాజా వెర్షన్‌ను వాడతాయి. | |
+| Layout | లేఅవుట్ | |
+| A template keeps its own fonts, header and footer. | నమూనా దాని ఫాంట్లు, హెడర్, ఫుటర్‌ను అలాగే ఉంచుతుంది. | |
+| Plain layout | సాదా లేఅవుట్ | |
+| You can also add headings, lists and tables on the page | పేజీలో శీర్షికలు, జాబితాలు, పట్టికలు కూడా చేర్చవచ్చు | |
+| My template, version {n} | నా నమూనా, వెర్షన్ {n} | |
+| Upload or manage my templates | నా నమూనాలను అప్‌లోడ్ లేదా నిర్వహణ | |
+| Layout from Word | Word నుండి లేఅవుట్ | |
+| Started from the template “{name}”. Here you change only the text. For the layout, download Word, change it and upload the file. | “{name}” నమూనాతో మొదలైంది. ఇక్కడ పాఠ్యం మాత్రమే మార్చవచ్చు. లేఅవుట్ కోసం Word డౌన్‌లోడ్ చేసి, మార్చి, ఫైల్‌ను అప్‌లోడ్ చేయండి. | |
+| Changed Word file | మార్చిన Word ఫైల్ | |
+| Upload as a new version | కొత్త వెర్షన్‌గా అప్‌లోడ్ చేయి | |
+| Word file uploaded and checked | Word ఫైల్ అప్‌లోడ్ అయి, తనిఖీ జరిగింది | |
+| The paragraphs come from the Word template, so they cannot be joined or removed here | పేరాలు Word నమూనా నుండి వస్తాయి, కాబట్టి వాటిని ఇక్కడ కలపడం లేదా తొలగించడం కుదరదు | |
+| Filled when the document is approved | పత్రం ఆమోదం పొందినప్పుడు నింపబడుతుంది | |
+| Accused officers with designation and department | నిందిత అధికారులు, హోదా మరియు శాఖతో | |
+| Today's date | ఈ రోజు తేదీ | |
+| Title of the document | పత్రం శీర్షిక | |
+| Document number, given at approval | పత్రం నంబర్, ఆమోదం సమయంలో ఇవ్వబడుతుంది | |
+| Name and rank of the signatory, after they agree | సంతకం చేసేవారి పేరు, హోదా, వారు అంగీకరించిన తర్వాత | |
+| Changed in Word and uploaded | Wordలో మార్చి అప్‌లోడ్ చేసినది | |
+| This is not a Word file (.docx). Old .doc files, templates (.dotx) and files with a password cannot be used. | ఇది Word ఫైల్ (.docx) కాదు. పాత .doc ఫైళ్లు, .dotx నమూనాలు, పాస్‌వర్డ్ ఉన్న ఫైళ్లు వాడలేరు. | |
+| The Word file is larger than 5 MB | Word ఫైల్ 5 MB కంటే పెద్దది | |
+| This Word file has macros. Save it as a plain .docx file without macros. | ఈ Word ఫైల్‌లో మాక్రోలు ఉన్నాయి. మాక్రోలు లేకుండా సాధారణ .docx ఫైల్‌గా సేవ్ చేయండి. | |
+| This Word file has another file inside it. Remove the embedded object. | ఈ Word ఫైల్ లోపల మరో ఫైల్ ఉంది. దాన్ని తీసివేయండి. | |
+| This Word file fetches content from outside. Remove links to other files, pictures on the internet and data sources. | ఈ Word ఫైల్ బయటి నుండి విషయాలు తెస్తుంది. ఇతర ఫైళ్లకు లింకులు, ఇంటర్నెట్ చిత్రాలు, డేటా మూలాలను తీసివేయండి. | |
+| This template was not found | ఈ నమూనా కనబడలేదు | |
+| This place is not in the file. Open the template again. | ఈ స్థలం ఫైల్‌లో లేదు. నమూనాను మళ్ళీ తెరవండి. | |
+| There are already 50 templates. Delete one first. | ఇప్పటికే 50 నమూనాలు ఉన్నాయి. ముందు ఒకటి తొలగించండి. | |
+| Choose a Word file first | ముందు Word ఫైల్‌ను ఎంచుకోండి | |
+| This template is for another kind of document | ఈ నమూనా వేరే రకం పత్రానిది | |
+| The layout comes from the Word template. Change the text here. To add or remove a paragraph, download the Word file, change it and upload it again. | లేఅవుట్ Word నమూనా నుండి వస్తుంది. ఇక్కడ పాఠ్యం మార్చండి. పేరాను చేర్చడానికి లేదా తీసివేయడానికి Word ఫైల్ డౌన్‌లోడ్ చేసి, మార్చి, మళ్ళీ అప్‌లోడ్ చేయండి. | |
+| This document was not started from a Word template, so a Word file cannot be put in its place | ఈ పత్రం Word నమూనాతో మొదలు కాలేదు, కాబట్టి దాని స్థానంలో Word ఫైల్ పెట్టలేరు | |

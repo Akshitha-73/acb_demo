@@ -35,14 +35,14 @@ import java.util.stream.Collectors;
  */
 @Service
 public class DraftService {
-    static final String CASE_RECORD = "Case record";
+    static final String CASE_RECORD = "Case record", FIXED = "fixed";
     /** Not "Witness 5: no statement recorded". */
     private static final Pattern WITNESS_LINE = Pattern.compile("(Witness \\d+)\\s*[:–-]\\s*(?!.*\\bstatement).{3,190}");
     private static final Duration AUTOSAVE_VERSION = Duration.ofMinutes(10);
 
     record Draft(UUID id, UUID caseId, DraftType type, String title, String request, String status, List<Map<String, Object>> content, int revision, Map<String, Object> seen,
                  UUID author, UUID sentBy, UUID reviewer, UUID decidedBy, UUID documentId, String documentNo, OffsetDateTime createdAt,
-                 UUID signatory, UUID signatoryOfficer, boolean signatoryConfirmed, String signatoryLine) {
+                 UUID signatory, UUID signatoryOfficer, boolean signatoryConfirmed, String signatoryLine, Integer fileNo) {
         boolean open() {
             return status.equals("draft") || status.equals("returned");
         }
@@ -58,8 +58,9 @@ public class DraftService {
     private final DraftCheck check;
     private final SectionWriter writer;
     private final WordFile word;
+    private final TemplateService templates;
 
-    DraftService(NamedParameterJdbcTemplate jdbc, CaseAccess access, AuditLog audit, ObjectMapper json, Clock clock, WorkflowService workflow, CaseRecord records, DraftCheck check, SectionWriter writer, WordFile word) {
+    DraftService(NamedParameterJdbcTemplate jdbc, CaseAccess access, AuditLog audit, ObjectMapper json, Clock clock, WorkflowService workflow, CaseRecord records, DraftCheck check, SectionWriter writer, WordFile word, TemplateService templates) {
         this.jdbc = jdbc;
         this.access = access;
         this.audit = audit;
@@ -70,6 +71,7 @@ public class DraftService {
         this.check = check;
         this.writer = writer;
         this.word = word;
+        this.templates = templates;
     }
 
     // ---------- Who may do what ----------
@@ -144,7 +146,7 @@ public class DraftService {
         return jdbc.query("select * from docs.drafts where draft_id = :id and set_aside_at is null" + (lock ? " for update" : ""), Map.of("id", draftId), (r, i) -> new Draft(draftId, r.getObject("case_id", UUID.class), DraftType.of(r.getString("draft_type")).orElseThrow(),
                 r.getString("title"), r.getString("request"), r.getString("status"), json.readValue(r.getString("content"), List.class), r.getInt("revision"), json.readValue(r.getString("case_seen"), Map.class), r.getObject("author_id", UUID.class),
                 r.getObject("sent_by", UUID.class), r.getObject("reviewer_id", UUID.class), r.getObject("decided_by", UUID.class), r.getObject("document_id", UUID.class), r.getString("document_no"), r.getObject("created_at", OffsetDateTime.class),
-                r.getObject("signatory_id", UUID.class), r.getObject("signatory_officer_id", UUID.class), r.getObject("signatory_confirmed_at") != null, r.getString("signatory_line"))).stream().findFirst();
+                r.getObject("signatory_id", UUID.class), r.getObject("signatory_officer_id", UUID.class), r.getObject("signatory_confirmed_at") != null, r.getString("signatory_line"), r.getObject("file_no", Integer.class))).stream().findFirst();
     }
 
     /** The documents part of the case page. The caller has checked that the user can open the case. */
@@ -207,7 +209,8 @@ public class DraftService {
         page.put("request", insider ? d.request() : null);
         page.put("canEdit", mayEdit(userId, d));
         page.put("canDecide", d.status().equals("in_review") && isReviewer(userId, d));
-        page.put("sections", DraftText.sections(d.type()).stream().map(s -> Map.of("key", s.key(), "heading", s.heading())).toList());
+        page.put("template", d.fileNo() == null ? null : jdbc.queryForObject("select t.name from docs.drafts d join docs.template_versions v on v.version_id = d.template_version_id join docs.templates t using (template_id) where d.draft_id = :id", Map.of("id", draftId), String.class));
+        page.put("sections", sectionsOf(d).stream().map(s -> Map.of("key", s.key(), "heading", s.heading())).toList());
         page.put("decisions", DraftText.DECISIONS);
         page.put("documents", jdbc.queryForList(CaseAccess.WITH_VISIBLE_CASES + "select o.document_id::text id, o.title from docs.draft_documents x join docs.documents o using (document_id) join visible_cases v on v.case_id = o.case_id where x.draft_id = :id order by o.title", Map.of("userId", userId, "id", draftId)));
         page.put("sentences", sentences(d));
@@ -219,6 +222,12 @@ public class DraftService {
         page.put("fingerprints", d.documentId() == null ? List.of() : jdbc.queryForList("select case when mime_type = 'application/pdf' then 'PDF' else 'Word' end kind, sha256 from docs.document_versions where document_id = :id order by version_no desc", Map.of("id", d.documentId())));
         if (d.status().equals("approved")) audit.record(userId, "view", "document_draft", draftId, d.caseId(), null, null, "Opened in ACMS");
         return page;
+    }
+
+    /** With a template, only the paragraphs that it has. */
+    private static List<DraftText.Section> sectionsOf(Draft d) {
+        if (d.fileNo() == null) return DraftText.sections(d.type());
+        return TemplateFields.sections(d.type()).stream().filter(s -> d.content().stream().anyMatch(b -> s.key().equals(b.get("key")))).toList();
     }
 
     /** Only the AI sentences that are still in the text. */
@@ -296,7 +305,7 @@ public class DraftService {
         return DraftType.of(code).filter(t -> types(caseId).contains(t.code)).orElseThrow(() -> new Problem(HttpStatus.BAD_REQUEST, "document_type_not_offered", "This document does not suit the type or stage of the case"));
     }
 
-    /** data: type, title, request, documents, evidence. */
+    /** data: type, title, request, documents, evidence, and template: the ID of a Word template, or nothing for the plain layout. */
     @Transactional
     public UUID create(UUID userId, UUID caseId, Map<String, Object> data) {
         DraftType type = requireType(userId, caseId, data.get("type"));
@@ -310,14 +319,82 @@ public class DraftService {
         // Something of another case, or withdrawn in the meantime.
         if (titles.size() != documents.size() || items.size() != evidence.size()) throw new Problem(HttpStatus.BAD_REQUEST, "source_not_available", "A document or evidence item you chose is no longer available. Choose again.");
         LocalDate today = LocalDate.now(clock.withZone(FieldReader.INDIA));
-        List<Map<String, Object>> content = DraftText.build(type, title, c, items, titles, today);
+        TemplateService.Version template = null;
+        WordTemplate.Filled filled = null;
+        if (data.get("template") instanceof String chosen && !chosen.isBlank()) {
+            try {
+                template = templates.usable(userId, UUID.fromString(chosen));
+            } catch (IllegalArgumentException e) {
+                throw new Problem(HttpStatus.NOT_FOUND, "template_not_found", "This template was not found");
+            }
+            if (template.type() != type) throw new Problem(HttpStatus.BAD_REQUEST, "template_other_type", "This template is for another kind of document");
+            filled = WordTemplate.fill(template.ready(), type, code -> TemplateFields.value(code, title, c, items, today));
+        }
+        List<Map<String, Object>> content = filled == null ? DraftText.build(type, title, c, items, titles, today) : WordTemplate.blocks(filled.file(), filled.keys());
         UUID id = jdbc.queryForObject("insert into docs.drafts(case_id, draft_type, title, request, content, case_seen, author_id) values (:case, :type, :title, :request, cast(:content as jsonb), cast(:seen as jsonb), :user) returning draft_id",
                 new MapSqlParameterSource("case", caseId).addValue("type", type.code).addValue("title", title).addValue("request", request, Types.VARCHAR).addValue("content", json.writeValueAsString(content)).addValue("seen", json.writeValueAsString(c.seen())).addValue("user", userId), UUID.class);
         documents.forEach(d -> jdbc.update("insert into docs.draft_documents values (:draft, :id)", Map.of("draft", id, "id", d)));
         evidence.forEach(e -> jdbc.update("insert into docs.draft_evidence values (:draft, :id)", Map.of("draft", id, "id", e)));
+        if (filled != null) {
+            addFile(userId, id, 1, filled.file());
+            jdbc.update("update docs.drafts set template_version_id = :version where draft_id = :id", Map.of("id", id, "version", template.id()));
+        }
         addVersion(userId, id, "created");
-        audit.record(userId, "create_draft", "document_draft", id, caseId, null, Map.of("type", type.code, "title", title, "documents", titles, "evidence", items.stream().map(e -> Objects.toString(e.number(), e.description())).toList()), "Document started");
+        audit.record(userId, "create_draft", "document_draft", id, caseId, null, Map.of("type", type.code, "title", title, "template", template == null ? "" : template.name() + ", version " + template.no(), "documents", titles, "evidence", items.stream().map(e -> Objects.toString(e.number(), e.description())).toList()), "Document started");
         return id;
+    }
+
+    private void addFile(UUID userId, UUID draftId, int no, byte[] file) {
+        jdbc.update("insert into docs.draft_files(draft_id, file_no, file, sha256, created_by) values (:id, :no, :file, :sha, :user)", Map.of("id", draftId, "no", no, "file", file, "sha", TemplateService.sha256(file), "user", userId));
+        jdbc.update("update docs.drafts set file_no = :no where draft_id = :id", Map.of("id", draftId, "no", no));
+    }
+
+    private byte[] layout(Draft d) {
+        return jdbc.queryForObject("select file from docs.draft_files where draft_id = :id and file_no = :no", Map.of("id", d.id(), "no", d.fileNo()), byte[].class);
+    }
+
+    /** The writer changed the layout in Word and uploads the file. It becomes a new version, and the final check runs again. */
+    @Transactional
+    public List<DraftCheck.Finding> upload(UUID userId, UUID draftId, Object revision, byte[] file) {
+        Draft d = requireEditor(userId, draftId);
+        if (d.fileNo() == null) throw new Problem(HttpStatus.CONFLICT, "document_no_template", "This document was not started from a Word template, so a Word file cannot be put in its place");
+        WordTemplate.requireSafe(file);
+        byte[] clean = WordTemplate.withoutMarks(file);
+        // Fields that the writer has added in Word are filled too.
+        Map<String, String> problems = WordTemplate.check(clean, d.type()).problems();
+        if (!problems.isEmpty()) throw InvalidForm.wrong(new LinkedHashMap<>(problems));
+        Details c = records.read(d.caseId());
+        Set<UUID> chosen = new HashSet<>(jdbc.queryForList("select evidence_id from docs.draft_evidence where draft_id = :id", Map.of("id", draftId), UUID.class));
+        LocalDate today = LocalDate.now(clock.withZone(FieldReader.INDIA));
+        WordTemplate.Filled filled = WordTemplate.fill(clean, d.type(), code -> TemplateFields.value(code, d.title(), c, c.evidence().stream().filter(e -> chosen.contains(e.id())).toList(), today));
+        List<Map<String, Object>> content = WordTemplate.blocks(filled.file(), filled.keys());
+        keepKeys(d, content);
+        Map<String, String> sentences = new LinkedHashMap<>();
+        jdbc.query("select sentence_id::text id, text from docs.draft_sentences where draft_id = :id", Map.of("id", draftId), r -> {
+            sentences.put(r.getString("id"), r.getString("text"));
+        });
+        Blocks.markAi(content, sentences);
+        addVersion(userId, draftId, "saved");
+        store(d, d.title(), Blocks.clean(content, sentences::get), revision);
+        int no = 1 + jdbc.queryForObject("select max(file_no) from docs.draft_files where draft_id = :id", Map.of("id", draftId), Integer.class);
+        addFile(userId, draftId, no, filled.file());
+        addVersion(userId, draftId, "uploaded");
+        audit.record(userId, "upload_draft_file", "document_draft", draftId, d.caseId(), Map.of("file", d.fileNo()), Map.of("file", no, "sha256", TemplateService.sha256(file)), "Changed Word file uploaded");
+        return findings(userId, find(draftId, false).orElseThrow());
+    }
+
+    /** The paragraphs for the AI are found again by their text, or by what they still ask for. */
+    private static void keepKeys(Draft d, List<Map<String, Object>> content) {
+        Set<Object> there = content.stream().map(b -> b.get("key")).filter(Objects::nonNull).collect(Collectors.toSet());
+        for (DraftText.Section s : TemplateFields.sections(d.type())) {
+            Optional<Map<String, Object>> old = d.content().stream().filter(b -> s.key().equals(b.get("key"))).findFirst();
+            if (old.isEmpty() || there.contains(s.key())) continue;
+            content.stream().filter(b -> "paragraph".equals(b.get("type")) && !b.containsKey("key") && (Blocks.plain(b).strip().equals(Blocks.plain(old.get()).strip()) || Blocks.plain(b).strip().equals(Blocks.toBeCompleted(s.missing())))).findFirst().ifPresent(b -> b.put("key", s.key()));
+        }
+    }
+
+    private static Problem fixedLayout() {
+        return new Problem(HttpStatus.BAD_REQUEST, "document_layout", "The layout comes from the Word template. Change the text here. To add or remove a paragraph, download the Word file, change it and upload it again.");
     }
 
     private static Set<UUID> ids(Object sent) {
@@ -343,7 +420,15 @@ public class DraftService {
         jdbc.query("select sentence_id::text, text from docs.draft_sentences where draft_id = :id", Map.of("id", draftId), r -> {
             texts.put(r.getString(1), r.getString(2));
         });
-        int revision = store(d, title, Blocks.clean(data.get("content"), texts::get), data.get("revision"));
+        List<Map<String, Object>> content = Blocks.clean(data.get("content"), texts::get);
+        if (d.fileNo() != null) {
+            if (!WordTemplate.sameLayout(d.content(), content)) throw fixedLayout();
+            for (int i = 0; i < content.size(); i++) {
+                content.get(i).remove("key");
+                if (d.content().get(i).get("key") != null) content.get(i).put("key", d.content().get(i).get("key"));
+            }
+        }
+        int revision = store(d, title, content, data.get("revision"));
         Map<String, Object> last = jdbc.queryForMap("select created_by, created_at from docs.draft_versions where draft_id = :id order by version_no desc limit 1", Map.of("id", draftId));
         boolean old = ((java.sql.Timestamp) last.get("created_at")).toInstant().isBefore(clock.instant().minus(AUTOSAVE_VERSION));
         if (old || !userId.equals(last.get("created_by"))) {
@@ -369,7 +454,7 @@ public class DraftService {
     }
 
     void addVersion(UUID userId, UUID draftId, String reason) {
-        jdbc.update("insert into docs.draft_versions(draft_id, version_no, reason, title, content, created_by) select draft_id, 1 + coalesce((select max(version_no) from docs.draft_versions v where v.draft_id = d.draft_id), 0), :reason, title, content, :user from docs.drafts d where draft_id = :id",
+        jdbc.update("insert into docs.draft_versions(draft_id, version_no, reason, title, content, created_by, file_no) select draft_id, 1 + coalesce((select max(version_no) from docs.draft_versions v where v.draft_id = d.draft_id), 0), :reason, title, content, :user, file_no from docs.drafts d where draft_id = :id",
                 Map.of("id", draftId, "reason", reason, "user", userId));
     }
 
@@ -412,6 +497,8 @@ public class DraftService {
         List<Map<String, Object>> content = versionContent(draftId, no);
         addVersion(userId, draftId, "before_restore");
         store(d, d.title(), content, data.get("revision"));
+        // The text belongs to the Word file of that time.
+        jdbc.update("update docs.drafts set file_no = (select file_no from docs.draft_versions where draft_id = :id and version_no = :no) where draft_id = :id", Map.of("id", draftId, "no", no));
         addVersion(userId, draftId, "restored");
         audit.record(userId, "restore_draft_version", "document_draft", draftId, d.caseId(), null, Map.of("version", no), "Older version restored");
     }
@@ -424,7 +511,7 @@ public class DraftService {
 
     Work writeSection(UUID userId, UUID draftId, String key) {
         Draft d = requireEditor(userId, draftId);
-        DraftText.Section section = DraftText.section(d.type(), key).orElseThrow(() -> new Problem(HttpStatus.NOT_FOUND, "section_not_in_document", "This document has no such section"));
+        DraftText.Section section = sectionsOf(d).stream().filter(s -> s.key().equals(key)).findFirst().orElseThrow(() -> new Problem(HttpStatus.NOT_FOUND, "section_not_in_document", "This document has no such section"));
         Details c = records.read(d.caseId());
         String topic = section.topic() + (d.type() == DraftType.OTHER_DOCUMENT ? ": " + d.request() : "");
         return new Work(d, userId, key, onSentence -> {
@@ -528,7 +615,18 @@ public class DraftService {
                     documents.merge(r.getString(1), r.getString(2), (a, b) -> a + "\n" + b);
                 });
         List<String> people = jdbc.queryForList("select display_name from iam.users where user_id in (:ids)", Map.of("ids", java.util.stream.Stream.of(userId, d.author(), d.sentBy(), d.reviewer()).filter(Objects::nonNull).toList()), String.class);
-        List<DraftCheck.Finding> found = new ArrayList<>(check.run(d.type(), d.content(), records.read(d.caseId()), d.seen(), documents, people, List.of(CaseRecord.day(d.createdAt().atZoneSameInstant(FieldReader.INDIA).toLocalDate()), CaseRecord.day(LocalDate.now(clock.withZone(FieldReader.INDIA))))));
+        List<Map<String, Object>> content = new ArrayList<>(d.content());
+        // Headers, text boxes and notes of the Word file are read too, so that nothing hides there.
+        String fixed = d.fileNo() == null ? "" : WordTemplate.fixedText(layout(d));
+        if (!fixed.isEmpty()) {
+            Map<String, Object> block = Blocks.text("heading", fixed);
+            block.put("id", FIXED);
+            content.add(block);
+        }
+        List<DraftCheck.Finding> found = new ArrayList<>(check.run(d.type(), content, records.read(d.caseId()), d.seen(), documents, people, List.of(CaseRecord.day(d.createdAt().atZoneSameInstant(FieldReader.INDIA).toLocalDate()), CaseRecord.day(LocalDate.now(clock.withZone(FieldReader.INDIA))))));
+        found.replaceAll(f -> FIXED.equals(f.blockId()) ? new DraftCheck.Finding(f.code(), null, f.text(), f.expected(), f.blocks()) : f);
+        if (d.fileNo() != null) for (Map<String, Object> block : d.content()) for (Matcher m = TemplateFields.ANY.matcher(Blocks.plain(block)); m.find(); )
+            if (!TemplateFields.isLate(TemplateFields.code(m.group().replaceAll("[{}]", "")))) found.add(new DraftCheck.Finding("unfinished", (String) block.get("id"), m.group(), null, "send"));
         signatureInText(d).ifPresent(block -> found.add(new DraftCheck.Finding("signature_in_text", (String) block.get("id"), Blocks.plain(block).lines().findFirst().orElse(""), null, "send")));
         return found;
     }
@@ -542,6 +640,7 @@ public class DraftService {
 
     /** Older drafts have the name of the author as their last paragraph. */
     void dropOldSignature(Draft d) {
+        if (d.fileNo() != null) return;
         signatureInText(d).ifPresent(block -> jdbc.update("update docs.drafts set content = cast(:content as jsonb), revision = revision + 1, updated_at = now() where draft_id = :id",
                 Map.of("id", d.id(), "content", json.writeValueAsString(d.content().subList(0, d.content().size() - 1)))));
     }
@@ -566,6 +665,8 @@ public class DraftService {
 
     /** signature: name and rank, or null as long as the signatory has not agreed. */
     byte[] word(Draft d, String documentNo, String signature) {
+        // While it can still be changed, the file has the place of the name and not the name, so that it can be uploaded again.
+        if (d.fileNo() != null) return WordTemplate.write(layout(d), d.content(), documentNo, d.open() ? null : signature);
         List<Map<String, Object>> content = new ArrayList<>(d.content());
         // Documents approved before there was a signatory have the name in their text.
         if (signature != null || documentNo == null) content.add(Blocks.text("paragraph", signature == null ? "Signatory: not confirmed yet" : signature));

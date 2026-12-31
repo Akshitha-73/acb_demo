@@ -181,7 +181,14 @@ docker exec acms-app java -jar app.jar demo clean-up
 docker exec acms-app java -jar app.jar demo undo-clean-up   # puts them back
 ```
 
-55 are closed with outcomes that fit their type and stage, and 35 go to five fictional officers who have no password. Six of those are overdue. Missing districts are added.
+The 12 sample chargesheets and enquiry reports, 4 of them in Telugu, are added to DEMO cases and two old sample cases:
+
+```powershell
+docker exec acms-app java -jar app.jar demo add-documents
+docker exec acms-app java -jar app.jar demo remove-documents   # withdraws them
+```
+
+The clean-up: 55 are closed with outcomes that fit their type and stage, and 35 go to five fictional officers who have no password. Six of those are overdue. Missing districts are added.
 Undo leaves the districts, and a case that somebody has worked on since. To get back exactly the old database, restore the backup.
 
 - **Audit:** the commands pass the same checks as the screens, but every entry names "System (demo setup)" and says "Approved by: project
@@ -276,7 +283,7 @@ Known faults of the AI summaries are in `docs/backlog.md`.
 | Users, Time limits, Legal sections, Search index | Administration | Access & audit |
 | Your name, at the bottom | Profile, settings, password, sign out | Top right |
 
-Reports, Data migration, and Training & handover are hidden until they are built: `docs/backlog.md`.
+Data migration, and Training & handover are hidden until they are built: `docs/backlog.md`.
 
 ## Documents written in the app
 
@@ -284,6 +291,8 @@ Reports, Data migration, and Training & handover are hidden until they are built
 The **AI document creation** menu does the same after you choose a case, and lists the documents you may open and those waiting for your review.
 
 - **Case details** come from the database. The AI writes only the paragraphs, one section at a time, and each AI sentence shows its source.
+- **Word templates:** six default layouts (format to be confirmed by ACB), and private ones that an officer uploads. Fields such as
+  `{{case_number}}` are filled in. The page lists all fields. The administrator manages the default ones under **Word templates**.
 - **Missing details** appear as `[To be completed: ...]`. Without Ollama everything works except the AI paragraphs.
 - **Signatory:** chosen from the officers who may sign. Name and rank only, not a digital signature.
 - **Review:** Every blank must be filled first. Draft, Sent for review, Returned, Approved. After approval the document is locked and gets a number and SHA-256 fingerprints.

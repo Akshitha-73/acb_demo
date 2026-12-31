@@ -448,7 +448,7 @@ class DraftTest extends RegistrationForms {
         jdbc.update("update casework.case_parties set person_name='Ramesh Chandra Gupta' where case_id=?::uuid and role_in_case='accused'", id);
         jdbc.update("insert into docs.evidence_items(case_id,evidence_no,evidence_type,description,custody_status) values (?::uuid,'EV-0099','documentary','Fictional blue ledger','collected')", id);
         String draft = create(IO, id, "witness_notice", paper(id, "Fictional room note", PAPER)), page = page(IO, draft);
-        assertThat(page).contains("Your statement is needed in this case.").doesNotContain("5,000", "1 December 2026", "Bus Depot", "Gupta", "EV-0099", "Padmavathi");
+        assertThat(page).contains("Your statement is needed in this case.").doesNotContain("5,000", "Bus Depot", "Gupta", "EV-0099", "Padmavathi").doesNotContainPattern("\\b1 December 2026");
         assertThat((List<?>) JsonPath.read(page, "$.sections")).as("the AI writes nothing here").isEmpty();
         Map<String, String> leaks = new LinkedHashMap<>();
         for (String text : List.of("It concerns Rs 5,000.", "It concerns ₹900.", "The sum was 5000.", "A bribe was asked for.", "లంచం గురించి")) leaks.put(text, "notice_amount");
@@ -731,7 +731,7 @@ class DraftTest extends RegistrationForms {
         byte[] word = signedInAs(IO).bytes("/api/drafts/" + draft + "/file?format=docx").body();
         try (XWPFDocument file = new XWPFDocument(new ByteArrayInputStream(word))) {
             assertThat(file.getHeaderList()).isNotEmpty().allSatisfy(h -> assertThat(h._getHdrFtr().xmlText()).contains("DRAFT - NOT APPROVED"));
-            assertThat(file.getHeaderList().stream().map(h -> h._getHdrFtr().xmlText()).toList().toString()).as("across the page too").contains("PowerPlusWaterMarkObject");
+            assertThat(file.getHeaderList().stream().map(h -> h._getHdrFtr().xmlText()).toList().toString()).as("across the page too, pale and diagonal").contains("PowerPlusWaterMarkObject", "rotation:315", "#dedede").doesNotContain("fillcolor=\"black\"");
             assertThat(file.getTables()).hasSizeGreaterThanOrEqualTo(2);
         }
         assertThat(signedInAs(IO).bytes("/api/drafts/" + draft + "/file?format=pdf").body()).startsWith("%PDF-".getBytes());

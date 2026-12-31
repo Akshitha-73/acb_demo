@@ -30,6 +30,10 @@ GRANT UPDATE (status, decided_by, decided_at, comments, reopened_by, reopened_at
 GRANT UPDATE (days, remind_days) ON workflow.time_limits TO acms_app;
 GRANT UPDATE (value) ON workflow.pattern_limits TO acms_app;
 GRANT INSERT, UPDATE (read_at) ON iam.notifications TO acms_app;
+-- Templates are put away, never deleted. The file of a version never changes.
+GRANT INSERT, UPDATE (deleted_at) ON docs.templates TO acms_app;
+GRANT INSERT, UPDATE (places) ON docs.template_versions TO acms_app;
+GRANT INSERT ON docs.draft_files TO acms_app;
 -- Reports are put away, never deleted.
 GRANT INSERT, UPDATE (name, spec, every, next_run_at, updated_at, deleted_at) ON reporting.saved_reports TO acms_app;
 GRANT INSERT ON reporting.saved_report_runs TO acms_app;
@@ -50,7 +54,7 @@ GRANT INSERT, UPDATE (returned_on, return_note, report_document_id, return_recor
 -- Documents written in the app. Versions and AI sentences are never changed. An approved document is also locked by a trigger.
 GRANT INSERT ON docs.drafts, docs.draft_documents, docs.draft_evidence, docs.draft_sentences, docs.draft_versions, docs.draft_comments TO acms_app;
 GRANT UPDATE (title, content, revision, case_seen, updated_at, status, sent_by, sent_at, reviewer_id, decided_by, decided_at, decision_comments, document_no, document_id, set_aside_at,
-              signatory_id, signatory_officer_id, signatory_confirmed_at, signatory_line) ON docs.drafts TO acms_app;
+              signatory_id, signatory_officer_id, signatory_confirmed_at, signatory_line, file_no, template_version_id) ON docs.drafts TO acms_app;
 GRANT UPDATE (resolved_at, resolved_by) ON docs.draft_comments TO acms_app;
 
 -- Search index, lists, agents and reports

@@ -1,0 +1,104 @@
+Format to be confirmed by ACB. These are demo layouts, not official forms.
+
+## press_note | Press note with letterhead
+# PRESS NOTE
+> Date: {{today}}
+| Case number | {{case_number}}
+| Unit | {{unit}}
+| District | {{district}}
+| Date of the incident | {{incident_date}}
+= Accused officer
+{{accused_details}}
+= Facts of the case
+{{ai_facts}}
+= Action taken
+{{ai_action}}
+= Legal sections
+{{legal_sections}}
+> {{signatory}}
+
+## witness_notice | Notice to a witness with letterhead
+# NOTICE TO A WITNESS
+> Date: {{today}}
+Reference: Case {{case_number}}
+To: [To be completed: name and address of the witness]
+Your statement is needed in this case. You are requested to come to the office below.
+| Date and time | [To be completed: date and time]
+| Place | {{unit}}
+| Officer to meet | {{officer_name}}
+| Papers to bring | [To be completed: papers to bring, or none]
+| Issued under | [To be completed: legal provision]
+> {{signatory}}
+
+## enquiry_report | Enquiry report with letterhead
+# ENQUIRY REPORT
+> Date: {{today}}
+| Case number | {{case_number}}
+| Case type | {{case_type}}
+| Unit | {{unit}}
+| Investigating officer | {{officer_name}}
+| Registered on | {{registered_on}}
+| Date of the incident | {{incident_date}}
+| Place of the incident | {{incident_place}}
+= Persons concerned
+{{accused_details}}
+= Allegation
+{{ai_allegation}}
+= Enquiry carried out
+{{ai_steps}}
+= What the papers show
+{{ai_findings}}
+= Evidence
+{{evidence_list}}
+= Recommendation
+[To be completed: recommendation of the officer]
+> {{signatory}}
+
+## government_letter | Letter to the Government with letterhead
+# LETTER TO THE GOVERNMENT
+> Date: {{today}}
+To: [To be completed: office and address in the Government]
+Subject: Case {{case_number}} ({{case_type}}) of {{unit}}
+Reference: [To be completed: earlier letter or order, or none]
+= Officer concerned
+{{accused_details}}
+= Background
+{{ai_background}}
+= Material on record
+{{ai_material}}
+= Request
+[To be completed: what the Government is asked to do]
+> {{signatory}}
+
+## chargesheet_draft | Draft chargesheet with letterhead
+# DRAFT CHARGESHEET
+> Date: {{today}}
+| Case number | {{case_number}}
+| Case type | {{case_type}}
+| Unit | {{unit}}
+| Investigating officer | {{officer_name}}
+| Registered on | {{registered_on}}
+| Date of the incident | {{incident_date}}
+| Place of the incident | {{incident_place}}
+= Accused
+{{accused_details}}
+= Legal sections
+{{legal_sections}}
+= Facts of the case
+{{ai_facts}}
+= Material collected
+{{ai_material}}
+= Witnesses
+{{witness_names}}
+= Evidence
+{{evidence_list}}
+= Opinion of the investigating officer
+[To be completed: opinion of the investigating officer]
+> {{signatory}}
+
+## other_document | Letter or note with letterhead
+# {{document_title}}
+> Date: {{today}}
+Reference: Case {{case_number}} of {{unit}}
+{{ai_main}}
+> {{signatory}}

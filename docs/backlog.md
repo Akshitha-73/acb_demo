@@ -61,21 +61,18 @@ Not built. Each needs a decision of the ACB first.
 - **Digital signatures:** an approved document has a number and a fingerprint, no signature.
 - **Voice typing**
 - **Sending by email**
-- **Templates:** Part 2 of this work. The administrator's menu will get "Default templates" with it.
 - **Official formats** for each document type.
 
 ## Hidden from the menu until they are built
 
 | Hidden page | RFP module | What is missing |
 |---|---|---|
-| Reports | 7 Unique and periodical reporting (also 3 and 9) | A query for each report, and a file to download. There is no screen |
 | Data migration | 8 Data migration | Upload, mapping, checks and import of real old data. The page showed a sample |
 | Training & handover | 13 Training and support (also 14 Deliverables) | The training plan, manuals and handover papers |
 
 The old sample pages are still in `static/app.js`, without a way to open them.
 
-Also left out: the language switch (module 11), because there are no translations, and "Default templates" for the administrator (4.1.9), which do
-not exist yet.
+Also left out: the language switch (module 11), because there are no translations.
 
 ## AI search as a chat
 
