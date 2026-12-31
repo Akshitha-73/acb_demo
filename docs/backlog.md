@@ -63,11 +63,15 @@ Not built. Each needs a decision of the ACB first.
 - **Sending by email**
 - **Official formats** for each document type.
 
+## Data migration
+
+A small demo is built. Missing for the real one: the format of the old ACMS data, documents and evidence of old cases, complaints, Discreet Enquiries,
+more than 1,000 rows in one file, and comparing totals with the old system.
+
 ## Hidden from the menu until they are built
 
 | Hidden page | RFP module | What is missing |
 |---|---|---|
-| Data migration | 8 Data migration | Upload, mapping, checks and import of real old data. The page showed a sample |
 | Training & handover | 13 Training and support (also 14 Deliverables) | The training plan, manuals and handover papers |
 
 The old sample pages are still in `static/app.js`, without a way to open them.

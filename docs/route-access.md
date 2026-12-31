@@ -258,7 +258,14 @@ An own rule (`/api/rules/mine`) is found only by its owner. For everybody else, 
 | `POST /api/admin/users/{id}/temporary-password` | no | no | no | no | no | no | no | no | no | yes | no |
 | `GET /api/admin/search-index` | no | no | no | no | no | no | no | no | no | yes | no |
 | `POST /api/admin/search-index` | no | no | no | no | no | no | no | no | no | yes | no |
-| `POST /api/migration/validate` | no | no | no | no | no | no | no | no | no | yes | no |
+| `GET /api/migration` | no | no | no | no | no | no | no | no | no | yes | no |
+| `GET /api/migration/sample` | no | no | no | no | no | no | no | no | no | yes | no |
+| `POST /api/migration` | no | no | no | no | no | no | no | no | no | yes | no |
+| `GET /api/migration/{id}` | no | no | no | no | no | no | no | no | no | yes | no |
+| `PUT /api/migration/{id}/columns` | no | no | no | no | no | no | no | no | no | yes | no |
+| `POST /api/migration/{id}/import` | no | no | no | no | no | no | no | no | no | yes | no |
+| `POST /api/migration/{id}/undo` | no | no | no | no | no | no | no | no | no | yes | no |
+| `DELETE /api/migration/{id}` | no | no | no | no | no | no | no | no | no | yes | no |
 | `GET /api/legal-sections` | no | no | no | no | no | no | no | no | no | yes | no |
 | `POST /api/legal-sections` | no | no | no | no | no | no | no | no | no | yes | no |
 | `PATCH /api/legal-sections/{id}` | no | no | no | no | no | no | no | no | no | yes | no |

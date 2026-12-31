@@ -62,7 +62,7 @@ public class StatsService {
     public static final String FACTS = CaseAccess.WITH_VISIBLE_CASES + FACTS_OF_VISIBLE;
 
     /** Without anybody's access. Only for the workflow rules, which act on a case and show it to nobody. Never use it for something a person sees. */
-    public static final String FACTS_OF_ALL = "with recursive visible_cases as (select case_id from casework.cases)" + FACTS_OF_VISIBLE;
+    public static final String FACTS_OF_ALL = "with recursive visible_cases as (select case_id from casework.cases where import_undone_at is null)" + FACTS_OF_VISIBLE;
 
     private final NamedParameterJdbcTemplate jdbc;
     private final AuditLog audit;

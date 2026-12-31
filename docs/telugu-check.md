@@ -525,3 +525,104 @@ Words in {brackets} are filled in by the app and must stay as they are.
 | Another town or village | మరో పట్టణం లేదా గ్రామం | |
 | court_result | కోర్టు ఫలితం నమోదు | |
 | case_municipality | మున్సిపాలిటీ నమోదు | |
+| Old system | పాత వ్యవస్థ | |
+| import_upload | దిగుమతి ఫైల్ అప్‌లోడ్ | |
+| import_discard | దిగుమతి ఫైల్ తీసివేత | |
+| import_cases | పాత కేసుల దిగుమతి | |
+| import_undo | దిగుమతి రద్దు | |
+| import_undone | దిగుమతి రద్దు వల్ల పక్కన పెట్టడం | |
+| import | దిగుమతి | |
+| case_import | పాత కేసుల ఫైల్ | |
+| Data migration | పాత కేసుల దిగుమతి | |
+| Bring old cases from an Excel or CSV file into ACMS. Every row is checked first, and an import can be undone. | Excel లేదా CSV ఫైల్ నుండి పాత కేసులను ACMS లోకి తీసుకురండి. ముందుగా ప్రతి వరుస తనిఖీ అవుతుంది, దిగుమతిని రద్దు చేయవచ్చు. | |
+| Download a sample file | నమూనా ఫైల్ డౌన్‌లోడ్ | |
+| 1. Choose the file | 1. ఫైల్ ఎంచుకోండి | |
+| Up to 1,000 cases and 5 MB, with headings in the first row. Only the first sheet is read. Files with macros are not taken. | 1,000 కేసులు, 5 MB వరకు. మొదటి వరుసలో శీర్షికలు ఉండాలి. మొదటి షీట్ మాత్రమే చదవబడుతుంది. మాక్రోలు ఉన్న ఫైళ్లు తీసుకోబడవు. | |
+| File | ఫైల్ | |
+| Upload and check | అప్‌లోడ్ చేసి తనిఖీ చేయండి | |
+| 2. Match the columns | 2. నిలువు వరుసలను జతచేయండి | |
+| Check that each detail comes from the right column. | ప్రతి వివరం సరైన నిలువు వరుస నుండి వస్తుందో చూడండి. | |
+| Detail in ACMS | ACMS లో వివరం | |
+| Column in the file | ఫైల్‌లో నిలువు వరుస | |
+| Example | ఉదాహరణ | |
+| Not in the file | ఫైల్‌లో లేదు | |
+| Columns that are not used | ఉపయోగించని నిలువు వరుసలు | |
+| 3. Check and import | 3. తనిఖీ చేసి దిగుమతి చేయండి | |
+| Choose a column for | వీటికి నిలువు వరుస ఎంచుకోండి | |
+| Rows in the file | ఫైల్‌లో వరుసలు | |
+| Ready to import | దిగుమతికి సిద్ధం | |
+| With mistakes | తప్పులు ఉన్నవి | |
+| Rows with mistakes are left out. Correct them in the file and upload it again. Cases that are already imported are not imported twice. | తప్పులున్న వరుసలు వదిలేయబడతాయి. ఫైల్‌లో సరిచేసి మళ్లీ అప్‌లోడ్ చేయండి. ఇప్పటికే దిగుమతి అయిన కేసులు రెండోసారి దిగుమతి కావు. | |
+| and {n} more, in the download | ఇంకా {n}, డౌన్‌లోడ్‌లో ఉన్నాయి | |
+| Download the mistakes | తప్పుల జాబితా డౌన్‌లోడ్ | |
+| Row | వరుస | |
+| Value in the file | ఫైల్‌లో విలువ | |
+| What is wrong | తప్పు ఏమిటి | |
+| Import the ready cases ({n}) | సిద్ధమైన కేసులను దిగుమతి చేయండి ({n}) | |
+| {n} cases will be added. Each gets a new case number and keeps its old number. | {n} కేసులు చేర్చబడతాయి. ప్రతిదానికి కొత్త కేసు సంఖ్య వస్తుంది, పాత సంఖ్య కూడా ఉంటుంది. | |
+| Rows left out because of mistakes: {n} | తప్పుల వల్ల వదిలేసిన వరుసలు: {n} | |
+| The officers of each range will see its cases. You can undo the import. | ప్రతి రేంజ్ అధికారులు తమ కేసులను చూడగలరు. దిగుమతిని మీరు రద్దు చేయవచ్చు. | |
+| Import now | ఇప్పుడు దిగుమతి చేయండి | |
+| Imported: {n}. Left out: {left}. | దిగుమతి అయినవి: {n}. వదిలేసినవి: {left}. | |
+| Discard this file | ఈ ఫైల్ తీసివేయండి | |
+| File discarded | ఫైల్ తీసివేయబడింది | |
+| Earlier imports | మునుపటి దిగుమతులు | |
+| Nothing has been imported yet | ఇంకా ఏదీ దిగుమతి కాలేదు | |
+| Time | సమయం | |
+| Imported | దిగుమతి అయినవి | |
+| Left out | వదిలేసినవి | |
+| State | స్థితి | |
+| Imported | దిగుమతి అయింది | |
+| Undone | రద్దు చేయబడింది | |
+| Kept, because officers had worked on them: {n} | అధికారులు పని చేసినందున ఉంచినవి: {n} | |
+| Undo import | దిగుమతి రద్దు | |
+| Import undone | దిగుమతి రద్దు అయింది | |
+| This takes back an import of {n} cases. | ఇది {n} కేసుల దిగుమతిని వెనక్కి తీసుకుంటుంది. | |
+| Cases that an officer has already worked on stay. The others are set aside: nobody sees them, and nothing is deleted. | అధికారి ఇప్పటికే పని చేసిన కేసులు ఉంటాయి. మిగిలినవి పక్కన పెట్టబడతాయి: ఎవరికీ కనిపించవు, ఏదీ తొలగించబడదు. | |
+| Old case number | పాత కేసు సంఖ్య | |
+| Case type | కేసు రకం | |
+| Range or unit | రేంజ్ లేదా యూనిట్ | |
+| District | జిల్లా | |
+| Date of registration | నమోదైన తేదీ | |
+| Summary of facts | వాస్తవాల సారాంశం | |
+| Present stage | ప్రస్తుత దశ | |
+| Closing or judgement date | ముగింపు లేదా తీర్పు తేదీ | |
+| Priority | ప్రాధాన్యత | |
+| Investigating officer | దర్యాప్తు అధికారి | |
+| Municipality | మున్సిపాలిటీ | |
+| Accused officer: name | నిందిత అధికారి: పేరు | |
+| Accused officer: designation | నిందిత అధికారి: హోదా | |
+| Accused officer: department | నిందిత అధికారి: శాఖ | |
+| Court result | కోర్టు ఫలితం | |
+| Missing | లేదు | |
+| Too long | చాలా పొడవు | |
+| Not on the list of ACMS | ACMS జాబితాలో లేదు | |
+| Not a date. Use day/month/year. | తేదీ కాదు. రోజు/నెల/సంవత్సరం వాడండి. | |
+| This date is in the future | ఈ తేదీ భవిష్యత్తులో ఉంది | |
+| This date is before 1950 | ఈ తేదీ 1950 కంటే ముందు | |
+| This old number is twice in the file | ఈ పాత సంఖ్య ఫైల్‌లో రెండుసార్లు ఉంది | |
+| Already imported | ఇప్పటికే దిగుమతి అయింది | |
+| A Discreet Enquiry cannot be imported here | డిస్క్రీట్ ఎంక్వైరీని ఇక్కడ దిగుమతి చేయలేరు | |
+| This stage does not fit the case type | ఈ దశ ఈ కేసు రకానికి సరిపోదు | |
+| Before the date of registration | నమోదైన తేదీ కంటే ముందు | |
+| A judgement needs its date | తీర్పుకు తేదీ అవసరం | |
+| No such officer in this range or unit | ఈ రేంజ్ లేదా యూనిట్‌లో అలాంటి అధికారి లేరు | |
+| A court result needs the stage Judgement | కోర్టు ఫలితానికి తీర్పు దశ అవసరం | |
+| Old case number | పాత కేసు సంఖ్య | |
+| Imported from the old system. Old number: {to} | పాత వ్యవస్థ నుండి దిగుమతి. పాత సంఖ్య: {to} | |
+| Choose an Excel or CSV file | Excel లేదా CSV ఫైల్ ఎంచుకోండి | |
+| The file is larger than 5 MB | ఫైల్ 5 MB కంటే పెద్దది | |
+| Only .xlsx and .csv files can be read | .xlsx, .csv ఫైళ్లు మాత్రమే చదవగలం | |
+| The file needs a line with headings and at least one case | ఫైల్‌లో శీర్షికల వరుస, కనీసం ఒక కేసు ఉండాలి | |
+| One file can have up to 1,000 cases | ఒక ఫైల్‌లో 1,000 కేసుల వరకు ఉండవచ్చు | |
+| The file needs 1 to 40 columns with headings | ఫైల్‌లో శీర్షికలతో 1 నుండి 40 నిలువు వరుసలు ఉండాలి | |
+| Files with macros are not taken | మాక్రోలు ఉన్న ఫైళ్లు తీసుకోబడవు | |
+| This file could not be read. Open it in Excel and save it again. | ఈ ఫైల్ చదవలేకపోయాం. Excel లో తెరిచి మళ్లీ సేవ్ చేయండి. | |
+| Save the CSV file as "CSV UTF-8" in Excel, and upload it again | CSV ఫైల్‌ను Excel లో "CSV UTF-8" గా సేవ్ చేసి మళ్లీ అప్‌లోడ్ చేయండి | |
+| This import was not found | ఈ దిగుమతి కనబడలేదు | |
+| This file was already imported or discarded | ఈ ఫైల్ ఇప్పటికే దిగుమతి అయింది లేదా తీసివేయబడింది | |
+| Each column can be used once | ప్రతి నిలువు వరుసను ఒకసారి మాత్రమే వాడవచ్చు | |
+| Choose a column for every required field first | ముందుగా ప్రతి తప్పనిసరి వివరానికి నిలువు వరుస ఎంచుకోండి | |
+| No case in this file is ready | ఈ ఫైల్‌లో ఏ కేసూ సిద్ధంగా లేదు | |
+| The check gave another result now. Look at it again. | ఇప్పుడు తనిఖీ ఫలితం మారింది. మళ్లీ చూడండి. | |
+| Only a finished import can be undone, and only once | పూర్తయిన దిగుమతిని మాత్రమే, ఒక్కసారే రద్దు చేయవచ్చు | |

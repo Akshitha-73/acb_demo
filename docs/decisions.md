@@ -292,3 +292,15 @@ Demo assumptions, to be confirmed by ACB.
 - A reopened case has no result until its next judgement.
 - The municipality comes from a list of 17 municipal corporations and "Another town or village". **The list is to be confirmed by ACB.** It can be recorded while the case is open.
 - The real cases have no court result and no municipality yet, so both reports start empty. Fictional values exist only in the test copy.
+
+## Import of old cases (piece 5)
+
+- For administrators only. The person who uploaded a file sees its rows, and only until it is imported or discarded. Then the rows are removed from the import.
+- An administrator still cannot open the new cases. The officers of the range see them under the usual rules.
+- A Discreet Enquiry is refused, because an administrator may not see one.
+- Nothing is guessed. A name that is not on a list of ACMS is a mistake, and the row is left out. Column headings are only suggested, and a person can change them.
+- A case gets a new case number of this year and keeps its old number, which can be searched.
+- The file does not say when the present stage began. So an open case is in its stage since the day of the import, and has no due date.
+- The officer comes in as a suggestion that a supervisor can change.
+- Undo needs a reason. The cases are set aside, not deleted: nobody sees them and nothing counts them. A case that somebody worked on since the import stays.
+- The format of the old ACMS data is not known: **to be confirmed by ACB**.

@@ -216,7 +216,7 @@ public class RegistrationService {
                         )
                         select c.case_id::text "caseId", c.case_no "caseNo", t.name category, m.reason, c.case_id in (select case_id from visible_cases) visible
                         from matches m join casework.cases c using (case_id) join ref.case_types t using (case_type_id)
-                        where (cast(:self as uuid) is null or c.case_id <> cast(:self as uuid))
+                        where c.import_undone_at is null and (cast(:self as uuid) is null or c.case_id <> cast(:self as uuid))
                           and (t.code <> 'DISCREET_ENQUIRY' or c.case_id in (select case_id from visible_cases))
                         order by c.case_no limit 50
                         """, new MapSqlParameterSource("userId", userId).addValue("type", form.form.name())
@@ -476,6 +476,7 @@ public class RegistrationService {
         CaseForm form = CaseForm.of(typeCode(caseId)).orElse(null);
         result.put("registration", snapshot(caseId));
         result.put("fields", form == null ? List.of() : form.fields);
+        result.put("oldNumber", jdbc.queryForList("select legacy_key from casework.cases where case_id = :id and legacy_source = 'import'", Map.of("id", caseId), String.class).stream().findFirst().orElse(null));
         result.put("canChangeOfficer", isSuggestion(caseId));
         result.put("canEdit", form != null && access.canEditCase(userId, caseId));
         result.put("canRegisterLinked", form != null && form.canLeadToCase() && endedWithNewCase(caseId) && access.registrationUnit(userId).isPresent());

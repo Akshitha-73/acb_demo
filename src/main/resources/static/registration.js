@@ -479,7 +479,7 @@ async function showCase(id) {
   mine.data = c;
   const r = c.registration, item = (title, sub, label, action) => `<div class="settings-row"><div><b>${esc(title)}</b><small>${esc(sub)}</small></div><button class="text-link" onclick="${action}">${label}</button></div>`;
   const part = (title, body) => `<div class="panel page-part"><h2>${title}</h2>${body}</div>`;
-  const rows = [[t('field.type'), named(c.category)], [t('field.unit'), named(c.unit)], [t('field.priority'), named(c.priority)], [t('case.status'), named(c.status)], [t('field.summary'), c.description, true]];
+  const rows = [...(c.oldNumber ? [[t('case.oldNumber'), c.oldNumber]] : []), [t('field.type'), named(c.category)], [t('field.unit'), named(c.unit)], [t('field.priority'), named(c.priority)], [t('case.status'), named(c.status)], [t('field.summary'), c.description, true]];
   const {extra, details} = caseRows(c);
   const actions = back + (can('document:read') ? button(t('summary.button'), `showSummary('${esc(c.caseId)}')`) : '') + (c.canRegisterLinked ? button(t('action.linked'), `openCreate({id:'${esc(c.caseId)}',no:'${esc(c.caseNo)}'})`) : '') + (c.canEdit ? button(t('action.edit'), `openEdit('${esc(c.caseId)}')`, 'btn primary') : '');
   $('#content').innerHTML = head(t('case.title') + ' ' + esc(c.caseNo), t('case.sub'), actions) + `<div class="panel">${lines(rows)}</div>` + workflowPart(c) + closurePart(c) + courtPart(c) + workPart(c) + evidencePart(c) + documentsPart(c)

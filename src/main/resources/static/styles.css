@@ -588,3 +588,5 @@ td.late{color:var(--bad-text);font-weight:600}
 .template-fields{max-height:340px;overflow:auto}.template-fields code,.template-found code{font:600 13px ui-monospace,Consolas,monospace;background:var(--soft);color:var(--ink);border-radius:4px;padding:2px 6px;display:inline-block;margin:2px 0}
 .template-place{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.paper-text mark.late{background:var(--teal-l);color:var(--teal-text)}
 @media(max-width:650px){.template-place{grid-template-columns:minmax(0,1fr)}}
+.import-columns td:nth-child(2){min-width:220px}.import-columns td{vertical-align:middle}.import-columns select{width:100%}
+@media(max-width:620px){.import-columns td:nth-child(3),.import-columns th:nth-child(3){display:none}.import-columns td:nth-child(2){min-width:150px}}

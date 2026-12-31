@@ -105,11 +105,8 @@ These did nothing, or showed the same sample figures, so they are not on the scr
 | Classification filter | AI search | A filter in `GET /api/documents` |
 | Chart period | Overview | A period in `GET /api/dashboard` |
 | Rule cards | My work | Replaced by **AI workflow rules**: see `docs/ai-rules.md` |
-| "View migration runbook" | Data migration | The runbook |
 | "Open training plan" | Training & handover | The training plan |
 | 100 reports, "Run report" | Reports | The page counts real cases now. The 100 old rows in `reporting.report_definitions` are not used |
-
-Data migration is marked **Sample preview**: its figures come from the demo data and nothing is imported.
 
 ## Sign in
 
@@ -283,7 +280,13 @@ Known faults of the AI summaries are in `docs/backlog.md`.
 | Users, Time limits, Legal sections, Search index | Administration | Access & audit |
 | Your name, at the bottom | Profile, settings, password, sign out | Top right |
 
-Data migration, and Training & handover are hidden until they are built: `docs/backlog.md`.
+Training & handover is hidden until it is built: `docs/backlog.md`.
+
+## Old cases from a file
+
+An administrator opens **Data migration** and uploads an Excel or CSV file with up to 1,000 cases. Each column is matched with a detail of ACMS.
+The page lists every mistake with its row. Rows with mistakes are left out, and nothing is guessed. The import is written at once or not at all,
+and it can be undone with a reason. Cases that an officer has worked on since then stay. "Download a sample file" gives a fictional file to try it with.
 
 ## Documents written in the app
 
@@ -327,7 +330,7 @@ Most important first:
 | 5 AI document search                   | Document repository and search answer with source references    | `GET /api/documents`, `POST /api/ai/search`        |
 | 6 AI data analytics                    | Question and database-derived demo metrics                      | `POST /api/ai/analytics`                           |
 | 7 Unique and periodical reporting      | Reports: six kinds, saved ones, schedules, Excel and PDF        | `/api/reports`                                     |
-| 8 Data migration                       | None yet: hidden from the menu                                  | `POST /api/migration/validate`                     |
+| 8 Data migration                       | Data migration: upload, match columns, check, import, undo      | `/api/migration`                                   |
 | 9 Crime, SB, Reporting, RPC sections   | Case categories, discreet enquiry, reports and RPC template     | `GET /api/cases`, `GET /api/reports`               |
 | 10 Procedural digitization             | Full complaint-to-judgement stage path                          | `GET /api/workflow`, `POST /api/cases/{caseId}/stage`  |
 | 11 Cross-cutting capabilities          | Sign-in, responsive screens, access view   | `POST /api/auth/login`, `/api/admin/users`     |
@@ -339,7 +342,7 @@ Most important first:
 
 This is a reviewable functional POC, not a production ACMS. It demonstrates navigation, synthetic data, case
 registration and updates, lifecycle transitions, basic dashboard aggregation, report previews, agent configuration,
-migration validation previews, evidence files and activity logging. Virus scanning, PDF/XLSX exports,
+import of old cases from a file, evidence files and activity logging. Virus scanning, PDF/XLSX exports,
 cryptographic audit immutability, encryption, OTP, SSO, Aadhaar, Telugu translations, geospatial
 maps, OCR, scheduled jobs and live government integrations need production services and deployment work. AI routes are
 deterministic demo responses; connect the approved self-hosted LLM, embeddings/vector index and document permissions
