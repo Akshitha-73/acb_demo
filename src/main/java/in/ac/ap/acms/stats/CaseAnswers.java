@@ -111,6 +111,7 @@ class CaseAnswers implements RecordAnswers {
         ask("(?:surprise )?check(?:ed)? (?:dates?|time)|when\\b[^?]{0,15}\\bcheck(?:ed)?|dates? of (?:the )?(?:surprise )?check", "checkedAt");
         ask("(?:when\\b[^?]{0,10}\\b)?(?:closed|closing(?! assets)|closure)(?: on| dates?)?|మూసివే" + END, "closedOn");
         ask("(?:when\\b[^?]{0,10}\\b)?(?:registered|registration)(?: on| dates?)?|నమోదైన తేదీ|ఎప్పుడు నమోద" + END, "registeredOn");
+        ask("(?:court|judge?ment) results?|convict\\w*|acquit\\w*|what did the court (?:decide|say)|(?:కోర్టు|తీర్పు) ఫలిత" + END + "|శిక్ష పడి" + END, "courtResult");
         ask("outcomes?|how did it end|ఫలిత" + END, "outcome");
         ask("(?:days? )?over-?due(?: by)?(?: days?)?|\\blate\\b|గడువు దాట" + END, "overdueDays");
         ask("(?:days?|long) (?:in|at) (?:this|the|its) (?:current |present )?stage|ఈ దశలో ఎన్ని రోజు" + END, "stageDays");

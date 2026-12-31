@@ -62,7 +62,7 @@ public class StatsService {
     public static final String FACTS = CaseAccess.WITH_VISIBLE_CASES + FACTS_OF_VISIBLE;
 
     /** Without anybody's access. Only for the workflow rules, which act on a case and show it to nobody. Never use it for something a person sees. */
-    public static final String FACTS_OF_ALL = "with recursive visible_cases as (select case_id from casework.cases)" + FACTS_OF_VISIBLE;
+    public static final String FACTS_OF_ALL = "with recursive visible_cases as (select case_id from casework.cases where import_undone_at is null)" + FACTS_OF_VISIBLE;
 
     private final NamedParameterJdbcTemplate jdbc;
     private final AuditLog audit;
@@ -274,6 +274,18 @@ public class StatsService {
                  amount
                 from listed join facts f using (case_id) join ref.case_types t on t.code = f.case_type left join ref.lifecycle_stages s on s.code = f.stage left join org.units u on u.unit_id = f.unit_id left join iam.users o on o.user_id = f.officer_id
                 order by\s""" + order + "\"daysLate\" desc nulls last, f.registered desc, f.case_no limit " + LISTED, values(userId, f).addValue("key", key, Types.VARCHAR));
+    }
+
+    /** The cases of a report, with more columns than the list behind a number. Never a complainant or a witness. */
+    public List<Map<String, Object>> listed(UUID userId, Figure f, int limit) {
+        return jdbc.queryForList(FACTS + ", chosen as (" + chosen(f) + ")" + """
+                select f.case_id::text "caseId", f.case_no id, t.name category, coalesce(u.unit_name, 'Unassigned') unit, (select label from ref.lookup_values where lookup_type = 'district' and code = f.district) district, d.name department,
+                       coalesce(o.display_name, 'Unassigned') officer, o.is_active is false and f.pending "officerInactive", s.name stage, case when f.pending then 'Active' else 'Disposed' end status, c.priority,
+                       f.registered::text registered, f.stage_since::text "stageSince", f.due::text due, (select l.label from casework.case_municipalities m join ref.lookup_values l on l.lookup_type = 'municipality' and l.locale = 'en' and l.code = m.municipality where m.case_id = f.case_id) municipality,
+                       (select initcap(m.result) from casework.court_results m where m.case_id = f.case_id and f.stage = 'JUDGEMENT') "courtResult", case when f.overdue then :today - f.due end "daysLate", f.closed::text closed
+                from (select distinct case_id from chosen) x join facts f using (case_id) join casework.cases c using (case_id) join ref.case_types t on t.code = f.case_type left join ref.lifecycle_stages s on s.code = f.stage
+                left join org.units u on u.unit_id = f.unit_id left join org.departments d on d.department_id = f.department_id left join iam.users o on o.user_id = f.officer_id
+                order by "daysLate" desc nulls last, f.registered desc, f.case_no limit :limit""", values(userId, f).addValue("limit", limit));
     }
 
     /** Every case behind a number, not only the first of the list. */

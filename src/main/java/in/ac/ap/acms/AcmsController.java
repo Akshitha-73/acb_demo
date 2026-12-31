@@ -8,6 +8,7 @@ import in.ac.ap.acms.drafting.DraftService;
 import in.ac.ap.acms.evidence.EvidenceService;
 import in.ac.ap.acms.registration.RegistrationService;
 import in.ac.ap.acms.workflow.ClosureService;
+import in.ac.ap.acms.workflow.CourtService;
 import in.ac.ap.acms.workflow.DeadlineService;
 import in.ac.ap.acms.workflow.TaskService;
 import in.ac.ap.acms.workflow.WorkflowService;
@@ -38,15 +39,17 @@ public class AcmsController {
     private final TaskService tasks;
     private final DeadlineService deadlines;
     private final ClosureService closure;
+    private final CourtService court;
     private final DraftService drafts;
     @Value("${acms.overdue-check.button}")
     private boolean checkButton;
 
     public AcmsController(JdbcTemplate jdbc, CurrentUser currentUser, CaseAccess access,
-                          NamedParameterJdbcTemplate named, RegistrationService registration, AuditLog auditLog, WorkflowService workflow, EvidenceService evidence, TaskService tasks, DeadlineService deadlines, ClosureService closure,
+                          NamedParameterJdbcTemplate named, RegistrationService registration, AuditLog auditLog, WorkflowService workflow, EvidenceService evidence, TaskService tasks, DeadlineService deadlines, ClosureService closure, CourtService court,
                           DraftService drafts) {
         this.drafts = drafts;
         this.closure = closure;
+        this.court = court;
         this.tasks = tasks;
         this.deadlines = deadlines;
         this.jdbc = jdbc;
@@ -125,7 +128,7 @@ public class AcmsController {
     @GetMapping("/cases")
     @Needs("case:read")
     public List<Map<String, Object>> listCases(@RequestParam(required = false) String q, @RequestParam(required = false) String category, @RequestParam(required = false) String stage) {
-        String sql = caseSelect() + " where (cast(:q as text) is null or concat_ws(' ',c.case_no,ct.name,u.unit_name,dep.name,officer.display_name,c.title,c.summary,(select string_agg(m.complaint_no,' ') from casework.case_complaints l join casework.complaints m using (complaint_id) where l.case_id=c.case_id)) ilike '%'||:q||'%') and (cast(:category as text) is null or ct.name=:category) and (cast(:stage as text) is null or ls.name=:stage) order by c.updated_at desc";
+        String sql = caseSelect() + " where (cast(:q as text) is null or concat_ws(' ',c.case_no,case when c.legacy_source='import' then c.legacy_key end,ct.name,u.unit_name,dep.name,officer.display_name,c.title,c.summary,(select string_agg(m.complaint_no,' ') from casework.case_complaints l join casework.complaints m using (complaint_id) where l.case_id=c.case_id)) ilike '%'||:q||'%') and (cast(:category as text) is null or ct.name=:category) and (cast(:stage as text) is null or ls.name=:stage) order by c.updated_at desc";
         return named.queryForList(sql, new MapSqlParameterSource(signedIn()).addValue("q", q, Types.VARCHAR).addValue("category", category, Types.VARCHAR).addValue("stage", stage, Types.VARCHAR));
     }
 
@@ -140,6 +143,7 @@ public class AcmsController {
         result.putAll(registration.view(currentUser.requireId(), caseId));
         result.put("workflow", workflow.view(currentUser.requireId(), caseId));
         result.put("closure", closure.view(currentUser.requireId(), caseId));
+        result.put("court", court.view(currentUser.requireId(), caseId));
         result.put("deadlines", deadlines.view(currentUser.requireId(), caseId));
         result.put("work", tasks.view(currentUser.requireId(), caseId));
         result.put("evidence", evidence.view(currentUser.requireId(), caseId));
@@ -182,35 +186,6 @@ public class AcmsController {
         return row("stages", stages.stream().map(x -> x.get("name")).toList(), "stageRows", stages, "cases", active, "escalations", escalations);
     }
 
-    @GetMapping("/reports")
-    @Needs("report:read")
-    public Map<String, Object> reports() {
-        List<Map<String, Object>> templates = jdbc.queryForList("select report_id::text id,code,name,coalesce(description,'') description from reporting.report_definitions where is_active order by name");
-        return row("templates", templates.stream().map(x -> x.get("name")).toList(), "reportRows", templates, "periods", List.of("Weekly", "Monthly", "Quarterly"), "data", dashboard());
-    }
-
-    @PostMapping("/reports/run")
-    @Needs("report:create")
-    public Map<String, Object> report(@RequestBody Map<String, Object> body) {
-        String name = str(body.getOrDefault("name", ""));
-        String period = str(body.getOrDefault("period", "Monthly"));
-        UUID id = uuidLookup("select report_id::text from reporting.report_definitions where name=? and is_active order by code limit 1", name);
-        if (id == null) throw bad("Choose a report from the list");
-        Map<String, Object> data = dashboard();
-        long rows = ((Number) data.get("total")).longValue();
-        String runId = jdbc.queryForObject("insert into reporting.report_runs(report_id,status,parameters,row_count,finished_at,requested_by) values (?,'completed',jsonb_build_object('period',?),?,now(),?) returning report_run_id::text", String.class, id, period, rows, currentUser.requireId());
-        return row("runId", runId, "name", name, "period", period, "generatedAt", LocalDateTime.now().toString(), "summary", data, "export", "Report run recorded. File export is not configured.");
-    }
-
-    @PostMapping("/migration/validate")
-    @Needs("migration:read")
-    public Map<String, Object> migration(@RequestBody(required = false) Map<String, Object> body) {
-        long count = Optional.ofNullable(jdbc.queryForObject("select count(*) from integration.legacy_records", Long.class)).orElse(0L);
-        List<Map<String, Object>> status = jdbc.queryForList("select status,count(*)::bigint count from integration.legacy_records group by status order by status");
-        long loaded = status.stream().filter(x -> "loaded".equalsIgnoreCase(str(x.get("status")))).mapToLong(x -> ((Number) x.get("count")).longValue()).sum();
-        return row("source", body == null ? "Legacy database" : body.getOrDefault("source", "Legacy database"), "status", "Read-only validation preview", "rowsRead", count, "valid", loaded, "warnings", count - loaded, "reconciliation", "No migration writes performed.", "checks", List.of("Legacy record status", "Target reference", "Case links", "Duplicate source key", "Validation errors"), "sourceStatuses", status);
-    }
-
     /**
      * DG and ADG see entries for the cases they can open. Administrators see only the types listed in the query, never a case or an AI question.
      * Sign-ins come from iam.auth_events and opened documents from docs.document_access_events. The kind is cases, views, settings or sign-in.
@@ -221,7 +196,7 @@ public class AcmsController {
     public List<Map<String, Object>> audit(@RequestParam(required = false) String action, @RequestParam(required = false) String kind) {
         return named.queryForList(CaseAccess.WITH_VISIBLE_CASES + """
                 select entries.*, exists (select 1 from audit.demo_entries x where x.entry_id::text = entries.id) demo from (
-                select ae.audit_event_id::text id, ae.occurred_at, case when ae.resource_type in ('user', 'agent', 'workflow_rule', 'legal_section', 'time_limit', 'search_index') then 'settings' when ae.action = 'view' then 'views' else 'cases' end kind, to_char(ae.occurred_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD\"T\"HH24:MI:SS') "time", coalesce(u.display_name, 'System') actor, ae.action, ae.resource_type || coalesce(' · ' || coalesce(c.case_no, m.complaint_no, changed.display_name), '') || coalesce(' · ' || i.evidence_no, '') detail,
+                select ae.audit_event_id::text id, ae.occurred_at, case when ae.resource_type in ('user', 'agent', 'workflow_rule', 'case_import', 'legal_section', 'time_limit', 'search_index') then 'settings' when ae.action = 'view' then 'views' else 'cases' end kind, to_char(ae.occurred_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD\"T\"HH24:MI:SS') "time", coalesce(u.display_name, 'System') actor, ae.action, ae.resource_type || coalesce(' · ' || coalesce(c.case_no, m.complaint_no, changed.display_name), '') || coalesce(' · ' || i.evidence_no, '') detail,
                        ae.result integrity, case when shown then ae.before_data::text end "before", case when shown then ae.after_data::text end "after", case when shown then ae.reason end reason
                 from audit.events ae
                 left join iam.users u on u.user_id = ae.actor_user_id
@@ -231,9 +206,9 @@ public class AcmsController {
                 left join casework.complaints m on ae.resource_type = 'complaint' and m.complaint_id = ae.resource_id
                 left join docs.evidence_items i on ae.resource_type = 'evidence' and i.evidence_id = ae.resource_id
                 left join casework.registration_drafts d on ae.resource_type = 'registration_draft' and d.draft_id = ae.resource_id
-                cross join lateral (select c.case_id in (select case_id from visible_cases) or ae.resource_type in ('user', 'agent', 'workflow_rule', 'legal_section', 'time_limit')
+                cross join lateral (select c.case_id in (select case_id from visible_cases) or ae.resource_type in ('user', 'agent', 'workflow_rule', 'case_import', 'legal_section', 'time_limit')
                                            or ((d.draft_id is not null or m.complaint_id is not null) and exists (select 1 from reader_roles where code in ('DG', 'ADG'))) shown) s
-                where (exists (select 1 from reader_roles) or (ae.case_id is null and ae.resource_type in ('user', 'agent', 'workflow_rule', 'legal_section', 'time_limit', 'search_index')))
+                where (exists (select 1 from reader_roles) or (ae.case_id is null and ae.resource_type in ('user', 'agent', 'workflow_rule', 'case_import', 'legal_section', 'time_limit', 'search_index')))
                   and (coalesce(t.code, d.case_type, '') <> 'DISCREET_ENQUIRY' or shown)
                 union all
                 select e.auth_event_id::text, e.occurred_at, 'sign-in', to_char(e.occurred_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD\"T\"HH24:MI:SS'), coalesce(u.display_name, 'Unknown user'), e.event_type,

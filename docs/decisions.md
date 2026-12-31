@@ -252,3 +252,61 @@ Demo assumptions, to be confirmed by ACB.
 - An earlier AI answer is never used as evidence. Only earlier questions are used, by fixed rules without AI.
 - One question about a case that the user can no longer open also hides the title of the chat, because the title can name the case.
 - Details: `docs/ai-chat.md`.
+
+## Sample documents (piece 1)
+
+- 6 chargesheets and 6 enquiry reports for the DEMO cases and two old sample cases, 4 of them in Telugu. Each says "Fictional sample".
+- The command `demo add-documents` adds them and `demo remove-documents` withdraws them. Nothing is loaded by itself. Running it twice adds nothing twice.
+- They belong to a case, so the usual access rule decides who can find them.
+
+## Reports (piece 2)
+
+- Every number comes from `StatsService`, the same code as the dashboard, and the cases behind a number come from the same query.
+- A saved report keeps only what to show, never numbers or cases. It is counted again, with the access of its owner, when it is opened. So a lost access also hides old reports.
+- Pending and overdue are always as of today, also in a report about last month. The page and the files say so.
+- A saved report belongs to one person. The DG and the administrator cannot see it. Up to 20 for each person.
+- Schedules run at 08:00 Indian time: Monday, the 1st, or the first day of January, April, July or October. If the app was off, there is one report and not several. The bell tells the owner. No email.
+- Names of complainants and witnesses are not a column. A Discreet Enquiry is counted only for people who can open it.
+- The page is in English and Telugu. The Excel and PDF files are in English, like the other downloads. Excel lists up to 5,000 cases, the page and the PDF 500.
+- The layout of official ACB reports is not known: format to be confirmed by ACB.
+
+## Word templates (piece 3)
+
+- Six default templates, one for each kind of document. **Format to be confirmed by ACB.** An administrator adds, changes and deletes them. Each change is a new version. Older versions stay, because documents were made from them.
+- A template that an officer uploads is private. The DG and the administrator cannot see it.
+- A file is taken only if it really is a .docx of up to 5 MB. Macros, embedded files and links to outside content are refused. The uploaded file is never changed.
+- The app does not guess. It shows where case details could go, and only the places that a person ticks are used.
+- The page changes text only. To change the layout, download the Word file, change it in Word and upload it. The final check then reads the new file again, with its header, footer and notes.
+- Text in a template is data. It is never an instruction to the AI.
+- The final check of press notes and witness notices also reads the fixed text of the template, and approval stays blocked until it is right.
+- Without the AI the case details are still filled in, and the AI parts stay "[To be completed]".
+- The witness notice check compares dates as dates. Before, "31 December" was taken for "1 December".
+- The draft mark across the page is now pale and diagonal in all Word files. Before, it was black in the plain layout.
+
+## Court results and municipalities (piece 4)
+
+- A court result is convicted, acquitted or other. It can be recorded only when the case is at Judgement, by the people who may edit the case. The day of the judgement is the day the case entered that stage.
+- A change of a recorded result needs a reason. The audit log keeps the old value.
+- **Conviction rate:** convicted cases out of convicted and acquitted ones. Other results, and cases without a recorded result, are left out. **DEMO ASSUMPTION, not confirmed by ACB.**
+- Officers are not compared by convictions. What a court decides is not a measure of an officer.
+- A reopened case has no result until its next judgement.
+- The municipality comes from a list of 17 municipal corporations and "Another town or village". **The list is to be confirmed by ACB.** It can be recorded while the case is open.
+- The real cases have no court result and no municipality yet, so both reports start empty. Fictional values exist only in the test copy.
+
+## Import of old cases (piece 5)
+
+- For administrators only. The person who uploaded a file sees its rows, and only until it is imported or discarded. Then the rows are removed from the import.
+- An administrator still cannot open the new cases. The officers of the range see them under the usual rules.
+- A Discreet Enquiry is refused, because an administrator may not see one.
+- Nothing is guessed. A name that is not on a list of ACMS is a mistake, and the row is left out. Column headings are only suggested, and a person can change them.
+- A case gets a new case number of this year and keeps its old number, which can be searched.
+- The file does not say when the present stage began. So an open case is in its stage since the day of the import, and has no due date.
+- The officer comes in as a suggestion that a supervisor can change.
+- Undo needs a reason. The cases are set aside, not deleted: nobody sees them and nothing counts them. A case that somebody worked on since the import stays.
+- The format of the old ACMS data is not known: **to be confirmed by ACB**.
+
+## API documentation and user manual (piece 6)
+
+- Only an administrator sees the API page. The list comes from the running app. A test compares it with `docs/route-access.md`.
+- There are four manuals: Inspector, DSP and other supervising officers, DG, and administrator. An administrator can read all four.
+- The manuals are in English only. They use pictures with fictional data.

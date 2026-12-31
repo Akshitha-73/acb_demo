@@ -435,7 +435,7 @@ function recordPart({kind, value}) {
   if (kind === 'name') return named(value);
   if (kind === 'excessPercentage') return Number(value) + '%';
   if (CASE_AMOUNTS.includes(kind)) return rupees(value);
-  return ['priority', 'status', 'outcome', 'documentType', 'evidenceStatus', 'taskStatus', 'source', 'sections', 'confidentiality'].includes(kind) ? valueName(kind, value) : value;
+  return ['priority', 'status', 'outcome', 'documentType', 'evidenceStatus', 'taskStatus', 'source', 'sections', 'confidentiality', 'courtResult', 'municipality'].includes(kind) ? valueName(kind, value) : value;
 }
 const CASE_AMOUNTS = ['amountDemanded', 'amountRecovered', 'openingAssets', 'closingAssets', 'income', 'expenditure', 'excess', 'estimatedLoss', 'unaccountedCash'];
 

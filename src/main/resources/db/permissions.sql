@@ -20,6 +20,10 @@ GRANT INSERT, UPDATE, DELETE ON iam.login_attempts TO acms_app;
 -- Cases and complaints
 GRANT INSERT, UPDATE ON casework.cases, casework.case_registrations, casework.case_assignments, casework.complaints, casework.number_counters, casework.registration_drafts,
     casework.trap_details, casework.da_details, casework.misconduct_details, casework.surprise_check_details, casework.discreet_enquiry_details, casework.regular_enquiry_details TO acms_app;
+-- Old cases from a file
+GRANT INSERT, UPDATE (lines, columns, status, rows_imported, imported_at, undone_at, undone_by, undo_reason) ON integration.case_imports TO acms_app;
+GRANT INSERT ON integration.imported_cases TO acms_app;
+GRANT INSERT, UPDATE ON casework.court_results, casework.case_municipalities TO acms_app;
 GRANT INSERT ON casework.case_handovers, casework.case_links, casework.receipts, casework.case_complaints, casework.case_receipts TO acms_app;
 GRANT INSERT, DELETE ON casework.case_parties, casework.case_legal_sections TO acms_app;
 GRANT INSERT, UPDATE ON workflow.case_stages TO acms_app;
@@ -30,6 +34,13 @@ GRANT UPDATE (status, decided_by, decided_at, comments, reopened_by, reopened_at
 GRANT UPDATE (days, remind_days) ON workflow.time_limits TO acms_app;
 GRANT UPDATE (value) ON workflow.pattern_limits TO acms_app;
 GRANT INSERT, UPDATE (read_at) ON iam.notifications TO acms_app;
+-- Templates are put away, never deleted. The file of a version never changes.
+GRANT INSERT, UPDATE (deleted_at) ON docs.templates TO acms_app;
+GRANT INSERT, UPDATE (places) ON docs.template_versions TO acms_app;
+GRANT INSERT ON docs.draft_files TO acms_app;
+-- Reports are put away, never deleted.
+GRANT INSERT, UPDATE (name, spec, every, next_run_at, updated_at, deleted_at) ON reporting.saved_reports TO acms_app;
+GRANT INSERT ON reporting.saved_report_runs TO acms_app;
 -- Only for the demo commands: see DemoCases.java and OldCases.java.
 GRANT SELECT, INSERT ON casework.demo_cleanup TO acms_app;
 GRANT UPDATE (undone_at) ON casework.demo_cleanup TO acms_app;
@@ -47,7 +58,7 @@ GRANT INSERT, UPDATE (returned_on, return_note, report_document_id, return_recor
 -- Documents written in the app. Versions and AI sentences are never changed. An approved document is also locked by a trigger.
 GRANT INSERT ON docs.drafts, docs.draft_documents, docs.draft_evidence, docs.draft_sentences, docs.draft_versions, docs.draft_comments TO acms_app;
 GRANT UPDATE (title, content, revision, case_seen, updated_at, status, sent_by, sent_at, reviewer_id, decided_by, decided_at, decision_comments, document_no, document_id, set_aside_at,
-              signatory_id, signatory_officer_id, signatory_confirmed_at, signatory_line) ON docs.drafts TO acms_app;
+              signatory_id, signatory_officer_id, signatory_confirmed_at, signatory_line, file_no, template_version_id) ON docs.drafts TO acms_app;
 GRANT UPDATE (resolved_at, resolved_by) ON docs.draft_comments TO acms_app;
 
 -- Search index, lists, agents and reports

@@ -58,6 +58,28 @@ A complaint linked to a case follows that case. An unlinked one is open to DG, A
 | `GET /api/workflow` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `GET /api/reports` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/reports/run` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/reports/file/{format}` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `GET /api/reports/ready/{runId}` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/reports/saved` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `PUT /api/reports/saved/{id}` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `DELETE /api/reports/saved/{id}` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/drafts/{id}/file` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `GET /api/templates` | yes | yes | yes | yes | yes | yes | yes | yes | yes | no | no |
+| `GET /api/templates/fields` | yes | yes | yes | yes | yes | yes | yes | yes | yes | no | no |
+| `POST /api/templates` | yes | yes | yes | yes | yes | yes | yes | yes | yes | no | no |
+| `GET /api/templates/{id}` | yes | yes | yes | yes | yes | yes | yes | yes | yes | no | no |
+| `GET /api/templates/{id}/file` | yes | yes | yes | yes | yes | yes | yes | yes | yes | no | no |
+| `POST /api/templates/{id}/versions` | yes | yes | yes | yes | yes | yes | yes | yes | yes | no | no |
+| `PUT /api/templates/{id}/places` | yes | yes | yes | yes | yes | yes | yes | yes | yes | no | no |
+| `DELETE /api/templates/{id}` | yes | yes | yes | yes | yes | yes | yes | yes | yes | no | no |
+| `GET /api/default-templates` | no | no | no | no | no | no | no | no | no | yes | no |
+| `GET /api/default-templates/fields` | no | no | no | no | no | no | no | no | no | yes | no |
+| `POST /api/default-templates` | no | no | no | no | no | no | no | no | no | yes | no |
+| `GET /api/default-templates/{id}` | no | no | no | no | no | no | no | no | no | yes | no |
+| `GET /api/default-templates/{id}/file` | no | no | no | no | no | no | no | no | no | yes | no |
+| `POST /api/default-templates/{id}/versions` | no | no | no | no | no | no | no | no | no | yes | no |
+| `PUT /api/default-templates/{id}/places` | no | no | no | no | no | no | no | no | no | yes | no |
+| `DELETE /api/default-templates/{id}` | no | no | no | no | no | no | no | no | no | yes | no |
 | `GET /api/documents` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `GET /api/documents/{id}` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `GET /api/evidence/{id}` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
@@ -137,6 +159,8 @@ Who can change the case can write a document for it. The DG can too, and an ADG 
 | `POST /api/cases/{caseId}/closure/decision` | cases | cases | cases | cases | cases | no | no | no | no | no | no |
 | `POST /api/cases/{caseId}/reopening` | cases | cases | cases | cases | no | no | no | no | no | no | no |
 | `PUT /api/cases/{caseId}/registration` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
+| `PUT /api/cases/{caseId}/court-result` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
+| `PUT /api/cases/{caseId}/municipality` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
 | `PUT /api/complaints/{id}` | assigned | assigned | assigned | assigned | cases | cases | cases | assigned | assigned | no | no |
 
 ## Registering a case
@@ -234,7 +258,16 @@ An own rule (`/api/rules/mine`) is found only by its owner. For everybody else, 
 | `POST /api/admin/users/{id}/temporary-password` | no | no | no | no | no | no | no | no | no | yes | no |
 | `GET /api/admin/search-index` | no | no | no | no | no | no | no | no | no | yes | no |
 | `POST /api/admin/search-index` | no | no | no | no | no | no | no | no | no | yes | no |
-| `POST /api/migration/validate` | no | no | no | no | no | no | no | no | no | yes | no |
+| `GET /api/routes` | no | no | no | no | no | no | no | no | no | yes | no |
+| `GET /api/routes/openapi` | no | no | no | no | no | no | no | no | no | yes | no |
+| `GET /api/migration` | no | no | no | no | no | no | no | no | no | yes | no |
+| `GET /api/migration/sample` | no | no | no | no | no | no | no | no | no | yes | no |
+| `POST /api/migration` | no | no | no | no | no | no | no | no | no | yes | no |
+| `GET /api/migration/{id}` | no | no | no | no | no | no | no | no | no | yes | no |
+| `PUT /api/migration/{id}/columns` | no | no | no | no | no | no | no | no | no | yes | no |
+| `POST /api/migration/{id}/import` | no | no | no | no | no | no | no | no | no | yes | no |
+| `POST /api/migration/{id}/undo` | no | no | no | no | no | no | no | no | no | yes | no |
+| `DELETE /api/migration/{id}` | no | no | no | no | no | no | no | no | no | yes | no |
 | `GET /api/legal-sections` | no | no | no | no | no | no | no | no | no | yes | no |
 | `POST /api/legal-sections` | no | no | no | no | no | no | no | no | no | yes | no |
 | `PATCH /api/legal-sections/{id}` | no | no | no | no | no | no | no | no | no | yes | no |

@@ -4,6 +4,8 @@ import in.ac.ap.acms.Problem;
 import org.springframework.http.HttpStatus;
 
 import java.math.BigDecimal;
+import java.time.DateTimeException;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
@@ -26,7 +28,7 @@ public record Figure(Measure measure, Group group, String caseType, UUID unitId,
     public enum Group {
         NONE, MONTH, YEAR, CASE_TYPE, UNIT, DISTRICT, DEPARTMENT, STAGE, OFFICER,
         PRIORITY("priority"), STATUS("status"), OUTCOME("outcome"), SOURCE("source"), SECTION("sections"), CONFIDENTIALITY("confidentiality"), EVIDENCE_TYPE("evidenceType"), EVIDENCE_STATUS("evidenceStatus"),
-        DOCUMENT_TYPE("documentType"), TASK_STATUS("taskStatus"), ACCUSED_DEPARTMENT("accusedDepartment"), DESIGNATION("designation"), ENQUIRY_OFFICER("enquiryOfficer"), SUPERVISOR("supervisor"), EVIDENCE_HOLDER("evidenceHolder");
+        DOCUMENT_TYPE("documentType"), TASK_STATUS("taskStatus"), ACCUSED_DEPARTMENT("accusedDepartment"), DESIGNATION("designation"), ENQUIRY_OFFICER("enquiryOfficer"), SUPERVISOR("supervisor"), EVIDENCE_HOLDER("evidenceHolder"), COURT_RESULT("courtResult"), MUNICIPALITY("municipality");
 
         /** The field that is compared, or null for the columns of the case itself. A case can have several values, and is then in several groups. */
         final CaseField field;
@@ -74,13 +76,18 @@ public record Figure(Measure measure, Group group, String caseType, UUID unitId,
     }
 
     static final String ALL = "all";
-    private static final Pattern CODE = Pattern.compile("[A-Z_]{2,40}"), PERIOD = Pattern.compile("all|this_month|last_month|last_(?:3|6|12)_months|this_year|last_year|y20\\d\\d|m20\\d\\d-(?:0[1-9]|1[0-2])");
+    private static final Pattern CODE = Pattern.compile("[A-Z_]{2,40}"), PERIOD = Pattern.compile("all|this_month|last_month|last_(?:3|6|12)_months|this_year|last_year|this_week|last_week|this_quarter|last_quarter|w20\\d\\d-\\d\\d-\\d\\d|q20\\d\\d-[1-4]|y20\\d\\d|m20\\d\\d-(?:0[1-9]|1[0-2])");
 
     public Figure {
         Objects.requireNonNull(measure);
         if (group == null) group = Group.NONE;
         if (period == null) period = ALL;
         if (!PERIOD.matcher(period).matches() || wrong(caseType) || wrong(district) || wrong(stage)) throw unknown();
+        if (period.startsWith("w20")) try {
+            LocalDate.parse(period.substring(1));
+        } catch (DateTimeException e) {
+            throw unknown();
+        }
         where = where == null ? List.of() : List.copyOf(where);
         if (where.size() > 5) throw unknown();
         if (calc != null && calc != Calc.COUNT && field == null) throw unknown();
@@ -191,17 +198,27 @@ public record Figure(Measure measure, Group group, String caseType, UUID unitId,
     }
 
     /** The first day and the last day, or nulls for all time. "Last 3 months" ends today and starts on the same day three months ago. */
-    static LocalDate[] days(String period, LocalDate today) {
-        LocalDate month = today.withDayOfMonth(1), year = today.withDayOfYear(1);
+    public static LocalDate[] days(String period, LocalDate today) {
+        LocalDate month = today.withDayOfMonth(1), year = today.withDayOfYear(1), monday = today.with(DayOfWeek.MONDAY), quarter = month.withMonth(month.getMonth().firstMonthOfQuarter().getValue());
         return switch (period) {
             case ALL -> new LocalDate[]{null, null};
             case "this_month" -> new LocalDate[]{month, today};
             case "last_month" -> new LocalDate[]{month.minusMonths(1), month.minusDays(1)};
+            case "this_week" -> new LocalDate[]{monday, today};
+            case "last_week" -> new LocalDate[]{monday.minusWeeks(1), monday.minusDays(1)};
+            case "this_quarter" -> new LocalDate[]{quarter, today};
+            case "last_quarter" -> new LocalDate[]{quarter.minusMonths(3), quarter.minusDays(1)};
             case "this_year" -> new LocalDate[]{year, today};
             case "last_year" -> new LocalDate[]{year.minusYears(1), year.minusDays(1)};
             default -> {
                 if (period.startsWith("last_")) yield new LocalDate[]{today.minusMonths(Integer.parseInt(period.split("_")[1])).plusDays(1), today};
                 if (period.startsWith("y")) yield new LocalDate[]{LocalDate.of(Integer.parseInt(period.substring(1)), 1, 1), LocalDate.of(Integer.parseInt(period.substring(1)), 12, 31)};
+                // One week, from the Monday in or before that day.
+                if (period.startsWith("w")) yield new LocalDate[]{LocalDate.parse(period.substring(1)).with(DayOfWeek.MONDAY), LocalDate.parse(period.substring(1)).with(DayOfWeek.SUNDAY)};
+                if (period.startsWith("q")) {
+                    LocalDate first = LocalDate.of(Integer.parseInt(period.substring(1, 5)), Integer.parseInt(period.substring(6)) * 3 - 2, 1);
+                    yield new LocalDate[]{first, first.plusMonths(3).minusDays(1)};
+                }
                 YearMonth m = YearMonth.parse(period.substring(1));
                 yield new LocalDate[]{m.atDay(1), m.atEndOfMonth()};
             }

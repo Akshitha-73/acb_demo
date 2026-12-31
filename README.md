@@ -105,11 +105,8 @@ These did nothing, or showed the same sample figures, so they are not on the scr
 | Classification filter | AI search | A filter in `GET /api/documents` |
 | Chart period | Overview | A period in `GET /api/dashboard` |
 | Rule cards | My work | Replaced by **AI workflow rules**: see `docs/ai-rules.md` |
-| "View migration runbook" | Data migration | The runbook |
 | "Open training plan" | Training & handover | The training plan |
-| 100 reports, "Run report" | AI analytics | A query for each report, and a file to download. Every one gave the same totals. The rows are still in `reporting.report_definitions` |
-
-Data migration is marked **Sample preview**: its figures come from the demo data and nothing is imported.
+| 100 reports, "Run report" | Reports | The page counts real cases now. The 100 old rows in `reporting.report_definitions` are not used |
 
 ## Sign in
 
@@ -181,7 +178,14 @@ docker exec acms-app java -jar app.jar demo clean-up
 docker exec acms-app java -jar app.jar demo undo-clean-up   # puts them back
 ```
 
-55 are closed with outcomes that fit their type and stage, and 35 go to five fictional officers who have no password. Six of those are overdue. Missing districts are added.
+The 12 sample chargesheets and enquiry reports, 4 of them in Telugu, are added to DEMO cases and two old sample cases:
+
+```powershell
+docker exec acms-app java -jar app.jar demo add-documents
+docker exec acms-app java -jar app.jar demo remove-documents   # withdraws them
+```
+
+The clean-up: 55 are closed with outcomes that fit their type and stage, and 35 go to five fictional officers who have no password. Six of those are overdue. Missing districts are added.
 Undo leaves the districts, and a case that somebody has worked on since. To get back exactly the old database, restore the backup.
 
 - **Audit:** the commands pass the same checks as the screens, but every entry names "System (demo setup)" and says "Approved by: project
@@ -276,7 +280,18 @@ Known faults of the AI summaries are in `docs/backlog.md`.
 | Users, Time limits, Legal sections, Search index | Administration | Access & audit |
 | Your name, at the bottom | Profile, settings, password, sign out | Top right |
 
-Reports, Data migration, and Training & handover are hidden until they are built: `docs/backlog.md`.
+**User manual** is for everybody, and **API documentation** for administrators. Training & handover is hidden until it is built: `docs/backlog.md`.
+
+## Manual and API documentation
+
+- The manual is one English text for all four users: `static/manual/manual.html`. `data-for` says who a part is for. After a change, make the PDF files again: open the page as each user and print it.
+- The API page reads routes, values and ranks from the running app. Only the descriptions are written by hand, in `api-routes.txt`. A test fails if a route is missing.
+
+## Old cases from a file
+
+An administrator opens **Data migration** and uploads an Excel or CSV file with up to 1,000 cases. Each column is matched with a detail of ACMS.
+The page lists every mistake with its row. Rows with mistakes are left out, and nothing is guessed. The import is written at once or not at all,
+and it can be undone with a reason. Cases that an officer has worked on since then stay. "Download a sample file" gives a fictional file to try it with.
 
 ## Documents written in the app
 
@@ -284,6 +299,8 @@ Reports, Data migration, and Training & handover are hidden until they are built
 The **AI document creation** menu does the same after you choose a case, and lists the documents you may open and those waiting for your review.
 
 - **Case details** come from the database. The AI writes only the paragraphs, one section at a time, and each AI sentence shows its source.
+- **Word templates:** six default layouts (format to be confirmed by ACB), and private ones that an officer uploads. Fields such as
+  `{{case_number}}` are filled in. The page lists all fields. The administrator manages the default ones under **Word templates**.
 - **Missing details** appear as `[To be completed: ...]`. Without Ollama everything works except the AI paragraphs.
 - **Signatory:** chosen from the officers who may sign. Name and rank only, not a digital signature.
 - **Review:** Every blank must be filled first. Draft, Sent for review, Returned, Approved. After approval the document is locked and gets a number and SHA-256 fingerprints.
@@ -313,12 +330,12 @@ Most important first:
 |----------------------------------------|-----------------------------------------------------------------|----------------------------------------------------|
 | 1 Case registration                    | Case register, four-step form for six case types, drafts, record detail, complaint page | `/api/registration/*`, `GET /api/cases`, `GET/PATCH /api/cases/{caseId}`, `PUT /api/cases/{caseId}/registration`, `GET/PUT /api/complaints/{id}` |
 | 2 Investigation workflow               | Stages, officer, tasks, notes, evidence, escalation and closure on the case page; bell; escalations and case counts by stage | `GET /api/workflow`, `/api/cases/{caseId}/*`, `/api/tasks/{id}`, `/api/evidence/{id}/*`, `/api/escalations/{id}/answer`, `/api/notifications` |
-| 3 Real-time MIS                        | Overview. The report catalogue has no screen                    | `GET /api/dashboard`, `GET/POST /api/reports`      |
+| 3 Real-time MIS                        | Overview and the Reports page                                    | `GET /api/dashboard`, `/api/reports`                |
 | 4 Decision dashboards                  | Case trends, categories, unit distribution                      | `GET /api/dashboard`                               |
 | 5 AI document search                   | Document repository and search answer with source references    | `GET /api/documents`, `POST /api/ai/search`        |
 | 6 AI data analytics                    | Question and database-derived demo metrics                      | `POST /api/ai/analytics`                           |
-| 7 Unique and periodical reporting      | None yet: hidden from the menu                                  | `GET /api/reports`, `POST /api/reports/run`        |
-| 8 Data migration                       | None yet: hidden from the menu                                  | `POST /api/migration/validate`                     |
+| 7 Unique and periodical reporting      | Reports: six kinds, saved ones, schedules, Excel and PDF        | `/api/reports`                                     |
+| 8 Data migration                       | Data migration: upload, match columns, check, import, undo      | `/api/migration`                                   |
 | 9 Crime, SB, Reporting, RPC sections   | Case categories, discreet enquiry, reports and RPC template     | `GET /api/cases`, `GET /api/reports`               |
 | 10 Procedural digitization             | Full complaint-to-judgement stage path                          | `GET /api/workflow`, `POST /api/cases/{caseId}/stage`  |
 | 11 Cross-cutting capabilities          | Sign-in, responsive screens, access view   | `POST /api/auth/login`, `/api/admin/users`     |
@@ -330,7 +347,7 @@ Most important first:
 
 This is a reviewable functional POC, not a production ACMS. It demonstrates navigation, synthetic data, case
 registration and updates, lifecycle transitions, basic dashboard aggregation, report previews, agent configuration,
-migration validation previews, evidence files and activity logging. Virus scanning, PDF/XLSX exports,
+import of old cases from a file, evidence files and activity logging. Virus scanning, PDF/XLSX exports,
 cryptographic audit immutability, encryption, OTP, SSO, Aadhaar, Telugu translations, geospatial
 maps, OCR, scheduled jobs and live government integrations need production services and deployment work. AI routes are
 deterministic demo responses; connect the approved self-hosted LLM, embeddings/vector index and document permissions

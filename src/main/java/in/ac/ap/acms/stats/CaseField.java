@@ -65,6 +65,9 @@ public record CaseField(String code, Kind kind, List<String> types, String sql, 
         add("priority", Kind.CHOICE, "select c.priority v from casework.cases c where c.case_id = %s", "priorit(?:y|ies)|ప్రాధాన్య" + END);
         add("status", Kind.CHOICE, "select case when z.pending then 'active' else 'disposed' end v from facts z where z.case_id = %s", "status(?:es)?|స్థితి");
         add("outcome", Kind.CHOICE, "select g.outcome v from workflow.case_stages g where g.case_id = %s and g.outcome in ('chargesheet', 'no_action', 'register_case', 'judgement') order by g.completed_at desc nulls last limit 1", "outcomes?|results? of (?:the )?cases?|ఫలిత" + END);
+        // A reopened case has no result until its next judgement.
+        add("courtResult", Kind.CHOICE, "select x.result v from casework.court_results x join facts z on z.case_id = x.case_id and z.stage = 'JUDGEMENT' where x.case_id = %s", "court results?|results? (?:in|of the) court|judge?ment results?|కోర్టు ఫలిత" + END + "|తీర్పు ఫలిత" + END);
+        add("municipality", Kind.CHOICE, "select coalesce((select l.label from ref.lookup_values l where l.lookup_type = 'municipality' and l.locale = 'en' and l.code = x.municipality), x.municipality) v from casework.case_municipalities x where x.case_id = %s", "municipalit(?:y|ies)|municipal corporations?|మున్సిపాలిటీ" + END + "|పురపాలక" + END);
         add("closedOn", Kind.DATE, "select z.closed v from facts z where z.case_id = %s", "clos(?:ing|ed on|ure) dates?|date of closure|మూసివేసిన తేదీ");
         add("registeredOn", Kind.DATE, "select z.registered v from facts z where z.case_id = %s", "registration dates?|registered on|నమోదైన తేదీ");
         add("stageDue", Kind.DATE, "select (g.due_at at time zone 'Asia/Kolkata')::date v from workflow.case_stages g where g.case_id = %s and g.status = 'in_progress'", "stage due dates?|దశ గడువు తేదీ");

@@ -33,6 +33,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         "acms.overdue-check.hourly=false",
         "acms.search.auto-index=false",
         "acms.agents.scheduled=false",
+        "acms.reports.scheduled=false",
         "acms.rules.scheduled=false",
         "acms.chats.scheduled=false",
         "acms.demo-login.enabled=true"})
@@ -95,6 +96,10 @@ abstract class ApiTest {
 
         HttpResponse<byte[]> bytes(String path) throws Exception {
             return http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).build(), HttpResponse.BodyHandlers.ofByteArray());
+        }
+
+        HttpResponse<byte[]> postForBytes(String path, String json) throws Exception {
+            return http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).header("Content-Type", "application/json").header("X-XSRF-TOKEN", csrfToken()).POST(HttpRequest.BodyPublishers.ofString(json)).build(), HttpResponse.BodyHandlers.ofByteArray());
         }
 
         /** The login page's own request. */

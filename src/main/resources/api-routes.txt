@@ -1,0 +1,204 @@
+# Sign-in and profile
+GET /api/health|Says whether the app and its database work.
+GET /api/auth/me|The signed-in user, their rank and what they may do.
+GET /api/auth/demo-users|The users of the demo sign-in list. Only when that list is on.
+POST /api/auth/login|Sign in with a username and password.
+POST /api/auth/demo-login|Sign in from the demo list. Only when that list is on.
+POST /api/auth/logout|Sign out.
+POST /api/auth/password|Change your own password.
+GET /api/profile|Your profile, contact details and settings.
+PUT /api/profile/contact|Change your contact details.
+PUT /api/profile/settings|Change your language, colours and other settings.
+GET /api/profile/photo|Your photo.
+POST /api/profile/photo|Upload your photo.
+DELETE /api/profile/photo|Remove your photo.
+GET /api/meta|Lists for the screens, such as case types and stages.
+GET /api/training|Names of planned training sessions. Not on a screen.
+# Overview, cases and complaints
+GET /api/dashboard|The figures and charts of the Overview.
+GET /api/cases|The case register. Can be filtered by text, case type and stage.
+GET /api/cases/{caseId}|One case with its stages, tasks, evidence and history. Opening it is recorded.
+PATCH /api/cases/{caseId}|Change the priority or summary of a case.
+PUT /api/cases/{caseId}/registration|Correct the registration details of a case.
+PUT /api/cases/{caseId}/court-result|Record or change the court result. A change needs a reason.
+PUT /api/cases/{caseId}/municipality|Record or change the municipality.
+GET /api/cases/{caseId}/files/{documentId}|Download a document of a case.
+GET /api/complaints/{id}|One complaint and the cases it belongs to.
+PUT /api/complaints/{id}|Correct a complaint.
+# Registering a case
+GET /api/registration/options|Lists for the registration form.
+POST /api/registration/check|Look for similar cases before registering.
+GET /api/registration/complaints|Find complaints to link to a new case.
+GET /api/registration/drafts|Your unfinished registrations.
+GET /api/registration/drafts/{id}|One unfinished registration.
+POST /api/registration/drafts|Start a registration.
+PUT /api/registration/drafts/{id}|Save an unfinished registration.
+DELETE /api/registration/drafts/{id}|Delete an unfinished registration.
+POST /api/registration/drafts/{id}/submit|Register the case. It gets its case number.
+# Investigation workflow
+GET /api/workflow|My work: your tasks, open steps, escalations and cases by stage.
+POST /api/workflow/overdue-check|Look for overdue steps now, without waiting an hour. Off unless the server allows it.
+POST /api/cases/{caseId}/stage|Move a case to another stage.
+POST /api/cases/{caseId}/assignment|Choose or change the Investigating Officer.|SP ADDITIONAL_SP DSP ADG DG
+POST /api/cases/{caseId}/tasks|Add a task.
+PATCH /api/tasks/{id}|Change or finish a task.
+POST /api/cases/{caseId}/notes|Add a progress note, or correct an earlier one.
+POST /api/cases/{caseId}/deadline|Change a due date.
+POST /api/cases/{caseId}/escalations|Report a problem to the supervisor.
+POST /api/escalations/{id}/answer|Answer an escalation.
+POST /api/cases/{caseId}/closure|Ask for closure of a case, with the final report.
+POST /api/cases/{caseId}/closure/decision|Approve a closure, or return it with comments.|SP DIG IG ADG DG
+POST /api/cases/{caseId}/reopening|Reopen a closed case.|DIG IG ADG DG
+GET /api/notifications|The entries of the bell.
+POST /api/notifications/read|Mark all entries of the bell as read.
+POST /api/notifications/{id}/read|Mark one entry of the bell as read.
+# Evidence
+POST /api/cases/{caseId}/evidence|Add evidence, with or without a file.
+POST /api/cases/{caseId}/evidence/finished|Say that all evidence is collected.
+GET /api/evidence/{id}|One piece of evidence and who held it.
+GET /api/evidence/{id}/file|Download the file of a piece of evidence.
+GET /api/evidence/{id}/preview|Show the image of a piece of evidence.
+POST /api/evidence/{id}/verify|Check that the file is exactly as it was uploaded.
+POST /api/evidence/{id}/transfers|Send evidence to another officer.
+POST /api/evidence/{id}/transfers/{transferId}/confirm|Confirm that you received the evidence.
+POST /api/evidence/{id}/transfers/{transferId}/cancel|Cancel a transfer that is not confirmed yet.
+POST /api/evidence/{id}/outside|Record that evidence went to a laboratory, a court or another office.
+POST /api/evidence/{id}/outside/{transferId}/return|Record that it came back, with the report.
+POST /api/evidence/{id}/withdraw|Withdraw evidence that was added by mistake. It stays in the history.
+# Documents written in the app
+GET /api/cases/{caseId}/draft-options|What a new document can be made from.
+POST /api/cases/{caseId}/drafts|Create a document.
+GET /api/drafts|Your documents, and the documents waiting for your review.
+GET /api/drafts/{id}|One document.
+PUT /api/drafts/{id}|Save the text of a document.
+GET /api/drafts/{id}/file|Download a document as Word or PDF.
+POST /api/drafts/{id}/file|Upload a changed Word file as a new version.
+GET /api/drafts/{id}/versions|The versions of a document.
+POST /api/drafts/{id}/versions|Keep the present text as a version.
+GET /api/drafts/{id}/versions/{no}|One earlier version.
+POST /api/drafts/{id}/versions/{no}/restore|Bring an earlier version back.
+GET /api/drafts/{id}/check|The final check before a document is sent.
+POST /api/drafts/{id}/case-seen|Say that you have seen what changed in the case since the document was started.
+POST /api/drafts/{id}/sections/{key}/write|Let the AI write one part from the record of the case.
+POST /api/drafts/{id}/suggest|Ask what could go into a place that is still to be completed.
+PUT /api/drafts/{id}/signatory|Choose who signs.
+POST /api/drafts/{id}/signatory/confirm|Confirm the name and post of the person who signs.
+POST /api/drafts/{id}/change|Ask the AI to rewrite, shorten or expand a marked text.
+POST /api/drafts/{id}/comments|Add a review comment.
+POST /api/drafts/{id}/comments/{commentId}/resolve|Mark a comment as done.
+POST /api/drafts/{id}/send|Send a document for review.
+POST /api/drafts/{id}/decision|Approve a document, or return it with comments.
+GET /api/cases/{caseId}/summary|The saved AI summary of a case.
+POST /api/cases/{caseId}/summary|Write the AI summary of a case again.
+# Word templates
+GET /api/templates|Your own templates and the default ones.
+GET /api/templates/fields|The fields that a template can have.
+POST /api/templates|Upload a template of your own.
+GET /api/templates/{id}|One template and its fields.
+GET /api/templates/{id}/file|Download a template.
+POST /api/templates/{id}/versions|Upload a new version.
+PUT /api/templates/{id}/places|Confirm the places where case details go.
+DELETE /api/templates/{id}|Delete a template of your own.
+GET /api/default-templates|The default templates.
+GET /api/default-templates/fields|The fields that a default template can have.
+POST /api/default-templates|Add a default template.
+GET /api/default-templates/{id}|One default template and its fields.
+GET /api/default-templates/{id}/file|Download a default template.
+POST /api/default-templates/{id}/versions|Upload a new version of a default template.
+PUT /api/default-templates/{id}/places|Confirm the places where case details go.
+DELETE /api/default-templates/{id}|Delete a default template.
+# AI search
+GET /api/documents|The documents you can open.
+GET /api/documents/{id}|The text of one document. Opening it is recorded.
+GET /api/ai/search/filters|Lists for the search filters.
+POST /api/ai/search|Passages that fit a question.
+POST /api/ai/search/answer|The answer to a question, sent piece by piece with its sources.
+POST /api/ai/search/report|Say that an answer is wrong.
+POST /api/ai/search/states|Whether documents are ready to be searched.
+GET /api/ai/chats|Your earlier chats.
+GET /api/ai/chats/{id}|One of your chats.
+PUT /api/ai/chats/{id}|Give a chat another name.
+DELETE /api/ai/chats/{id}|Delete a chat.
+GET /api/ai/chat-days|How long chats are kept.
+PUT /api/ai/chat-days|Change how long chats are kept.
+# AI analytics
+POST /api/ai/analytics|Answer a question about figures. The AI reads the question, and the database counts.
+GET /api/figures/options|Lists for the charts and filters.
+POST /api/figures/overview|The figures and charts of the AI analytics page.
+POST /api/figures|Count one figure.
+POST /api/figures/shown|Count a figure chosen by hand, and say what stands out.
+POST /api/figures/cases|The cases behind a number.
+POST /api/figures/download|Download a figure.
+GET /api/pattern-limits|When something counts as standing out.
+PUT /api/pattern-limits/{code}|Change when something counts as standing out.
+# Reports
+GET /api/reports|Your saved reports and the ones that are ready.
+POST /api/reports/run|Count a report.
+POST /api/reports/file/{format}|Download a report. The format is xlsx or pdf.
+GET /api/reports/ready/{runId}|Open a report made by its schedule. It is counted again.
+POST /api/reports/saved|Save a report.
+PUT /api/reports/saved/{id}|Change a saved report or its schedule.
+DELETE /api/reports/saved/{id}|Delete a saved report.
+# AI agents
+GET /api/agents|The agents you may use.
+POST /api/agents/{id}/run|Run an agent now.
+PUT /api/agents/{id}/on|Switch an agent on or off for yourself.
+GET /api/agents/runs|Earlier results.
+GET /api/agents/runs/{id}|One result.
+POST /api/agents/runs/{id}/note|Add a found item to a case as a note.
+GET /api/agents/setup|The agents of the administrator.
+POST /api/agents/describe|Turn a sentence into an agent that can be checked and saved.
+POST /api/agents|Add an agent.
+PUT /api/agents/{id}|Change an agent.
+PUT /api/agents/{id}/active|Switch an agent on or off for everybody.
+PUT /api/agents/limit|How many agents of their own a person may have.
+GET /api/agents/mine|Your own agents.
+POST /api/agents/mine/describe|Turn a sentence into an agent of your own.
+POST /api/agents/mine|Add an agent of your own.
+PUT /api/agents/mine/{id}|Change your own agent.
+DELETE /api/agents/mine/{id}|Delete your own agent.
+# AI workflow rules
+GET /api/rules/setup|The rules of the administrator.
+POST /api/rules/describe|Turn a sentence into a rule that can be checked and saved.
+POST /api/rules|Add a rule. It waits for the DG.
+PUT /api/rules/{id}|Change a rule. It waits for the DG again.
+PUT /api/rules/{id}/on|Switch a rule on or off.
+GET /api/rules|The rules, for the DG.
+GET /api/rules/{id}/preview|What a rule would have done in the last days.
+GET /api/rules/{id}/runs|What a rule did.
+POST /api/rules/{id}/decision|Approve or refuse a rule.
+PUT /api/rules/{id}/director-on|The DG stops a rule, or lets it go on.
+PUT /api/rules/limit|How many rules of their own a person may have.
+GET /api/rules/mine|Your own rules.
+POST /api/rules/mine/describe|Turn a sentence into a rule of your own.
+POST /api/rules/mine|Add a rule of your own.
+PUT /api/rules/mine/{id}|Change your own rule.
+PUT /api/rules/mine/{id}/on|Switch your own rule on or off.
+DELETE /api/rules/mine/{id}|Delete your own rule.
+GET /api/rules/mine/{id}/runs|What your own rule did.
+# Administration
+GET /api/audit|The audit log. An administrator sees entries about settings, not about cases.
+GET /api/admin/users|The users.
+GET /api/admin/new-user-options|Ranks, units and supervisors for a new user.
+POST /api/admin/users|Add a user with a temporary password.
+PUT /api/admin/users/{id}/supervisor|Choose the supervisor of a user.
+PUT /api/admin/users/{id}/active|Switch an account on or off.
+POST /api/admin/users/{id}/temporary-password|Give a user a new temporary password.
+GET /api/legal-sections|The legal sections.
+POST /api/legal-sections|Add a legal section.
+PATCH /api/legal-sections/{id}|Change a legal section.
+GET /api/time-limits|How long each step may take.
+PUT /api/time-limits/{step}|Change how long a step may take.
+GET /api/admin/search-index|Whether the documents are ready for AI search.
+POST /api/admin/search-index|Make new documents available to AI search now.
+GET /api/routes|This list.
+GET /api/routes/openapi|This list as an OpenAPI file for other programs.
+# Import of old cases
+GET /api/migration|Earlier imports.
+GET /api/migration/sample|A fictional file to try the import with.
+POST /api/migration|Upload an Excel or CSV file.
+GET /api/migration/{id}|A file that is not imported yet, with its mistakes.
+PUT /api/migration/{id}/columns|Match the columns of the file.
+POST /api/migration/{id}/import|Import the rows without mistakes.
+POST /api/migration/{id}/undo|Undo an import. Needs a reason.
+DELETE /api/migration/{id}|Discard an uploaded file.

@@ -335,3 +335,308 @@ Words in {brackets} are filled in by the app and must stay as they are.
 | No officer has an own rule yet. | ఏ అధికారికీ ఇంకా సొంత నియమం లేదు. | |
 | Due on {date} (rule “{rule}”) | గడువు తేదీ {date} (నియమం “{rule}”) | |
 | You already have the most rules allowed. Delete one first. | అనుమతించిన గరిష్ఠ నియమాలు మీకు ఉన్నాయి. ముందు ఒకటి తొలగించండి. | |
+| Reports | నివేదికలు | |
+| Every number counts only the cases you can open. Click a number to see its cases. | ప్రతి అంకె మీరు తెరవగల కేసులను మాత్రమే లెక్కిస్తుంది. కేసులు చూడటానికి అంకెపై నొక్కండి. | |
+| Kind of report | నివేదిక రకం | |
+| Case summary | కేసుల సారాంశం | |
+| Registered, disposed, pending and overdue | నమోదైన, పరిష్కరించిన, పెండింగ్, గడువు దాటిన | |
+| Pending cases | పెండింగ్ కేసులు | |
+| By stage and range, with the list | దశ, రేంజ్ వారీగా, జాబితాతో | |
+| Overdue cases | గడువు దాటిన కేసులు | |
+| The latest first, with days late | ఎక్కువ ఆలస్యమైనవి ముందు, ఆలస్యమైన రోజులతో | |
+| Officer workload | అధికారుల పని భారం | |
+| Cases of each Investigating Officer | ప్రతి దర్యాప్తు అధికారి కేసులు | |
+| Average time per stage | ఒక్కో దశకు సగటు సమయం | |
+| How many days each stage takes | ప్రతి దశకు ఎన్ని రోజులు పడుతుంది | |
+| Your own list | మీ సొంత జాబితా | |
+| Choose the columns and filters | నిలువు వరుసలు, ఫిల్టర్లు ఎంచుకోండి | |
+| My saved reports | నేను దాచిన నివేదికలు | |
+| No saved reports yet. | ఇంకా దాచిన నివేదికలు లేవు. | |
+| Ready from the schedule | షెడ్యూల్ ప్రకారం సిద్ధమైనవి | |
+| Nothing yet. The bell tells you when a report is ready. | ఇంకా ఏమీ లేదు. నివేదిక సిద్ధమైనప్పుడు గంట గుర్తు మీకు తెలియజేస్తుంది. | |
+| {every}. Next: {time} | {every}. తరువాత: {time} | |
+| No schedule | షెడ్యూల్ లేదు | |
+| Every week, on Monday | ప్రతి వారం, సోమవారం | |
+| Every month, on the 1st | ప్రతి నెల, 1వ తేదీన | |
+| Every quarter, on its first day | ప్రతి త్రైమాసికం, మొదటి రోజున | |
+| Schedule | షెడ్యూల్ | |
+| At 08:00, for the week, month or quarter that just finished. The bell tells you. No email is sent. | 08:00 గంటలకు, అప్పుడే ముగిసిన వారం, నెల లేదా త్రైమాసికానికి. గంట గుర్తు మీకు తెలియజేస్తుంది. ఈమెయిల్ పంపబడదు. | |
+| Delete report | నివేదికను తొలగించు | |
+| Delete the report {name} | {name} నివేదికను తొలగించు | |
+| Delete “{name}”? Its schedule stops too. | “{name}” తొలగించాలా? దాని షెడ్యూల్ కూడా ఆగిపోతుంది. | |
+| Report deleted | నివేదిక తొలగించబడింది | |
+| Counting the cases… | కేసులను లెక్కిస్తోంది… | |
+| Which cases | ఏ కేసులు | |
+| Choose the columns | నిలువు వరుసలను ఎంచుకోండి | |
+| The case number is always shown. Names of complainants and witnesses are never in a report. | కేసు నంబర్ ఎప్పుడూ ఉంటుంది. ఫిర్యాదుదారులు, సాక్షుల పేర్లు నివేదికలో ఎప్పుడూ ఉండవు. | |
+| Case type | కేసు రకం | |
+| Range or unit | రేంజ్ లేదా యూనిట్ | |
+| District | జిల్లా | |
+| Department | శాఖ | |
+| Investigating Officer | దర్యాప్తు అధికారి | |
+| Stage | దశ | |
+| Status | స్థితి | |
+| Priority | ప్రాధాన్యత | |
+| Registered on | నమోదైన తేదీ | |
+| In this stage since | ఈ దశలో ఎప్పటి నుండి | |
+| Due date | గడువు తేదీ | |
+| Days late | ఆలస్యమైన రోజులు | |
+| Closed on | ముగిసిన తేదీ | |
+| Download Excel | Excel డౌన్‌లోడ్ | |
+| Download PDF | PDF డౌన్‌లోడ్ | |
+| Save as my report | నా నివేదికగా దాచు | |
+| Save changes | మార్పులను దాచు | |
+| Name of the report | నివేదిక పేరు | |
+| Save | దాచు | |
+| Report saved | నివేదిక దాచబడింది | |
+| Making the file… | ఫైల్‌ను తయారు చేస్తోంది… | |
+| File downloaded | ఫైల్ డౌన్‌లోడ్ అయింది | |
+| Registered in the period | ఈ కాలంలో నమోదైనవి | |
+| Disposed in the period | ఈ కాలంలో పరిష్కరించినవి | |
+| Pending today | ఈ రోజు పెండింగ్ | |
+| Overdue today | ఈ రోజు గడువు దాటినవి | |
+| As of {date} | {date} నాటికి | |
+| Pending and overdue are as of {date}. | పెండింగ్, గడువు దాటినవి {date} నాటికి. | |
+| All time, as of {date} | మొత్తం కాలం, {date} నాటికి | |
+| Cases: {n} | కేసులు: {n} | |
+| The first {n} are shown. The Excel file has up to 5,000. | మొదటి {n} చూపబడ్డాయి. Excel ఫైల్‌లో 5,000 వరకు ఉంటాయి. | |
+| this week | ఈ వారం | |
+| last week | గత వారం | |
+| this quarter | ఈ త్రైమాసికం | |
+| last quarter | గత త్రైమాసికం | |
+| week from {date} | {date} నుండి ఒక వారం | |
+| {from} to {to} | {from} నుండి {to} వరకు | |
+| This report is ready | ఈ నివేదిక సిద్ధంగా ఉంది | |
+| This report cannot be made. Choose from the lists. | ఈ నివేదికను తయారు చేయడం కుదరదు. జాబితాల నుండి ఎంచుకోండి. | |
+| This report was not found. | ఈ నివేదిక కనబడలేదు. | |
+| You already have the most saved reports allowed. Delete one first. | అనుమతించిన గరిష్ఠ నివేదికలు మీరు దాచారు. ముందు ఒకటి తొలగించండి. | |
+| Word templates | Word నమూనాలు | |
+| My Word templates | నా Word నమూనాలు | |
+| Only you can see and use these. Use them when you create a document. | ఇవి మీకు మాత్రమే కనిపిస్తాయి, మీరు మాత్రమే వాడగలరు. పత్రం తయారు చేసేటప్పుడు వీటిని వాడండి. | |
+| Default templates for everybody. A change is a new version. Older versions stay. | అందరికీ ఉన్న సాధారణ నమూనాలు. ప్రతి మార్పు ఒక కొత్త వెర్షన్. పాత వెర్షన్లు అలాగే ఉంటాయి. | |
+| Upload a Word template | Word నమూనాను అప్‌లోడ్ చేయండి | |
+| A .docx file of up to 5 MB, without macros and without links to outside content. Your file is never changed. | 5 MB వరకు .docx ఫైల్, మాక్రోలు మరియు బయటి విషయాలకు లింకులు లేకుండా. మీ ఫైల్ ఎప్పుడూ మారదు. | |
+| Kind of document | పత్రం రకం | |
+| Name of the template | నమూనా పేరు | |
+| Word file | Word ఫైల్ | |
+| Upload | అప్‌లోడ్ | |
+| Full list of fields for this kind of document | ఈ రకం పత్రానికి ఫీల్డ్‌ల పూర్తి జాబితా | |
+| Type a field in your Word file, with the two brackets. The case details take its place, in the same font. | మీ Word ఫైల్‌లో రెండు బ్రాకెట్లతో ఫీల్డ్‌ను టైప్ చేయండి. అదే ఫాంట్‌లో కేసు వివరాలు దాని స్థానంలోకి వస్తాయి. | |
+| Field | ఫీల్డ్ | |
+| What it becomes | దాని స్థానంలో వచ్చేది | |
+| A paragraph the AI can write: {text} | AI రాయగల పేరా: {text} | |
+| My templates | నా నమూనాలు | |
+| Default templates | సాధారణ నమూనాలు | |
+| Format to be confirmed by ACB | ఫార్మాట్‌ను ACB నిర్ధారించాలి | |
+| Version | వెర్షన్ | |
+| Last change | చివరి మార్పు | |
+| Download | డౌన్‌లోడ్ | |
+| Delete template | నమూనాను తొలగించు | |
+| Delete “{name}”? Documents made from it stay. | “{name}” తొలగించాలా? దానితో చేసిన పత్రాలు అలాగే ఉంటాయి. | |
+| Template deleted | నమూనా తొలగించబడింది | |
+| No templates yet. | ఇంకా నమూనాలు లేవు. | |
+| Template uploaded | నమూనా అప్‌లోడ్ అయింది | |
+| Correct these in Word, then upload the file again: | వీటిని Wordలో సరిచేసి, ఫైల్‌ను మళ్ళీ అప్‌లోడ్ చేయండి: | |
+| {field} is not in the list of fields | {field} ఫీల్డ్‌ల జాబితాలో లేదు | |
+| {field} cannot be used in this kind of document | {field} ను ఈ రకం పత్రంలో వాడకూడదు | |
+| {field} needs a paragraph of its own, not in a table, header or footer | {field} కు సొంత పేరా కావాలి. అది పట్టిక, హెడర్ లేదా ఫుటర్‌లో ఉండకూడదు | |
+| {field} is in a text box, a note or a comment. Move it into the text | {field} టెక్స్ట్ బాక్స్, నోట్ లేదా వ్యాఖ్యలో ఉంది. దాన్ని పాఠ్యంలోకి మార్చండి | |
+| {field} can be used only once | {field} ను ఒక్కసారి మాత్రమే వాడవచ్చు | |
+| Fields in this template | ఈ నమూనాలోని ఫీల్డ్‌లు | |
+| This file has no fields. Below is where case details could go. | ఈ ఫైల్‌లో ఫీల్డ్‌లు లేవు. కేసు వివరాలు ఎక్కడ రావచ్చో కింద ఉంది. | |
+| This file has no fields, and no place for case details was found. Add fields in Word and upload a new version. | ఈ ఫైల్‌లో ఫీల్డ్‌లు లేవు, కేసు వివరాలకు చోటు కూడా కనబడలేదు. Wordలో ఫీల్డ్‌లు చేర్చి కొత్త వెర్షన్ అప్‌లోడ్ చేయండి. | |
+| Places for case details | కేసు వివరాలకు స్థలాలు | |
+| Tick each place that is right. You can choose another field. Your file is not changed. | సరైన ప్రతి స్థలాన్ని టిక్ చేయండి. వేరే ఫీల్డ్ ఎంచుకోవచ్చు. మీ ఫైల్ మారదు. | |
+| Field for {text} | {text} కోసం ఫీల్డ్ | |
+| Confirm the ticked places | టిక్ చేసిన స్థలాలను నిర్ధారించు | |
+| Places confirmed: {n} | నిర్ధారించిన స్థలాలు: {n} | |
+| New version | కొత్త వెర్షన్ | |
+| Change the file in Word and upload it here. New documents use the newest version. | ఫైల్‌ను Wordలో మార్చి ఇక్కడ అప్‌లోడ్ చేయండి. కొత్త పత్రాలు తాజా వెర్షన్‌ను వాడతాయి. | |
+| Layout | లేఅవుట్ | |
+| A template keeps its own fonts, header and footer. | నమూనా దాని ఫాంట్లు, హెడర్, ఫుటర్‌ను అలాగే ఉంచుతుంది. | |
+| Plain layout | సాదా లేఅవుట్ | |
+| You can also add headings, lists and tables on the page | పేజీలో శీర్షికలు, జాబితాలు, పట్టికలు కూడా చేర్చవచ్చు | |
+| My template, version {n} | నా నమూనా, వెర్షన్ {n} | |
+| Upload or manage my templates | నా నమూనాలను అప్‌లోడ్ లేదా నిర్వహణ | |
+| Layout from Word | Word నుండి లేఅవుట్ | |
+| Started from the template “{name}”. Here you change only the text. For the layout, download Word, change it and upload the file. | “{name}” నమూనాతో మొదలైంది. ఇక్కడ పాఠ్యం మాత్రమే మార్చవచ్చు. లేఅవుట్ కోసం Word డౌన్‌లోడ్ చేసి, మార్చి, ఫైల్‌ను అప్‌లోడ్ చేయండి. | |
+| Changed Word file | మార్చిన Word ఫైల్ | |
+| Upload as a new version | కొత్త వెర్షన్‌గా అప్‌లోడ్ చేయి | |
+| Word file uploaded and checked | Word ఫైల్ అప్‌లోడ్ అయి, తనిఖీ జరిగింది | |
+| The paragraphs come from the Word template, so they cannot be joined or removed here | పేరాలు Word నమూనా నుండి వస్తాయి, కాబట్టి వాటిని ఇక్కడ కలపడం లేదా తొలగించడం కుదరదు | |
+| Filled when the document is approved | పత్రం ఆమోదం పొందినప్పుడు నింపబడుతుంది | |
+| Accused officers with designation and department | నిందిత అధికారులు, హోదా మరియు శాఖతో | |
+| Today's date | ఈ రోజు తేదీ | |
+| Title of the document | పత్రం శీర్షిక | |
+| Document number, given at approval | పత్రం నంబర్, ఆమోదం సమయంలో ఇవ్వబడుతుంది | |
+| Name and rank of the signatory, after they agree | సంతకం చేసేవారి పేరు, హోదా, వారు అంగీకరించిన తర్వాత | |
+| Changed in Word and uploaded | Wordలో మార్చి అప్‌లోడ్ చేసినది | |
+| This is not a Word file (.docx). Old .doc files, templates (.dotx) and files with a password cannot be used. | ఇది Word ఫైల్ (.docx) కాదు. పాత .doc ఫైళ్లు, .dotx నమూనాలు, పాస్‌వర్డ్ ఉన్న ఫైళ్లు వాడలేరు. | |
+| The Word file is larger than 5 MB | Word ఫైల్ 5 MB కంటే పెద్దది | |
+| This Word file has macros. Save it as a plain .docx file without macros. | ఈ Word ఫైల్‌లో మాక్రోలు ఉన్నాయి. మాక్రోలు లేకుండా సాధారణ .docx ఫైల్‌గా సేవ్ చేయండి. | |
+| This Word file has another file inside it. Remove the embedded object. | ఈ Word ఫైల్ లోపల మరో ఫైల్ ఉంది. దాన్ని తీసివేయండి. | |
+| This Word file fetches content from outside. Remove links to other files, pictures on the internet and data sources. | ఈ Word ఫైల్ బయటి నుండి విషయాలు తెస్తుంది. ఇతర ఫైళ్లకు లింకులు, ఇంటర్నెట్ చిత్రాలు, డేటా మూలాలను తీసివేయండి. | |
+| This template was not found | ఈ నమూనా కనబడలేదు | |
+| This place is not in the file. Open the template again. | ఈ స్థలం ఫైల్‌లో లేదు. నమూనాను మళ్ళీ తెరవండి. | |
+| There are already 50 templates. Delete one first. | ఇప్పటికే 50 నమూనాలు ఉన్నాయి. ముందు ఒకటి తొలగించండి. | |
+| Choose a Word file first | ముందు Word ఫైల్‌ను ఎంచుకోండి | |
+| This template is for another kind of document | ఈ నమూనా వేరే రకం పత్రానిది | |
+| The layout comes from the Word template. Change the text here. To add or remove a paragraph, download the Word file, change it and upload it again. | లేఅవుట్ Word నమూనా నుండి వస్తుంది. ఇక్కడ పాఠ్యం మార్చండి. పేరాను చేర్చడానికి లేదా తీసివేయడానికి Word ఫైల్ డౌన్‌లోడ్ చేసి, మార్చి, మళ్ళీ అప్‌లోడ్ చేయండి. | |
+| This document was not started from a Word template, so a Word file cannot be put in its place | ఈ పత్రం Word నమూనాతో మొదలు కాలేదు, కాబట్టి దాని స్థానంలో Word ఫైల్ పెట్టలేరు | |
+| Court result and municipality | కోర్టు ఫలితం మరియు మున్సిపాలిటీ | |
+| Municipality | మున్సిపాలిటీ | |
+| Record municipality | మున్సిపాలిటీ నమోదు చేయండి | |
+| Change municipality | మున్సిపాలిటీ మార్చండి | |
+| Where the case belongs. The list is to be confirmed by ACB. | కేసు ఏ ప్రాంతానికి చెందినది. ఈ జాబితాను ACB నిర్ధారించాలి. | |
+| Judgement date | తీర్పు తేదీ | |
+| Court result | కోర్టు ఫలితం | |
+| Record court result | కోర్టు ఫలితం నమోదు చేయండి | |
+| Change court result | కోర్టు ఫలితం మార్చండి | |
+| Record only what the judgement says. | తీర్పులో ఉన్నది మాత్రమే నమోదు చేయండి. | |
+| Convicted | శిక్ష పడింది | |
+| Acquitted | నిర్దోషిగా విడుదల | |
+| Other result | ఇతర ఫలితం | |
+| Conviction rate | శిక్షల శాతం | |
+| Court | కోర్టు | |
+| Note | గమనిక | |
+| Recorded by | నమోదు చేసినవారు | |
+| The court result can be recorded when the case is at Judgement. | కేసు తీర్పు దశకు వచ్చినప్పుడు కోర్టు ఫలితం నమోదు చేయవచ్చు. | |
+| Saved | సేవ్ అయింది | |
+| Conviction rate: {n}%. {convicted} convicted of {both} convicted or acquitted. | శిక్షల శాతం: {n}%. శిక్ష పడినవి మరియు నిర్దోషిగా విడుదలైనవి కలిపి {both}, వాటిలో శిక్ష పడినవి {convicted}. | |
+| The court result can be recorded when the case is at Judgement | కేసు తీర్పు దశకు వచ్చినప్పుడు కోర్టు ఫలితం నమోదు చేయవచ్చు | |
+| Convictions | శిక్ష పడిన కేసులు | |
+| Court results and the conviction rate | కోర్టు ఫలితాలు మరియు శిక్షల శాతం | |
+| Municipality hotspots | ఎక్కువ కేసులున్న మున్సిపాలిటీలు | |
+| Where most cases come from | ఎక్కువ కేసులు ఎక్కడి నుండి వస్తున్నాయి | |
+| Conviction rate: convicted cases out of convicted and acquitted ones. Other results and cases without a recorded result are not in the rate. | శిక్షల శాతం: శిక్ష పడిన మరియు నిర్దోషిగా విడుదలైన కేసులలో శిక్ష పడినవి. ఇతర ఫలితాలు, ఫలితం నమోదు కాని కేసులు ఇందులో ఉండవు. | |
+| Reached judgement | తీర్పు వచ్చినవి | |
+| Municipality | మున్సిపాలిటీ | |
+| Court result | కోర్టు ఫలితం | |
+| Court result | కోర్టు ఫలితం | |
+| Municipality | మున్సిపాలిటీ | |
+| By court result | కోర్టు ఫలితం వారీగా | |
+| Court result | కోర్టు ఫలితం | |
+| By municipality | మున్సిపాలిటీ వారీగా | |
+| Municipality | మున్సిపాలిటీ | |
+| Chittoor | చిత్తూరు | |
+| Kakinada | కాకినాడ | |
+| Vizianagaram | విజయనగరం | |
+| Mangalagiri-Tadepalli | మంగళగిరి-తాడేపల్లి | |
+| Another town or village | మరో పట్టణం లేదా గ్రామం | |
+| court_result | కోర్టు ఫలితం నమోదు | |
+| case_municipality | మున్సిపాలిటీ నమోదు | |
+| Old system | పాత వ్యవస్థ | |
+| import_upload | దిగుమతి ఫైల్ అప్‌లోడ్ | |
+| import_discard | దిగుమతి ఫైల్ తీసివేత | |
+| import_cases | పాత కేసుల దిగుమతి | |
+| import_undo | దిగుమతి రద్దు | |
+| import_undone | దిగుమతి రద్దు వల్ల పక్కన పెట్టడం | |
+| import | దిగుమతి | |
+| case_import | పాత కేసుల ఫైల్ | |
+| Data migration | పాత కేసుల దిగుమతి | |
+| Bring old cases from an Excel or CSV file into ACMS. Every row is checked first, and an import can be undone. | Excel లేదా CSV ఫైల్ నుండి పాత కేసులను ACMS లోకి తీసుకురండి. ముందుగా ప్రతి వరుస తనిఖీ అవుతుంది, దిగుమతిని రద్దు చేయవచ్చు. | |
+| Download a sample file | నమూనా ఫైల్ డౌన్‌లోడ్ | |
+| 1. Choose the file | 1. ఫైల్ ఎంచుకోండి | |
+| Up to 1,000 cases and 5 MB, with headings in the first row. Only the first sheet is read. Files with macros are not taken. | 1,000 కేసులు, 5 MB వరకు. మొదటి వరుసలో శీర్షికలు ఉండాలి. మొదటి షీట్ మాత్రమే చదవబడుతుంది. మాక్రోలు ఉన్న ఫైళ్లు తీసుకోబడవు. | |
+| File | ఫైల్ | |
+| Upload and check | అప్‌లోడ్ చేసి తనిఖీ చేయండి | |
+| 2. Match the columns | 2. నిలువు వరుసలను జతచేయండి | |
+| Check that each detail comes from the right column. | ప్రతి వివరం సరైన నిలువు వరుస నుండి వస్తుందో చూడండి. | |
+| Detail in ACMS | ACMS లో వివరం | |
+| Column in the file | ఫైల్‌లో నిలువు వరుస | |
+| Example | ఉదాహరణ | |
+| Not in the file | ఫైల్‌లో లేదు | |
+| Columns that are not used | ఉపయోగించని నిలువు వరుసలు | |
+| 3. Check and import | 3. తనిఖీ చేసి దిగుమతి చేయండి | |
+| Choose a column for | వీటికి నిలువు వరుస ఎంచుకోండి | |
+| Rows in the file | ఫైల్‌లో వరుసలు | |
+| Ready to import | దిగుమతికి సిద్ధం | |
+| With mistakes | తప్పులు ఉన్నవి | |
+| Rows with mistakes are left out. Correct them in the file and upload it again. Cases that are already imported are not imported twice. | తప్పులున్న వరుసలు వదిలేయబడతాయి. ఫైల్‌లో సరిచేసి మళ్లీ అప్‌లోడ్ చేయండి. ఇప్పటికే దిగుమతి అయిన కేసులు రెండోసారి దిగుమతి కావు. | |
+| and {n} more, in the download | ఇంకా {n}, డౌన్‌లోడ్‌లో ఉన్నాయి | |
+| Download the mistakes | తప్పుల జాబితా డౌన్‌లోడ్ | |
+| Row | వరుస | |
+| Value in the file | ఫైల్‌లో విలువ | |
+| What is wrong | తప్పు ఏమిటి | |
+| Import the ready cases ({n}) | సిద్ధమైన కేసులను దిగుమతి చేయండి ({n}) | |
+| {n} cases will be added. Each gets a new case number and keeps its old number. | {n} కేసులు చేర్చబడతాయి. ప్రతిదానికి కొత్త కేసు సంఖ్య వస్తుంది, పాత సంఖ్య కూడా ఉంటుంది. | |
+| Rows left out because of mistakes: {n} | తప్పుల వల్ల వదిలేసిన వరుసలు: {n} | |
+| The officers of each range will see its cases. You can undo the import. | ప్రతి రేంజ్ అధికారులు తమ కేసులను చూడగలరు. దిగుమతిని మీరు రద్దు చేయవచ్చు. | |
+| Import now | ఇప్పుడు దిగుమతి చేయండి | |
+| Imported: {n}. Left out: {left}. | దిగుమతి అయినవి: {n}. వదిలేసినవి: {left}. | |
+| Discard this file | ఈ ఫైల్ తీసివేయండి | |
+| File discarded | ఫైల్ తీసివేయబడింది | |
+| Earlier imports | మునుపటి దిగుమతులు | |
+| Nothing has been imported yet | ఇంకా ఏదీ దిగుమతి కాలేదు | |
+| Time | సమయం | |
+| Imported | దిగుమతి అయినవి | |
+| Left out | వదిలేసినవి | |
+| State | స్థితి | |
+| Imported | దిగుమతి అయింది | |
+| Undone | రద్దు చేయబడింది | |
+| Kept, because officers had worked on them: {n} | అధికారులు పని చేసినందున ఉంచినవి: {n} | |
+| Undo import | దిగుమతి రద్దు | |
+| Import undone | దిగుమతి రద్దు అయింది | |
+| This takes back an import of {n} cases. | ఇది {n} కేసుల దిగుమతిని వెనక్కి తీసుకుంటుంది. | |
+| Cases that an officer has already worked on stay. The others are set aside: nobody sees them, and nothing is deleted. | అధికారి ఇప్పటికే పని చేసిన కేసులు ఉంటాయి. మిగిలినవి పక్కన పెట్టబడతాయి: ఎవరికీ కనిపించవు, ఏదీ తొలగించబడదు. | |
+| Old case number | పాత కేసు సంఖ్య | |
+| Case type | కేసు రకం | |
+| Range or unit | రేంజ్ లేదా యూనిట్ | |
+| District | జిల్లా | |
+| Date of registration | నమోదైన తేదీ | |
+| Summary of facts | వాస్తవాల సారాంశం | |
+| Present stage | ప్రస్తుత దశ | |
+| Closing or judgement date | ముగింపు లేదా తీర్పు తేదీ | |
+| Priority | ప్రాధాన్యత | |
+| Investigating officer | దర్యాప్తు అధికారి | |
+| Municipality | మున్సిపాలిటీ | |
+| Accused officer: name | నిందిత అధికారి: పేరు | |
+| Accused officer: designation | నిందిత అధికారి: హోదా | |
+| Accused officer: department | నిందిత అధికారి: శాఖ | |
+| Court result | కోర్టు ఫలితం | |
+| Missing | లేదు | |
+| Too long | చాలా పొడవు | |
+| Not on the list of ACMS | ACMS జాబితాలో లేదు | |
+| Not a date. Use day/month/year. | తేదీ కాదు. రోజు/నెల/సంవత్సరం వాడండి. | |
+| This date is in the future | ఈ తేదీ భవిష్యత్తులో ఉంది | |
+| This date is before 1950 | ఈ తేదీ 1950 కంటే ముందు | |
+| This old number is twice in the file | ఈ పాత సంఖ్య ఫైల్‌లో రెండుసార్లు ఉంది | |
+| Already imported | ఇప్పటికే దిగుమతి అయింది | |
+| A Discreet Enquiry cannot be imported here | డిస్క్రీట్ ఎంక్వైరీని ఇక్కడ దిగుమతి చేయలేరు | |
+| This stage does not fit the case type | ఈ దశ ఈ కేసు రకానికి సరిపోదు | |
+| Before the date of registration | నమోదైన తేదీ కంటే ముందు | |
+| A judgement needs its date | తీర్పుకు తేదీ అవసరం | |
+| No such officer in this range or unit | ఈ రేంజ్ లేదా యూనిట్‌లో అలాంటి అధికారి లేరు | |
+| A court result needs the stage Judgement | కోర్టు ఫలితానికి తీర్పు దశ అవసరం | |
+| Old case number | పాత కేసు సంఖ్య | |
+| Imported from the old system. Old number: {to} | పాత వ్యవస్థ నుండి దిగుమతి. పాత సంఖ్య: {to} | |
+| Choose an Excel or CSV file | Excel లేదా CSV ఫైల్ ఎంచుకోండి | |
+| The file is larger than 5 MB | ఫైల్ 5 MB కంటే పెద్దది | |
+| Only .xlsx and .csv files can be read | .xlsx, .csv ఫైళ్లు మాత్రమే చదవగలం | |
+| The file needs a line with headings and at least one case | ఫైల్‌లో శీర్షికల వరుస, కనీసం ఒక కేసు ఉండాలి | |
+| One file can have up to 1,000 cases | ఒక ఫైల్‌లో 1,000 కేసుల వరకు ఉండవచ్చు | |
+| The file needs 1 to 40 columns with headings | ఫైల్‌లో శీర్షికలతో 1 నుండి 40 నిలువు వరుసలు ఉండాలి | |
+| Files with macros are not taken | మాక్రోలు ఉన్న ఫైళ్లు తీసుకోబడవు | |
+| This file could not be read. Open it in Excel and save it again. | ఈ ఫైల్ చదవలేకపోయాం. Excel లో తెరిచి మళ్లీ సేవ్ చేయండి. | |
+| Save the CSV file as "CSV UTF-8" in Excel, and upload it again | CSV ఫైల్‌ను Excel లో "CSV UTF-8" గా సేవ్ చేసి మళ్లీ అప్‌లోడ్ చేయండి | |
+| This import was not found | ఈ దిగుమతి కనబడలేదు | |
+| This file was already imported or discarded | ఈ ఫైల్ ఇప్పటికే దిగుమతి అయింది లేదా తీసివేయబడింది | |
+| Each column can be used once | ప్రతి నిలువు వరుసను ఒకసారి మాత్రమే వాడవచ్చు | |
+| Choose a column for every required field first | ముందుగా ప్రతి తప్పనిసరి వివరానికి నిలువు వరుస ఎంచుకోండి | |
+| No case in this file is ready | ఈ ఫైల్‌లో ఏ కేసూ సిద్ధంగా లేదు | |
+| The check gave another result now. Look at it again. | ఇప్పుడు తనిఖీ ఫలితం మారింది. మళ్లీ చూడండి. | |
+| Only a finished import can be undone, and only once | పూర్తయిన దిగుమతిని మాత్రమే, ఒక్కసారే రద్దు చేయవచ్చు | |
+| User manual | వినియోగదారు మార్గదర్శి | |
+| For: {who}. The manual is in English. | వీరి కోసం: {who}. మార్గదర్శి ఇంగ్లీషులో ఉంది. | |
+| Manual for | ఎవరి కోసం | |
+| Inspector | ఇన్‌స్పెక్టర్ | |
+| DSP and other supervising officers | DSP, ఇతర పర్యవేక్షక అధికారులు | |
+| Director General | డైరెక్టర్ జనరల్ | |
+| Administrator | అడ్మినిస్ట్రేటర్ | |
+| Download as PDF | PDF గా డౌన్‌లోడ్ | |
+| API documentation | API పత్రాలు | |
+| All {n} addresses of the server, and who may use them. In English, for developers. | సర్వర్ యొక్క {n} చిరునామాలు, వాటిని ఎవరు వాడవచ్చో. డెవలపర్ల కోసం, ఇంగ్లీషులో. | |
+| Download OpenAPI file | OpenAPI ఫైల్ డౌన్‌లోడ్ | |
+| Search by address, word or rank | చిరునామా, పదం లేదా హోదాతో వెతకండి | |
+| Nothing fits. | ఏదీ సరిపోలేదు. | |
+| Help | సహాయం | |

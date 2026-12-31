@@ -1,0 +1,383 @@
+# The fictional chargesheets and enquiry reports of the demo: "demo add-documents" puts them into the cases.
+# "## case | type | title" starts a document and "--- page" a new page. {n} is the date n days after the case was registered.
+## DEMO-003 | chargesheet | Chargesheet
+FICTIONAL SAMPLE. No real person, office or case.
+CHARGESHEET
+Case: DEMO-003, Demo Range A
+Subject: Bribe demanded for a trade permit
+Registered on: {0}
+Filed on: {38}
+
+Accused
+Accused 1: K. Venkata Sample, Licence Clerk, Sample Town Trade Office. He was arrested on {4} and released on bail on {11}.
+
+Legal section
+Section 7 of the Prevention of Corruption Act, 1988.
+--- page
+Facts of the case
+The complainant runs a small bakery and applied for a trade permit on {-20}. The file was complete, but it stayed on the desk of Accused 1 for 18 days.
+On {-1}, Accused 1 asked the complainant for ₹8,000 to send the file to the Permit Officer. The complainant did not want to pay and came to the Range A office.
+
+The trap
+The trap was laid on {4} at 3:15 pm at the Sample Town Trade Office. Accused 1 asked for the money again and took ₹8,000 from the complainant. The money was sixteen notes of ₹500. The notes were found in the left shirt pocket of Accused 1. Their numbers matched the list made before the trap.
+The hand-wash of both hands turned pink. The wash was sealed in two bottles and sent to the laboratory on {5}.
+--- page
+Evidence
+1. Sixteen marked notes of ₹500, total ₹8,000
+2. Two sealed bottles with the hand-wash
+3. Laboratory report of {24}, which found marking powder in both bottles
+4. The permit file, with no entry for 18 days
+5. A phone recording of 2 minutes made by the complainant on {-1}
+
+Witnesses
+Witness 1: the complainant
+Witness 2 and Witness 3: mediators at the trap
+Witness 4: the Permit Officer, who says that he never saw the file
+Witness 5: the laboratory officer
+--- page
+Result of the investigation
+Accused 1 says that the money was the permit fee. The fee is only ₹500 and is paid at the counter, not to a clerk. Nobody gave the complainant a receipt.
+The demand, the taking and the finding of the money are supported by the evidence. The sanction for prosecution was received on {33}.
+The court is asked to try Accused 1 under Section 7 of the Prevention of Corruption Act, 1988.
+## DEMO-004 | chargesheet | Chargesheet
+FICTIONAL SAMPLE. No real person, office or case.
+CHARGESHEET
+Case: DEMO-004, Demo Range A
+Subject: Undeclared property purchase
+Registered on: {0}
+Filed on: {55}
+
+Accused
+Accused 1: P. Raghava Sample, Assistant Engineer, Sample Irrigation Division.
+
+Legal section
+Section 13(1)(b) read with Section 13(2) of the Prevention of Corruption Act, 1988.
+
+Period that was checked: 1 April 2016 to 31 March 2026
+--- page
+Assets and income
+Assets at the start of the period: ₹6 lakh
+Assets at the end of the period: ₹1 crore 21 lakh
+Assets gained in the period: ₹1 crore 15 lakh
+Income from all known sources: ₹72 lakh
+Expenditure in the period: ₹31 lakh
+Likely savings, which are income less expenditure: ₹41 lakh
+Assets out of proportion to income: ₹74 lakh
+--- page
+The property that was not declared
+Accused 1 bought a house plot of 300 square yards in Sample Nagar in 2021 for ₹46 lakh. The sale deed is in the name of his brother-in-law. The brother-in-law earns ₹14,000 a month and could not explain where the money came from.
+₹38 lakh of the price was paid in cash. Accused 1 did not tell his department about the purchase, although the service rules ask for it.
+
+Searches
+The house of Accused 1 was searched on {9}. The team found the sale deed, ₹3 lakh in cash and 210 grams of gold. The bank locker was opened on {12} and was empty.
+--- page
+Evidence
+1. Sale deed of the plot, 2021
+2. Bank statements of three accounts
+3. Income tax returns for ten years
+4. Valuation report of the house, dated {30}
+5. Property statements given to the department, without the plot
+
+Witnesses
+Witness 1: the sub-registrar
+Witness 2: the seller of the plot
+Witness 3: the brother-in-law
+Witness 4: the bank manager
+Witness 5: the valuer
+
+Result of the investigation
+Accused 1 says that the plot belongs to his brother-in-law. The bank statements show that ₹8 lakh of the price came from the account of Accused 1. He has not explained assets of ₹74 lakh.
+The sanction for prosecution was received on {50}.
+## DEMO-007 | chargesheet | అభియోగ పత్రం
+కల్పిత నమూనా. నిజమైన వ్యక్తి, కార్యాలయం లేదా కేసు కాదు.
+అభియోగ పత్రం
+కేసు: DEMO-007, డెమో రేంజ్ C
+విషయం: లైసెన్స్ పునరుద్ధరణకు లంచం డిమాండ్
+నమోదు తేదీ: {0}
+దాఖలు చేసిన తేదీ: {45}
+
+నిందితుడు
+నిందితుడు 1: ఎస్. మోహన్ నమూనా, సీనియర్ అసిస్టెంట్, నమూనా లైసెన్స్ కార్యాలయం.
+
+చట్టపరమైన సెక్షన్
+అవినీతి నిరోధక చట్టం, 1988 లోని సెక్షన్ 7.
+--- page
+కేసు వివరాలు
+ఫిర్యాదుదారు మందుల దుకాణం నడుపుతారు. లైసెన్స్ పునరుద్ధరణ కోసం {-15} న దరఖాస్తు చేశారు. ఫైలు పంపడానికి నిందితుడు 1 {-2} న ₹12,000 డిమాండ్ చేశాడు. ఫిర్యాదుదారు బతిమాలడంతో మొత్తాన్ని ₹10,000 కు తగ్గించాడు.
+
+ట్రాప్
+{3} న ఉదయం 11:40 గంటలకు లైసెన్స్ కార్యాలయం దగ్గర ఉన్న టీ దుకాణంలో ట్రాప్ జరిగింది. నిందితుడు 1 ₹10,000 తీసుకున్నాడు. ఆ డబ్బు ₹500 నోట్లు ఇరవై. నోట్లు అతని హ్యాండ్ బ్యాగ్‌లో దొరికాయి. నోట్ల నంబర్లు ముందుగా రాసిన జాబితాతో సరిపోయాయి.
+కుడి చేతి కడిగిన నీరు గులాబీ రంగులోకి మారింది. ఎడమ చేతి నీరు రంగు మారలేదు.
+--- page
+సాక్ష్యాలు
+1. ₹500 నోట్లు ఇరవై, మొత్తం ₹10,000
+2. చేతులు కడిగిన నీటి సీసాలు రెండు
+3. {21} నాటి ప్రయోగశాల నివేదిక
+4. లైసెన్స్ ఫైలు
+5. టీ దుకాణం కెమెరా వీడియో
+
+సాక్షులు
+సాక్షి 1: ఫిర్యాదుదారు
+సాక్షి 2, సాక్షి 3: మధ్యవర్తులు
+సాక్షి 4: టీ దుకాణం యజమాని
+--- page
+దర్యాప్తు ఫలితం
+డబ్బు తన అప్పు తిరిగి ఇచ్చినదని నిందితుడు 1 చెప్పాడు. అప్పుకు ఎలాంటి పత్రం చూపలేదు. ఫిర్యాదుదారు తాను ఎప్పుడూ అప్పు తీసుకోలేదని చెప్పారు.
+విచారణకు అనుమతి {40} న వచ్చింది. నిందితుడు 1 పై సెక్షన్ 7 కింద విచారణ జరపాలని కోర్టును కోరుతున్నాము.
+## DEMO-008 | chargesheet | Chargesheet, prepared for filing
+FICTIONAL SAMPLE. No real person, office or case.
+CHARGESHEET, PREPARED FOR FILING
+Case: DEMO-008, Demo Range A
+Subject: False entries in a works register
+Registered on: {0}
+Prepared on: {60}
+It has not been filed in court yet.
+
+Accused
+Accused 1: B. Naresh Sample, Work Inspector, Sample Roads Division
+Accused 2: T. Giri Sample, contractor, owner of Sample Constructions
+
+Legal sections
+Section 13(1)(a) of the Prevention of Corruption Act, 1988, for Accused 1. Section 12 of the same Act for Accused 2.
+--- page
+Facts of the case
+The works register says that a drain of 420 metres was built in Sample Colony. Payment of ₹18 lakh 60 thousand was made to Accused 2 in three bills.
+The technical team measured the drain on {14}. Only 160 metres were built. 260 metres exist only on paper.
+The value of the work that was not done is ₹11 lakh 50 thousand.
+
+The false entries
+Accused 1 wrote and signed the measurements on pages 41, 42 and 47 of the register. On two of these days he was on leave, as his attendance register shows.
+--- page
+Evidence
+1. Works register, pages 41, 42 and 47
+2. Three bills, total ₹18 lakh 60 thousand
+3. Report of the technical team, dated {18}, with 24 photos
+4. Attendance register of the division
+5. Bank statement that shows ₹2 lakh sent by Accused 2 to the wife of Accused 1
+
+Witnesses
+Witness 1: the Assistant Engineer of the technical team
+Witness 2: the accounts officer who passed the bills
+Witness 3 and Witness 4: residents of Sample Colony
+--- page
+Result of the investigation
+Accused 1 says that he copied the figures from the contractor and did not measure. Accused 2 has given no statement.
+The loss to the Government is ₹11 lakh 50 thousand.
+
+What is still missing before filing
+The sanction for prosecution of Accused 1 was asked for on {52} and has not been received. The handwriting report on page 47 is also awaited.
+## ACB/2026/00009 | chargesheet | Chargesheet
+FICTIONAL SAMPLE. No real person, office or case.
+CHARGESHEET
+Case: ACB/2026/00009
+Subject: Assets and income verification
+Registered on: {0}
+Filed on: {70}
+
+Accused
+Accused 1: Individual 009, Revenue Supervisor, Sample Municipal Office.
+
+Legal section
+Section 13(1)(a) of the Prevention of Corruption Act, 1988.
+--- page
+Facts of the case
+Accused 1 collected property tax from 64 shops in Sample Market. He gave printed receipts, but he put only a part of the money into the municipal account.
+The shops paid ₹9 lakh 80 thousand. The municipal account shows ₹6 lakh 15 thousand. The missing amount is ₹3 lakh 65 thousand.
+
+How it was done
+The copies of 23 receipts show smaller amounts than the receipts of the shop owners. Accused 1 had the receipt book in his own keeping.
+--- page
+Evidence
+1. Receipt book with 64 copies
+2. 23 original receipts from shop owners
+3. Statement of the municipal account
+4. Audit report, dated {22}
+
+Witnesses
+Witness 1: the audit officer
+Witness 2 to Witness 9: eight shop owners
+Witness 10: the cashier
+
+Result of the investigation
+Accused 1 paid back ₹1 lakh on {30}. This does not remove the offence. The remaining amount is ₹2 lakh 65 thousand.
+The sanction for prosecution was received on {61}.
+## ACB/2026/00019 | chargesheet | అభియోగ పత్రం
+కల్పిత నమూనా. నిజమైన వ్యక్తి, కార్యాలయం లేదా కేసు కాదు.
+అభియోగ పత్రం
+కేసు: ACB/2026/00019
+విషయం: కొనుగోలు ప్రక్రియ తనిఖీ
+నమోదు తేదీ: {0}
+దాఖలు చేసిన తేదీ: {52}
+
+నిందితుడు
+నిందితుడు 1: ఆర్. సతీష్ నమూనా, స్టోర్స్ అధికారి, నమూనా ఆసుపత్రి.
+
+చట్టపరమైన సెక్షన్
+అవినీతి నిరోధక చట్టం, 1988 లోని సెక్షన్ 7.
+--- page
+కేసు వివరాలు
+ఫిర్యాదుదారు ఆసుపత్రికి 200 దుప్పట్లు సరఫరా చేశారు. బిల్లు మొత్తం ₹1,60,000. బిల్లు ఆమోదించడానికి నిందితుడు 1 {-3} న బిల్లులో పది శాతం, అంటే ₹16,000 డిమాండ్ చేశాడు.
+
+ట్రాప్
+{2} న సాయంత్రం 4:10 గంటలకు ఆసుపత్రి స్టోర్స్ గదిలో ట్రాప్ జరిగింది. నిందితుడు 1 ₹16,000 తీసుకుని స్టాక్ రిజిస్టర్ కింద పెట్టాడు. బృందం డబ్బును అక్కడే స్వాధీనం చేసుకుంది. రెండు చేతుల నీరు గులాబీ రంగులోకి మారింది.
+--- page
+సాక్ష్యాలు
+1. ₹16,000 నోట్లు
+2. స్టాక్ రిజిస్టర్
+3. ₹1,60,000 బిల్లు
+4. {19} నాటి ప్రయోగశాల నివేదిక
+
+సాక్షులు
+సాక్షి 1: ఫిర్యాదుదారు
+సాక్షి 2: Individual 019, మధ్యవర్తి
+సాక్షి 3: ఆసుపత్రి అకౌంటెంట్
+
+దర్యాప్తు ఫలితం
+డబ్బు ఎవరో అక్కడ పెట్టారని నిందితుడు 1 చెప్పాడు. చేతుల నీటి పరీక్ష దానికి విరుద్ధంగా ఉంది. విచారణకు అనుమతి {47} న వచ్చింది.
+## DEMO-005 | enquiry_report | Preliminary enquiry report
+FICTIONAL SAMPLE. No real person, office or case.
+PRELIMINARY ENQUIRY REPORT
+Case: DEMO-005, Demo Range C
+Subject: Delay in processing subsidy claims
+Registered on: {0}
+Report date: {4}
+
+Why the enquiry was made
+Farmers of three villages complained that their drip irrigation subsidy was not paid. They said that the office asks for money to move a claim.
+--- page
+What was checked
+The claim register of the Sample Agriculture Office was looked at on {2}. 86 claims were received in six months. 31 were paid, 9 were refused and 46 are still waiting.
+The rules allow 30 days for a claim. The oldest waiting claim is 143 days old.
+Of the 31 paid claims, 27 came through the same agent. His name is written in pencil beside the entries.
+
+What people said
+Farmer 1 and Farmer 2 said that the agent asked for ₹3,000 for each claim. Farmer 3 paid ₹3,000 and got the subsidy after 12 days. None of them has a receipt.
+--- page
+Findings
+1. The delay is real: 46 claims are waiting, and 38 of them are older than 30 days.
+2. Claims through the agent were paid faster.
+3. There is no proof yet that an officer took money.
+
+Recommendation
+A regular enquiry should be opened. The phone records of the agent and the bank accounts of the two section clerks should be checked. No action against any officer is recommended now.
+## DEMO-009 | enquiry_report | Preliminary enquiry report
+FICTIONAL SAMPLE. No real person, office or case.
+PRELIMINARY ENQUIRY REPORT, CONFIDENTIAL
+Case: DEMO-009, Demo Range B
+Subject: Complaint about tender favouritism
+Registered on: {0}
+Report date: {9}
+
+What was checked
+Seven tenders of the Sample School Buildings Wing from the last two years were compared. This was done from public papers only. Nobody in the office was asked, so that the enquiry stays secret.
+--- page
+Findings
+1. Five of the seven tenders went to the same firm, Sample Builders. The total value is ₹2 crore 40 lakh.
+2. In four of the five tenders, only two firms made an offer. The second firm has the same address as Sample Builders.
+3. The notice for three tenders was open for 5 days. The rules ask for at least 14 days.
+4. The prices were 11 to 16 percent above the estimate.
+--- page
+What is not known
+It is not known who in the office shortened the notice time. The complaint has no name and no phone number.
+
+Recommendation
+The enquiry should go on as a discreet enquiry for 30 more days. The company papers of both firms should be asked for. The office should not be told yet.
+## DEMO-010 | enquiry_report | ఆకస్మిక తనిఖీ నివేదిక
+కల్పిత నమూనా. నిజమైన వ్యక్తి, కార్యాలయం లేదా కేసు కాదు.
+ఆకస్మిక తనిఖీ విచారణ నివేదిక
+కేసు: DEMO-010, డెమో రేంజ్ C
+విషయం: కార్యాలయ తనిఖీలో నగదు దొరికింది
+నమోదు తేదీ: {0}
+నివేదిక తేదీ: {12}
+
+తనిఖీ
+{-1} న ఉదయం 10:30 గంటలకు నమూనా రిజిస్ట్రేషన్ కార్యాలయంలో ఆకస్మిక తనిఖీ జరిగింది. బృందంలో ఐదుగురు అధికారులు ఉన్నారు. తనిఖీ నాలుగు గంటలు జరిగింది.
+--- page
+ఏమి కనుగొన్నాము
+1. రికార్డు గది అల్మారాలో ₹64,500 నగదు దొరికింది. దానికి ఎలాంటి లెక్క లేదు.
+2. కౌంటర్ నగదులో ₹2,300 తక్కువగా ఉంది.
+3. ముగ్గురు సిబ్బంది అనుమతి లేకుండా గైర్హాజరయ్యారు.
+4. కార్యాలయంలో ఇద్దరు ప్రైవేట్ ఏజెంట్లు ఉన్నారు. వారి దగ్గర 17 దరఖాస్తులు దొరికాయి.
+--- page
+వివరణలు
+డబ్బు ఎవరిదో తెలియదని రికార్డు అసిస్టెంట్ చెప్పాడు. అల్మారా తాళం అతని దగ్గరే ఉంది.
+ఏజెంట్ 1 ప్రతి దరఖాస్తుకు ₹1,500 తీసుకుంటానని చెప్పాడు.
+
+సిఫార్సు
+రికార్డు అసిస్టెంట్ మరియు ఇద్దరు ఏజెంట్లపై పూర్తి దర్యాప్తు జరపాలి. గైర్హాజరైన ముగ్గురిపై శాఖాపరమైన చర్య తీసుకోవాలి.
+## DEMO-011 | enquiry_report | Enquiry report for the Government
+FICTIONAL SAMPLE. No real person, office or case.
+ENQUIRY REPORT FOR THE GOVERNMENT
+Case: DEMO-011, Demo Range A
+Subject: Bribe demanded for a land record copy
+Registered on: {0}
+Report date: {40}
+
+Officer concerned
+Officer 1: M. Prasad Sample, Village Revenue Assistant, Sample Mandal Office.
+--- page
+Facts
+The complainant needed a certified copy of a land record for a bank loan. The official fee is ₹40. On {-1}, Officer 1 asked for ₹4,500.
+A trap was laid on {2} at 12:05 pm at the mandal office. Officer 1 took ₹4,500. Nine notes of ₹500 were found in his desk drawer.
+The laboratory found marking powder on his right hand. Its report is dated {20}.
+
+Officer 1 was suspended by his department on {6}.
+--- page
+Findings
+1. The demand and the taking of the money are proved.
+2. 14 other applications for land records were waiting without a reason. The oldest was 61 days old.
+3. The head of the office did not check the register for seven months.
+
+Request to the Government
+The Government is asked for sanction to prosecute Officer 1 under Section 7 of the Prevention of Corruption Act, 1988. It is also asked to start departmental action against the head of the office for poor supervision.
+## DEMO-012 | enquiry_report | Enquiry report on assets
+FICTIONAL SAMPLE. No real person, office or case.
+ENQUIRY REPORT ON ASSETS
+Case: DEMO-012, Demo Range B
+Subject: Assets do not match declared income
+Registered on: {0}
+Report date: {75}
+
+Officer concerned
+Officer 1: an employee of the Sample Transport Office. The name is left out until the enquiry is complete.
+--- page
+Income and assets
+Income declared by the employee: ₹40 lakh
+Value of assets found: ₹95 lakh
+Difference: ₹55 lakh
+
+The assets are one house worth ₹58 lakh, one plot of land worth ₹24 lakh and two vehicles worth ₹13 lakh together.
+--- page
+Explanation of the employee
+The employee answered on {54}. The answer says that ₹20 lakh was a gift from the father-in-law and that ₹9 lakh came from farming.
+The father-in-law confirmed a gift of only ₹5 lakh. A bank paper shows this gift. There is no paper for the income from farming.
+
+Findings
+1. Only ₹5 lakh of the difference is explained.
+2. ₹50 lakh is still not explained.
+3. One vehicle was bought in the name of a cousin.
+
+Recommendation
+The investigation should go on. The land papers of the farm and the account of the cousin should be checked.
+## DEMO-013 | enquiry_report | విచారణ నివేదిక
+కల్పిత నమూనా. నిజమైన వ్యక్తి, కార్యాలయం లేదా కేసు కాదు.
+విచారణ నివేదిక
+కేసు: DEMO-013, డెమో రేంజ్ A
+విషయం: కార్యాలయ పరికరాల అక్రమ కొనుగోలు
+నమోదు తేదీ: {0}
+నివేదిక తేదీ: {64}
+
+విచారణ కారణం
+నమూనా జిల్లా కార్యాలయం 25 కంప్యూటర్లు, 10 ప్రింటర్లు కొన్నది. ధరలు ఎక్కువగా ఉన్నాయని ఫిర్యాదు వచ్చింది.
+--- page
+ఏమి కనుగొన్నాము
+1. ఒక్కో కంప్యూటర్‌కు ₹62,000 చెల్లించారు. ఆ రోజు మార్కెట్ ధర ₹44,000.
+2. 25 కంప్యూటర్లకు అదనంగా చెల్లించిన మొత్తం ₹4,50,000.
+3. మూడు ధరల పత్రాలు ఒకే చేతిరాతతో ఉన్నాయి.
+4. 10 ప్రింటర్లలో 4 కార్యాలయంలో లేవు.
+--- page
+వివరణలు
+అత్యవసరం కాబట్టి టెండర్ పిలవలేదని స్టోర్స్ అధికారి చెప్పారు. అత్యవసరం అని చూపే పత్రం లేదు.
+
+సిఫార్సు
+స్టోర్స్ అధికారిపై శాఖాపరమైన చర్య తీసుకోవాలి. ₹4,50,000 తిరిగి వసూలు చేయాలి. కనిపించని 4 ప్రింటర్ల కోసం వెతకాలి.

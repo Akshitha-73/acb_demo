@@ -58,7 +58,7 @@ public class CaseAccess {
             ), visible_cases as (
                 select c.case_id
                 from casework.cases c
-                where exists (select 1 from reader_roles)
+                where c.import_undone_at is null and exists (select 1 from reader_roles)
                   and (exists (select 1 from reader_roles where code in ('DG', 'ADG'))
                     or (c.primary_unit_id in (select unit_id from granted_units)
                         and c.case_type_id not in (select case_type_id from ref.case_types where code = 'DISCREET_ENQUIRY'))
@@ -104,6 +104,11 @@ public class CaseAccess {
 
     public boolean canEditCase(UUID userId, UUID caseId) {
         return !isClosed(caseId) && mayEdit(userId, caseId);
+    }
+
+    /** The rank and the assignment of an editor, also after the case is closed. Only for what is recorded then, such as the court result. */
+    public boolean mayChangeCase(UUID userId, UUID caseId) {
+        return mayEdit(userId, caseId);
     }
 
     private boolean mayEdit(UUID userId, UUID caseId) {

@@ -15,15 +15,13 @@ The short list of what is done and what comes next. Details are in `docs/backlog
 | 2026-12-30 | ACB logo on the login page and in the side panel | demo-v16 |
 | 2026-12-30 | AI search as a chat: earlier chats, remembers the case, only for its owner. See `docs/ai-chat.md` | demo-v17 |
 | 2026-12-30 | Officers' own workflow rules: private, only for the owner, up to 10 for each person. See `docs/ai-rules.md` | demo-v18 |
+| 2026-12-31 | Sample chargesheets and enquiry reports, Reports, Word templates, court results and municipalities, import of old cases, API documentation and user manuals | demo-v19 |
 
 ## Next, one at a time
 
-1. **Sample chargesheets and enquiry reports** for AI search.
-2. **Reports** (RFP Modules 3 and 7): summary with drill-down, weekly, monthly and quarterly, scheduled, average time for each stage, custom templates.
-3. **Word templates** in AI document creation: default ones, and ones that are uploaded.
-4. **UI fixes** from `docs/ui-fixes.md`.
-5. **Small data migration demo** (RFP Module 8).
-6. **Convictions, municipality hotspots, API documentation, user manual.**
+The six pieces of 31 December are done: see the table.
+
+1. **UI fixes** from `docs/ui-fixes.md`.
 
 ## Waiting for a decision
 

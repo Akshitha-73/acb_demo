@@ -23,18 +23,20 @@ public class WorkflowController {
     private final WorkflowService workflow;
     private final DeadlineService deadlines;
     private final ClosureService closure;
+    private final CourtService court;
     private final NotificationService notifications;
     private final boolean checkButton;
     private final CurrentUser currentUser;
     private final CaseAccess access;
 
-    public WorkflowController(AssignmentService assignment, TaskService tasks, WorkflowService workflow, DeadlineService deadlines, ClosureService closure, NotificationService notifications, CurrentUser currentUser, CaseAccess access,
+    public WorkflowController(AssignmentService assignment, TaskService tasks, WorkflowService workflow, DeadlineService deadlines, ClosureService closure, CourtService court, NotificationService notifications, CurrentUser currentUser, CaseAccess access,
                               @Value("${acms.overdue-check.button}") boolean checkButton) {
         this.assignment = assignment;
         this.tasks = tasks;
         this.workflow = workflow;
         this.deadlines = deadlines;
         this.closure = closure;
+        this.court = court;
         this.notifications = notifications;
         this.checkButton = checkButton;
         this.currentUser = currentUser;
@@ -148,6 +150,22 @@ public class WorkflowController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void reopen(@PathVariable UUID caseId, @RequestBody Map<String, Object> body) {
         closure.reopen(currentUser.requireId(), caseId, body);
+    }
+
+    // ---------- The court result and the municipality ----------
+
+    @PutMapping("/cases/{caseId}/court-result")
+    @Needs("case:update")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void courtResult(@PathVariable UUID caseId, @RequestBody Map<String, Object> body) {
+        court.setResult(currentUser.requireId(), caseId, body);
+    }
+
+    @PutMapping("/cases/{caseId}/municipality")
+    @Needs("case:update")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void municipality(@PathVariable UUID caseId, @RequestBody Map<String, Object> body) {
+        court.setMunicipality(currentUser.requireId(), caseId, body);
     }
 
     // ---------- The bell ----------

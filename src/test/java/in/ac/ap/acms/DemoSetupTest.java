@@ -399,4 +399,32 @@ class DemoSetupTest extends RegistrationForms {
         assertThat(count("select count(*) from iam.users where login_name='haritha.bolla' and is_active")).isZero();
         assertThat(count("select count(*) from iam.users where login_name='sravani.meda' and is_active")).as("still has a case").isEqualTo(1);
     }
+
+    // ---------- Sample chargesheets and enquiry reports ----------
+
+    @Test
+    @Order(12)
+    void theSampleDocumentsFitTheirCasesAndCanBeWithdrawn() throws Exception {
+        assertThat(demo(false, List.of(), "add-documents")).as("only in demo mode").isEqualTo(1);
+        String cases = "select string_agg(concat_ws(' ', case_no, status, current_stage_id, registered_at, updated_at), ';' order by case_no) from casework.cases", before = jdbc.queryForObject(cases, String.class);
+        assertThat(demo("add-documents")).as(output).isZero();
+        String here = " from docs.documents d join docs.document_versions v on v.document_version_id=d.current_version_id join casework.cases c using(case_id) where v.storage_key like 'demo/sample/%' and d.status='active'";
+        assertThat(jdbc.queryForList("select d.document_type||' '||count(*)||' '||count(*) filter (where v.metadata->>'language'='te')" + here + " group by d.document_type order by 1", String.class)).containsExactly("chargesheet 6 2", "enquiry_report 6 2");
+        for (Map<String, Object> d : jdbc.queryForList("select c.case_no, d.title, (coalesce(c.registered_at, c.opened_at) at time zone 'Asia/Kolkata')::date::text as day, (select string_agg(t.text_content, E'\n' order by t.chunk_no) from docs.text_chunks t where t.document_version_id=v.document_version_id) text" + here)) {
+            String text = (String) d.get("text");
+            assertThat(text).as((String) d.get("case_no")).contains((String) d.get("case_no")).containsAnyOf("FICTIONAL SAMPLE", "కల్పిత నమూనా").doesNotContain("{", "---");
+            LocalDate registered = LocalDate.parse((String) d.get("day"));
+            if (text.contains("Registered on")) assertThat(text).contains("Registered on: " + registered.format(java.time.format.DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH)));
+            assertThat((String) d.get("title")).endsWith("(fictional sample)");
+        }
+        assertThat(jdbc.queryForObject(cases, String.class)).as("nothing else of a case changes").isEqualTo(before);
+        assertThat(demo("add-documents")).isZero();
+        assertThat(count("select count(*)" + here)).as("safe to run again").isEqualTo(12);
+        assertThat(demo("remove-documents")).as(output).isZero();
+        assertThat(count("select count(*)" + here)).isZero();
+        assertThat(demo("add-documents")).isZero();
+        assertThat(count("select count(*)" + here)).as("they come back").isEqualTo(12);
+        assertThat(count("select count(*) from docs.document_versions where storage_key like 'demo/sample/%'")).as("not twice").isEqualTo(12);
+        assertThat(count("select count(*) from audit.events where action='demo_add_document'")).isEqualTo(24);
+    }
 }

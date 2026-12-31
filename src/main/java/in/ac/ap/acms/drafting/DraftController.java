@@ -166,6 +166,13 @@ public class DraftController {
                 .contentType(MediaType.parseMediaType(file.mime())).body(file.content());
     }
 
+    /** The Word file that the writer has changed. fields: revision. The answer is the result of the final check. */
+    @PostMapping("/drafts/{id}/file")
+    @Needs("document:read")
+    public List<DraftCheck.Finding> upload(@PathVariable UUID id, @RequestParam(defaultValue = "-1") int revision, @RequestParam(required = false) org.springframework.web.multipart.MultipartFile file) throws IOException {
+        return drafts.upload(currentUser.requireId(), id, revision, TemplateController.content(file));
+    }
+
     /** One JSON object per line: each "sentence" as soon as it has been checked, then "done". Nothing is put into the document here. Closing the connection stops the AI. */
     @PostMapping(value = "/drafts/{id}/sections/{key}/write", produces = "application/x-ndjson")
     @Needs("document:read")

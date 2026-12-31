@@ -69,7 +69,9 @@ record NoticeCheck(List<String> otherPeople, Set<String> otherWords, List<String
         first(TRAP, text).ifPresent(t -> found.put("notice_trap", t));
         List<Mentions.Mention> dates = Mentions.facts(text).stream().filter(m -> m.kind() == Mentions.Kind.DATE).toList();
         for (String detail : trap) {
-            if (detail.length() >= 6 && named(text, detail)) found.putIfAbsent("notice_trap", detail);
+            // A date is compared as a date: "31 December" has the letters of "1 December" in it.
+            boolean isDate = Mentions.facts(detail).stream().anyMatch(m -> m.kind() == Mentions.Kind.DATE);
+            if (!isDate && detail.length() >= 6 && named(text, detail)) found.putIfAbsent("notice_trap", detail);
             dates.stream().filter(m -> Mentions.isIn(m, detail)).findFirst().ifPresent(m -> found.putIfAbsent("notice_trap", m.text()));
         }
         first(EVIDENCE, text).ifPresent(t -> found.put("notice_evidence", t));

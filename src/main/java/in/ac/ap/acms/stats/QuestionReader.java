@@ -84,6 +84,8 @@ public class QuestionReader {
         GROUPS.put(Group.EVIDENCE_HOLDER, p(BY + "(?:evidence holders?|holders? of (?:the )?evidence|who holds (?:the )?evidence)\\b"));
         GROUPS.put(Group.PRIORITY, p(BY + "priorit(?:y|ies)\\b|ప్రాధాన్యత[\\p{L}\\p{M}]* (?:వారీ|ప్రకారం)"));
         GROUPS.put(Group.STATUS, p(BY + "status(?:es)?\\b|స్థితి వారీ"));
+        GROUPS.put(Group.COURT_RESULT, p(BY + "(?:court|judge?ment) results?\\b|(?:కోర్టు|తీర్పు) ఫలిత[\\p{L}\\p{M}]* (?:వారీ|ప్రకారం)"));
+        GROUPS.put(Group.MUNICIPALITY, p(BY + "(?:municipalit(?:y|ies)|municipal corporations?)\\b|\\bmunicipal(?:ity)?[- ](?:wise|hot ?spots?)\\b|(?:మున్సిపాలిటీ|మున్సిపాలిటీల) (?:వారీ|ప్రకారం)|ఏ మున్సిపాలిటీ|ప్రతి మున్సిపాలిటీ"));
         GROUPS.put(Group.OUTCOME, p(BY + "outcomes?\\b|ఫలిత[\\p{L}\\p{M}]* (?:వారీ|ప్రకారం)"));
         GROUPS.put(Group.SOURCE, p(BY + "sources?\\b|మూల[\\p{L}\\p{M}]* (?:వారీ|ప్రకారం)"));
         GROUPS.put(Group.SECTION, p(BY + "(?:legal )?sections?\\b|సెక్షన్[\\p{L}\\p{M}\u200c]* (?:వారీ|ప్రకారం)"));
@@ -147,7 +149,9 @@ public class QuestionReader {
     // ---------- What is said ----------
 
     /** ACMS does not judge people. */
-    private static final Pattern JUDGES = p("\\b(?:guilty|innocent|corrupt(?:ion)?|honest|dishonest|(?:best|good|bad|slow|slowest|weak|weakest) officers?|officers? (?:is|are) (?:the )?(?:slow|slowest|bad|good|best|weak)|worst|blame|at fault|risk(?:y|iest)?|rank(?:s|ed|ing)?|scor(?:e|es|ing)|lazy|suspicious)\\b|దోషి|నిర్దోషి|అవినీతిపరు");
+    private static final Pattern JUDGES = p("\\b(?:guilty|innocent|corrupt(?:ion)?|honest|dishonest|(?:best|good|bad|slow|slowest|weak|weakest) officers?|officers? (?:is|are) (?:the )?(?:slow|slowest|bad|good|best|weak)|worst|blame|at fault|risk(?:y|iest)?|rank(?:s|ed|ing)?|scor(?:e|es|ing)|lazy|suspicious)\\b|(?<!నిర్)దోషి|నిర్దోషి(?!గా విడుదల)|అవినీతిపరు");
+    private static final Pattern CONVICTION_RATE = p("\\b(?:conviction|acquittal) (?:rate|ratio|percentage)s?\\b|\\b(?:rate|percentage|share|ratio) of (?:convictions?|acquittals?)\\b|శిక్షల? శాతం|శిక్ష పడిన శాతం");
+    private static final Map<String, Pattern> COURT = Map.of("convicted", p("\\b(?:(?:ended|ending) (?:in|with) (?:an? )?)?convict(?:ed|ions?)\\b|శిక్ష పడిన[\\p{L}\\p{M}]*"), "acquitted", p("\\b(?:(?:ended|ending) (?:in|with) (?:an? )?)?acquit(?:ted|tals?)\\b|నిర్దోషిగా విడుదల(?: అయిన)?[\\p{L}\\p{M}]*"));
     private static final String ACCUSED = "(?:accused|suspects?)(?: officers?| persons?| people)?(?! (?:officer(?:['’]?s)? )?(?:designation|department))";
     private static final Pattern RANKS_ACCUSED = p("\\b(?:by|per|each|every|which|who(?: is| are)?(?: the)?|top(?: \\d+)?|rank(?:ing)?(?: of)?(?: the)?|score(?: of)?(?: the)?|compare(?: the)?|most|worst|riskiest) " + ACCUSED + "\\b(?!.*\\bevidence\\b)|\\b" + ACCUSED + " (?:with|has|have|having|by|in) (?:the )?(?:most|highest|more than|risk|rank|score)|ఏ నిందిత|నిందితు[\\p{L}\\p{M}]* వారీ");
     private static final Pattern NOT_RECORDED = p("\\b(?:sanction\\w*|hearings?|convict\\w*|acquit\\w*|bail|salar\\w+|punish\\w*|sentenced?|budget|weather|phones?|mobiles?|address(?:es)?|ages?|gender|caste|religion|political|doctors?|occupations?|arrest\\w*|jail\\w*|appeals?|vehicles?)\\b|శిక్ష|విచారణ తేదీ|బెయిల్|జీతం|చిరునామా|ఫోన్|వైద్యు|డాక్టర్|అరెస్ట్");
@@ -222,7 +226,7 @@ public class QuestionReader {
     /** The words a spelling mistake can stand for, besides the names of districts and officers. */
     private static final Set<String> VOCABULARY = new HashSet<>(List.of(("overdue pending registered disposed closed cases district districts department departments range ranges stage stages officer officers month months monthly year years average total highest lowest amount amounts "
             + "demanded recovered received evidence statement statements witness document documents investigation investigating complaint complaints chargesheet government judgement misconduct surprise discreet enquiry regular disproportionate assets priority urgent "
-            + "outcome source section sections accused designation unaccounted estimated expenditure income reassigned escalated workload recorded without missing between compare category number tasks supervisor recent activity complainant complainants witnesses chemical incident irregularities findings reference estimated percentage excess opening closing explain describe holder assigned reassigned deadline").split(" ")));
+            + "outcome source section sections accused designation unaccounted estimated expenditure income reassigned escalated convicted acquitted conviction convictions municipality municipalities workload recorded without missing between compare category number tasks supervisor recent activity complainant complainants witnesses chemical incident irregularities findings reference estimated percentage excess opening closing explain describe holder assigned reassigned deadline").split(" ")));
 
     /** Letters left out, added, changed or swapped. */
     private static int distance(String a, String b) {
@@ -400,8 +404,13 @@ public class QuestionReader {
         if (CASE_NUMBER.matcher(question).find()) return Reading.not("one_case", null);
         Rest rest = new Rest(question);
 
+        // "Guntur municipality" before the district of the same name.
+        List<Condition> where = new ArrayList<>();
+        for (String label : choices(options, "municipality")) if (rest.drop(p("\\b(?:the )?" + Pattern.quote(label) + " (?:municipality|municipal corporation|corporation)\\b"))) where.add(new Condition("municipality", Op.IS, label));
+        if (where.size() > 1) return Reading.not("one_place", null);
+
         // Places and people first: their names can hold any word.
-        List<String> places = list(options, "districts").stream().filter(d -> p("\\b" + Pattern.quote((String) d.get("name")) + "\\b").matcher(question).find() || question.contains(DISTRICTS.getOrDefault(d.get("code"), "\u0000"))).map(d -> (String) d.get("code")).toList();
+        List<String> places = list(options, "districts").stream().filter(d -> p("\\b" + Pattern.quote((String) d.get("name")) + "\\b").matcher(rest.text).find() || rest.text.contains(DISTRICTS.getOrDefault(d.get("code"), "\u0000"))).map(d -> (String) d.get("code")).toList();
         String district = places.isEmpty() ? null : places.getFirst();
         UUID unit = null, officer = null;
         Matcher range = RANGE.matcher(question);
@@ -423,7 +432,6 @@ public class QuestionReader {
             if (unit != null) district = null; // the town was only part of the name of the unit
         }
         Matcher against = AGAINST.matcher(rest.text);
-        List<Condition> where = new ArrayList<>();
         if (against.find()) {
             where.add(new Condition("accusedName", Op.IS, against.group(1)));
             rest.drop(against.start(), against.end());
@@ -442,6 +450,14 @@ public class QuestionReader {
 
         CaseField percent = CaseField.of("excessPercentage").orElseThrow();
         boolean percentAsked = percent.words().matcher(rest.text).find();
+        boolean rate = rest.drop(CONVICTION_RATE), court = rate;
+        if (rate && group(rest) != null) return Reading.not("one_group", null);
+        for (var x : COURT.entrySet()) if (rest.drop(x.getValue())) {
+            // "Convicted and acquitted cases" are two answers.
+            if (court) return Reading.not("cannot", x.getKey());
+            where.add(new Condition("courtResult", Op.IS, x.getKey()));
+            court = true;
+        }
         if (NOT_RECORDED.matcher(rest.text).find()) return Reading.not("not_recorded", word(NOT_RECORDED, rest.text), part(null, null, unit, district, officer));
         if (!percentAsked && CANNOT.matcher(rest.text).find()) return Reading.not("cannot", word(CANNOT, rest.text), part(null, null, unit, district, officer));
         for (CaseField f : CaseField.all()) if (f.kind() == Kind.FREE && p(BY + "(?:names? of (?:the )?)?(?:" + f.words().pattern() + ")").matcher(rest.text).find())
@@ -582,6 +598,9 @@ public class QuestionReader {
             else rest.drop(GROUPS.get(group));
         }
         if (measure != null) rest.dropEnds(MEASURES.get(measure));
+        // The result belongs to the day of the judgement, not to the day of registration.
+        if (court && (measure == null || measure == Measure.DISPOSED || measure == Measure.REGISTERED && !rate)) measure = Measure.JUDGED;
+        if (rate) group = Group.COURT_RESULT;
         rest.drop(RISING);
 
         // A date of its own, such as "incidents by month".

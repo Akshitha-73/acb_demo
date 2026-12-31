@@ -37,6 +37,7 @@ db/backup/
 
 # Tender documents: the RFP and anything like it stays out of Git
 *.pdf
+!src/main/resources/static/manual/*.pdf
 *.docx
 *.doc
 *.xlsx

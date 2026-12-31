@@ -36,8 +36,10 @@ class WordFile {
 
     private static void header(XWPFDocument file, String documentNo) {
         if (documentNo == null) {
-            new XWPFHeaderFooterPolicy(file, file.getDocument().getBody().isSetSectPr() ? file.getDocument().getBody().getSectPr() : file.getDocument().getBody().addNewSectPr()).createWatermark(NOT_APPROVED);
-            file.getHeaderList().forEach(WordFile::paleAndDiagonal);
+            var pages = new XWPFHeaderFooterPolicy(file, file.getDocument().getBody().isSetSectPr() ? file.getDocument().getBody().getSectPr() : file.getDocument().getBody().addNewSectPr());
+            pages.createWatermark(NOT_APPROVED);
+            // Not file.getHeaderList(): it does not know the new headers until the file is saved and opened again.
+            for (XWPFHeader made : new XWPFHeader[]{pages.getDefaultHeader(), pages.getFirstPageHeader(), pages.getEvenPageHeader()}) if (made != null) paleAndDiagonal(made);
         }
         XWPFHeader header = file.createHeader(HeaderFooterType.DEFAULT);
         XWPFParagraph top = header.createParagraph();

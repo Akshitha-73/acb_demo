@@ -147,6 +147,13 @@ class CaseRecord implements CaseText {
     private static final Map<String, String> TABLES = Map.of("TRAP", "trap_details", "DA", "da_details", "CRIMINAL_MISCONDUCT", "misconduct_details", "SURPRISE_CHECK", "surprise_check_details",
             "DISCREET_ENQUIRY", "discreet_enquiry_details", "REGULAR_ENQUIRY", "regular_enquiry_details");
 
+    /** The details of the registration forms: code and wording. */
+    static Map<String, String> ownFields() {
+        Map<String, String> all = new LinkedHashMap<>();
+        for (String type : List.of("TRAP", "DA", "CRIMINAL_MISCONDUCT", "SURPRISE_CHECK", "DISCREET_ENQUIRY", "REGULAR_ENQUIRY")) for (String[] field : FIELDS.get(type)) all.putIfAbsent(field[0], field[2]);
+        return all;
+    }
+
     private static String[] f(String... parts) {
         return parts;
     }

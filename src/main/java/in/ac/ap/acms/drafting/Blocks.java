@@ -171,6 +171,33 @@ final class Blocks {
         return found;
     }
 
+    /** Marks AI sentences that came back from Word unchanged, so that they still count as AI text. */
+    static void markAi(List<Map<String, Object>> blocks, Map<String, String> sentences) {
+        for (Map<String, Object> block : blocks) {
+            if (!"paragraph".equals(block.get("type"))) continue;
+            List<Map<String, Object>> runs = parts(block).getFirst();
+            sentences.forEach((id, text) -> {
+                for (int i = 0; i < runs.size(); i++) {
+                    Map<String, Object> run = runs.get(i);
+                    String whole = (String) run.get("t");
+                    int at = run.containsKey("ai") || text.isBlank() ? -1 : whole.indexOf(text);
+                    if (at < 0) continue;
+                    List<Map<String, Object>> cut = new ArrayList<>();
+                    for (String part : List.of(whole.substring(0, at), text, whole.substring(at + text.length()))) {
+                        if (part.isEmpty()) continue;
+                        Map<String, Object> piece = new LinkedHashMap<>(run);
+                        piece.put("t", part);
+                        if (part.equals(text) && cut.stream().noneMatch(c -> c.containsKey("ai"))) piece.put("ai", id);
+                        cut.add(piece);
+                    }
+                    runs.remove(i);
+                    runs.addAll(i, cut);
+                    return;
+                }
+            });
+        }
+    }
+
     static Set<String> aiSentences(List<Map<String, Object>> blocks) {
         Set<String> ids = new LinkedHashSet<>();
         blocks.forEach(b -> parts(b).forEach(p -> p.forEach(r -> {
