@@ -307,6 +307,6 @@ Demo assumptions, to be confirmed by ACB.
 
 ## API documentation and user manual (piece 6)
 
-- Only an administrator sees the API page. The list comes from the running app, so ranks and addresses are always right.
+- Only an administrator sees the API page. The list comes from the running app. A test compares it with `docs/route-access.md`.
 - There are four manuals: Inspector, DSP and other supervising officers, DG, and administrator. An administrator can read all four.
 - The manuals are in English only. They use pictures with fictional data.

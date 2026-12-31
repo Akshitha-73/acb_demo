@@ -16,7 +16,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 
-/** The API documentation, for administrators. Routes, values and ranks are read from the running app, so they are always right. Only the descriptions are written by hand, in api-routes.txt. */
+/** The API documentation, for administrators. Routes, values and ranks are read from the running app, The descriptions are written by hand, and the ranks of three routes that check more than @Needs, in api-routes.txt. */
 @RestController
 class ApiDocs {
     /** needs: as in @Needs. ranks: who may use it, in order of rank. */
@@ -58,7 +58,7 @@ class ApiDocs {
         String group = "";
         for (String line : new ClassPathResource("api-routes.txt").getContentAsString(StandardCharsets.UTF_8).lines().toList()) {
             if (line.startsWith("# ")) group = line.substring(2);
-            String[] parts = line.split("\\|", 2);
+            String[] parts = line.split("\\|");
             HandlerMethod handler = found.get(parts[0]);
             if (parts.length < 2) continue;
             if (handler == null) {
@@ -69,6 +69,8 @@ class ApiDocs {
             }
             Needs needs = handler.getMethodAnnotation(Needs.class);
             String need = needs == null ? "" : needs.value();
+            // A third part names the ranks of a route that checks them once more in its own code.
+            Collection<String> ranks = parts.length > 2 ? List.of(parts[2].split(" ")) : holders.getOrDefault(need, Set.of());
             List<Value> values = new ArrayList<>();
             String body = null;
             for (MethodParameter p : handler.getMethodParameters()) {
@@ -81,7 +83,7 @@ class ApiDocs {
                 else if (p.hasParameterAnnotation(RequestBody.class)) body = "json";
             }
             if (body != null && body.equals("file")) values = values.stream().map(v -> v.in().equals("query") ? new Value(v.name(), "form", v.required()) : v).toList();
-            routes.add(new Route(group, parts[0].split(" ")[0], parts[0].split(" ")[1], parts[1], need, holders.getOrDefault(need, Set.of()).stream().sorted().toList(), values, body));
+            routes.add(new Route(group, parts[0].split(" ")[0], parts[0].split(" ")[1], parts[1], need, ranks.stream().sorted().toList(), values, body));
         }
         return routes;
     }

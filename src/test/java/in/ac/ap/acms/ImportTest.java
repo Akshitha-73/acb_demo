@@ -160,6 +160,9 @@ class ImportTest extends RegistrationForms {
         String again = uploaded(HEADINGS + row(left, rest) + row(worked, rest));
         assertThat((Integer) JsonPath.read(again, "$.ready")).as("the one that was taken back can come again").isEqualTo(1);
         assertThat(codes(again)).containsExactly("already_imported");
+        assertThat(run(again).statusCode()).isEqualTo(200);
+        assertThat(signedInAs(ADMIN).post("/api/migration/" + JsonPath.read(again, "$.id") + "/undo", "{\"reason\":\"Second time\"}").statusCode()).isEqualTo(200);
+        assertThat(jdbc.queryForObject("select count(*) from casework.cases where legacy_key = ? and import_undone_at is not null", Integer.class, left)).as("undone twice").isEqualTo(2);
     }
 
     @Test

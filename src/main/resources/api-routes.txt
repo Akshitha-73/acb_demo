@@ -39,7 +39,7 @@ POST /api/registration/drafts/{id}/submit|Register the case. It gets its case nu
 GET /api/workflow|My work: your tasks, open steps, escalations and cases by stage.
 POST /api/workflow/overdue-check|Look for overdue steps now, without waiting an hour. Off unless the server allows it.
 POST /api/cases/{caseId}/stage|Move a case to another stage.
-POST /api/cases/{caseId}/assignment|Choose or change the Investigating Officer.
+POST /api/cases/{caseId}/assignment|Choose or change the Investigating Officer.|SP ADDITIONAL_SP DSP ADG DG
 POST /api/cases/{caseId}/tasks|Add a task.
 PATCH /api/tasks/{id}|Change or finish a task.
 POST /api/cases/{caseId}/notes|Add a progress note, or correct an earlier one.
@@ -47,8 +47,8 @@ POST /api/cases/{caseId}/deadline|Change a due date.
 POST /api/cases/{caseId}/escalations|Report a problem to the supervisor.
 POST /api/escalations/{id}/answer|Answer an escalation.
 POST /api/cases/{caseId}/closure|Ask for closure of a case, with the final report.
-POST /api/cases/{caseId}/closure/decision|Approve a closure, or return it with comments.
-POST /api/cases/{caseId}/reopening|Reopen a closed case.
+POST /api/cases/{caseId}/closure/decision|Approve a closure, or return it with comments.|SP DIG IG ADG DG
+POST /api/cases/{caseId}/reopening|Reopen a closed case.|DIG IG ADG DG
 GET /api/notifications|The entries of the bell.
 POST /api/notifications/read|Mark all entries of the bell as read.
 POST /api/notifications/{id}/read|Mark one entry of the bell as read.

@@ -341,8 +341,9 @@ class ImportService {
                 for update of c""", Map.of("id", id), UUID.class);
         int all = Objects.requireNonNull(jdbc.queryForObject("select count(*)::int from integration.imported_cases where import_id = :id", Map.of("id", id), Integer.class));
         for (UUID caseId : untouched) {
-            MapSqlParameterSource values = new MapSqlParameterSource("id", caseId).addValue("user", userId);
-            jdbc.update("update casework.cases set import_undone_at = now(), status = 'closed', closed_at = coalesce(closed_at, now()), updated_at = clock_timestamp(), updated_by = :user where case_id = :id", values);
+            MapSqlParameterSource values = new MapSqlParameterSource("id", caseId).addValue("user", userId).addValue("import", id.toString());
+            // The old number is free again: the database allows each number once for each source.
+            jdbc.update("update casework.cases set import_undone_at = now(), legacy_source = 'undone import ' || :import, status = 'closed', closed_at = coalesce(closed_at, now()), updated_at = clock_timestamp(), updated_by = :user where case_id = :id", values);
             jdbc.update("update workflow.case_stages set status = 'completed', completed_at = now() where case_id = :id and status = 'in_progress'", values);
             jdbc.update("update casework.case_assignments set effective_to = now(), status = 'ended' where case_id = :id and effective_to is null and status = 'active'", values);
             audit.record(userId, "import_undone", "case", caseId, caseId, null, null, reason);
