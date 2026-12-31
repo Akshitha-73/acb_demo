@@ -58,6 +58,11 @@ A complaint linked to a case follows that case. An unlinked one is open to DG, A
 | `GET /api/workflow` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `GET /api/reports` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `POST /api/reports/run` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/reports/file/{format}` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `GET /api/reports/ready/{runId}` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `POST /api/reports/saved` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `PUT /api/reports/saved/{id}` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
+| `DELETE /api/reports/saved/{id}` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `GET /api/documents` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `GET /api/documents/{id}` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |
 | `GET /api/evidence/{id}` | cases | cases | cases | cases | cases | cases | cases | cases | cases | no | no |

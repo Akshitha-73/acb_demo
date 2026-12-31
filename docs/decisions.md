@@ -252,3 +252,20 @@ Demo assumptions, to be confirmed by ACB.
 - An earlier AI answer is never used as evidence. Only earlier questions are used, by fixed rules without AI.
 - One question about a case that the user can no longer open also hides the title of the chat, because the title can name the case.
 - Details: `docs/ai-chat.md`.
+
+## Sample documents (piece 1)
+
+- 6 chargesheets and 6 enquiry reports for the DEMO cases and two old sample cases, 4 of them in Telugu. Each says "Fictional sample".
+- The command `demo add-documents` adds them and `demo remove-documents` withdraws them. Nothing is loaded by itself. Running it twice adds nothing twice.
+- They belong to a case, so the usual access rule decides who can find them.
+
+## Reports (piece 2)
+
+- Every number comes from `StatsService`, the same code as the dashboard, and the cases behind a number come from the same query.
+- A saved report keeps only what to show, never numbers or cases. It is counted again, with the access of its owner, when it is opened. So a lost access also hides old reports.
+- Pending and overdue are always as of today, also in a report about last month. The page and the files say so.
+- A saved report belongs to one person. The DG and the administrator cannot see it. Up to 20 for each person.
+- Schedules run at 08:00 Indian time: Monday, the 1st, or the first day of January, April, July or October. If the app was off, there is one report and not several. The bell tells the owner. No email.
+- Names of complainants and witnesses are not a column. A Discreet Enquiry is counted only for people who can open it.
+- The page is in English and Telugu. The Excel and PDF files are in English, like the other downloads. Excel lists up to 5,000 cases, the page and the PDF 500.
+- The layout of official ACB reports is not known: format to be confirmed by ACB.

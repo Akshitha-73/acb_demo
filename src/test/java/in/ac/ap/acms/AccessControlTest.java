@@ -87,9 +87,10 @@ class AccessControlTest extends ApiTest {
 
             for (String route : List.of("/api/dashboard", "/api/reports", "/api/cases", "/api/workflow", "/api/documents", "/api/ai/search/filters"))
                 assertThat(sp.get(route).body()).as(route).doesNotContain(caseNo).doesNotContain(caseId.toString());
-            HttpResponse<String> dashboard = sp.get("/api/dashboard"), report = sp.post("/api/reports/run", "{\"name\":\"" + reportName() + "\"}");
+            HttpResponse<String> dashboard = sp.get("/api/dashboard"), report = sp.post("/api/reports/run", "{\"kind\":\"list\",\"period\":\"all\"}");
             assertThat((Integer) json(dashboard, "$.total")).isEqualTo(before - 1);
-            assertThat((Integer) json(report, "$.summary.total")).isEqualTo(before - 1);
+            assertThat((Integer) json(report, "$.count")).isEqualTo(before - 1);
+            assertThat(report.body()).doesNotContain(caseNo);
             assertThat((List<?>) json(sp.get("/api/cases"), "$[*].caseId")).hasSize(before - 1);
             for (String chart : List.of("categoryCounts", "unitCounts", "stageCounts")) {
                 java.util.Map<String, Integer> counts = json(dashboard, "$." + chart);
@@ -105,10 +106,6 @@ class AccessControlTest extends ApiTest {
             jdbc.update("update casework.cases set case_type_id = ? where case_id = ?", type, caseId);
             setSupervisor("demo.io1", "demo.range.a");
         }
-    }
-
-    private String reportName() {
-        return jdbc.queryForObject("select name from reporting.report_definitions where is_active order by name limit 1", String.class);
     }
 
     @Test

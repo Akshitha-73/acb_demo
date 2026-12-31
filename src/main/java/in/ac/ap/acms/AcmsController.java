@@ -182,26 +182,6 @@ public class AcmsController {
         return row("stages", stages.stream().map(x -> x.get("name")).toList(), "stageRows", stages, "cases", active, "escalations", escalations);
     }
 
-    @GetMapping("/reports")
-    @Needs("report:read")
-    public Map<String, Object> reports() {
-        List<Map<String, Object>> templates = jdbc.queryForList("select report_id::text id,code,name,coalesce(description,'') description from reporting.report_definitions where is_active order by name");
-        return row("templates", templates.stream().map(x -> x.get("name")).toList(), "reportRows", templates, "periods", List.of("Weekly", "Monthly", "Quarterly"), "data", dashboard());
-    }
-
-    @PostMapping("/reports/run")
-    @Needs("report:create")
-    public Map<String, Object> report(@RequestBody Map<String, Object> body) {
-        String name = str(body.getOrDefault("name", ""));
-        String period = str(body.getOrDefault("period", "Monthly"));
-        UUID id = uuidLookup("select report_id::text from reporting.report_definitions where name=? and is_active order by code limit 1", name);
-        if (id == null) throw bad("Choose a report from the list");
-        Map<String, Object> data = dashboard();
-        long rows = ((Number) data.get("total")).longValue();
-        String runId = jdbc.queryForObject("insert into reporting.report_runs(report_id,status,parameters,row_count,finished_at,requested_by) values (?,'completed',jsonb_build_object('period',?),?,now(),?) returning report_run_id::text", String.class, id, period, rows, currentUser.requireId());
-        return row("runId", runId, "name", name, "period", period, "generatedAt", LocalDateTime.now().toString(), "summary", data, "export", "Report run recorded. File export is not configured.");
-    }
-
     @PostMapping("/migration/validate")
     @Needs("migration:read")
     public Map<String, Object> migration(@RequestBody(required = false) Map<String, Object> body) {

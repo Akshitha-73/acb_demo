@@ -107,7 +107,7 @@ These did nothing, or showed the same sample figures, so they are not on the scr
 | Rule cards | My work | Replaced by **AI workflow rules**: see `docs/ai-rules.md` |
 | "View migration runbook" | Data migration | The runbook |
 | "Open training plan" | Training & handover | The training plan |
-| 100 reports, "Run report" | AI analytics | A query for each report, and a file to download. Every one gave the same totals. The rows are still in `reporting.report_definitions` |
+| 100 reports, "Run report" | Reports | The page counts real cases now. The 100 old rows in `reporting.report_definitions` are not used |
 
 Data migration is marked **Sample preview**: its figures come from the demo data and nothing is imported.
 
@@ -313,11 +313,11 @@ Most important first:
 |----------------------------------------|-----------------------------------------------------------------|----------------------------------------------------|
 | 1 Case registration                    | Case register, four-step form for six case types, drafts, record detail, complaint page | `/api/registration/*`, `GET /api/cases`, `GET/PATCH /api/cases/{caseId}`, `PUT /api/cases/{caseId}/registration`, `GET/PUT /api/complaints/{id}` |
 | 2 Investigation workflow               | Stages, officer, tasks, notes, evidence, escalation and closure on the case page; bell; escalations and case counts by stage | `GET /api/workflow`, `/api/cases/{caseId}/*`, `/api/tasks/{id}`, `/api/evidence/{id}/*`, `/api/escalations/{id}/answer`, `/api/notifications` |
-| 3 Real-time MIS                        | Overview. The report catalogue has no screen                    | `GET /api/dashboard`, `GET/POST /api/reports`      |
+| 3 Real-time MIS                        | Overview and the Reports page                                    | `GET /api/dashboard`, `/api/reports`                |
 | 4 Decision dashboards                  | Case trends, categories, unit distribution                      | `GET /api/dashboard`                               |
 | 5 AI document search                   | Document repository and search answer with source references    | `GET /api/documents`, `POST /api/ai/search`        |
 | 6 AI data analytics                    | Question and database-derived demo metrics                      | `POST /api/ai/analytics`                           |
-| 7 Unique and periodical reporting      | None yet: hidden from the menu                                  | `GET /api/reports`, `POST /api/reports/run`        |
+| 7 Unique and periodical reporting      | Reports: six kinds, saved ones, schedules, Excel and PDF        | `/api/reports`                                     |
 | 8 Data migration                       | None yet: hidden from the menu                                  | `POST /api/migration/validate`                     |
 | 9 Crime, SB, Reporting, RPC sections   | Case categories, discreet enquiry, reports and RPC template     | `GET /api/cases`, `GET /api/reports`               |
 | 10 Procedural digitization             | Full complaint-to-judgement stage path                          | `GET /api/workflow`, `POST /api/cases/{caseId}/stage`  |

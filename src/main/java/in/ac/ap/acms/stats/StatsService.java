@@ -276,6 +276,17 @@ public class StatsService {
                 order by\s""" + order + "\"daysLate\" desc nulls last, f.registered desc, f.case_no limit " + LISTED, values(userId, f).addValue("key", key, Types.VARCHAR));
     }
 
+    /** The cases of a report, with more columns than the list behind a number. Never a complainant or a witness. */
+    public List<Map<String, Object>> listed(UUID userId, Figure f, int limit) {
+        return jdbc.queryForList(FACTS + ", chosen as (" + chosen(f) + ")" + """
+                select f.case_id::text "caseId", f.case_no id, t.name category, coalesce(u.unit_name, 'Unassigned') unit, (select label from ref.lookup_values where lookup_type = 'district' and code = f.district) district, d.name department,
+                       coalesce(o.display_name, 'Unassigned') officer, o.is_active is false and f.pending "officerInactive", s.name stage, case when f.pending then 'Active' else 'Disposed' end status, c.priority,
+                       f.registered::text registered, f.stage_since::text "stageSince", f.due::text due, case when f.overdue then :today - f.due end "daysLate", f.closed::text closed
+                from (select distinct case_id from chosen) x join facts f using (case_id) join casework.cases c using (case_id) join ref.case_types t on t.code = f.case_type left join ref.lifecycle_stages s on s.code = f.stage
+                left join org.units u on u.unit_id = f.unit_id left join org.departments d on d.department_id = f.department_id left join iam.users o on o.user_id = f.officer_id
+                order by "daysLate" desc nulls last, f.registered desc, f.case_no limit :limit""", values(userId, f).addValue("limit", limit));
+    }
+
     /** Every case behind a number, not only the first of the list. */
     public List<UUID> caseIds(UUID userId, Figure f) {
         return jdbc.queryForList(FACTS + "select case_id from (select distinct case_id, case_no from (" + chosen(f) + ") c) found order by case_no", values(userId, f), UUID.class);

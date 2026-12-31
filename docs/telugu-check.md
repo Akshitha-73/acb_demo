@@ -335,3 +335,78 @@ Words in {brackets} are filled in by the app and must stay as they are.
 | No officer has an own rule yet. | ఏ అధికారికీ ఇంకా సొంత నియమం లేదు. | |
 | Due on {date} (rule “{rule}”) | గడువు తేదీ {date} (నియమం “{rule}”) | |
 | You already have the most rules allowed. Delete one first. | అనుమతించిన గరిష్ఠ నియమాలు మీకు ఉన్నాయి. ముందు ఒకటి తొలగించండి. | |
+| Reports | నివేదికలు | |
+| Every number counts only the cases you can open. Click a number to see its cases. | ప్రతి అంకె మీరు తెరవగల కేసులను మాత్రమే లెక్కిస్తుంది. కేసులు చూడటానికి అంకెపై నొక్కండి. | |
+| Kind of report | నివేదిక రకం | |
+| Case summary | కేసుల సారాంశం | |
+| Registered, disposed, pending and overdue | నమోదైన, పరిష్కరించిన, పెండింగ్, గడువు దాటిన | |
+| Pending cases | పెండింగ్ కేసులు | |
+| By stage and range, with the list | దశ, రేంజ్ వారీగా, జాబితాతో | |
+| Overdue cases | గడువు దాటిన కేసులు | |
+| The latest first, with days late | ఎక్కువ ఆలస్యమైనవి ముందు, ఆలస్యమైన రోజులతో | |
+| Officer workload | అధికారుల పని భారం | |
+| Cases of each Investigating Officer | ప్రతి దర్యాప్తు అధికారి కేసులు | |
+| Average time per stage | ఒక్కో దశకు సగటు సమయం | |
+| How many days each stage takes | ప్రతి దశకు ఎన్ని రోజులు పడుతుంది | |
+| Your own list | మీ సొంత జాబితా | |
+| Choose the columns and filters | నిలువు వరుసలు, ఫిల్టర్లు ఎంచుకోండి | |
+| My saved reports | నేను దాచిన నివేదికలు | |
+| No saved reports yet. | ఇంకా దాచిన నివేదికలు లేవు. | |
+| Ready from the schedule | షెడ్యూల్ ప్రకారం సిద్ధమైనవి | |
+| Nothing yet. The bell tells you when a report is ready. | ఇంకా ఏమీ లేదు. నివేదిక సిద్ధమైనప్పుడు గంట గుర్తు మీకు తెలియజేస్తుంది. | |
+| {every}. Next: {time} | {every}. తరువాత: {time} | |
+| No schedule | షెడ్యూల్ లేదు | |
+| Every week, on Monday | ప్రతి వారం, సోమవారం | |
+| Every month, on the 1st | ప్రతి నెల, 1వ తేదీన | |
+| Every quarter, on its first day | ప్రతి త్రైమాసికం, మొదటి రోజున | |
+| Schedule | షెడ్యూల్ | |
+| At 08:00, for the week, month or quarter that just finished. The bell tells you. No email is sent. | 08:00 గంటలకు, అప్పుడే ముగిసిన వారం, నెల లేదా త్రైమాసికానికి. గంట గుర్తు మీకు తెలియజేస్తుంది. ఈమెయిల్ పంపబడదు. | |
+| Delete report | నివేదికను తొలగించు | |
+| Delete the report {name} | {name} నివేదికను తొలగించు | |
+| Delete “{name}”? Its schedule stops too. | “{name}” తొలగించాలా? దాని షెడ్యూల్ కూడా ఆగిపోతుంది. | |
+| Report deleted | నివేదిక తొలగించబడింది | |
+| Counting the cases… | కేసులను లెక్కిస్తోంది… | |
+| Which cases | ఏ కేసులు | |
+| Choose the columns | నిలువు వరుసలను ఎంచుకోండి | |
+| The case number is always shown. Names of complainants and witnesses are never in a report. | కేసు నంబర్ ఎప్పుడూ ఉంటుంది. ఫిర్యాదుదారులు, సాక్షుల పేర్లు నివేదికలో ఎప్పుడూ ఉండవు. | |
+| Case type | కేసు రకం | |
+| Range or unit | రేంజ్ లేదా యూనిట్ | |
+| District | జిల్లా | |
+| Department | శాఖ | |
+| Investigating Officer | దర్యాప్తు అధికారి | |
+| Stage | దశ | |
+| Status | స్థితి | |
+| Priority | ప్రాధాన్యత | |
+| Registered on | నమోదైన తేదీ | |
+| In this stage since | ఈ దశలో ఎప్పటి నుండి | |
+| Due date | గడువు తేదీ | |
+| Days late | ఆలస్యమైన రోజులు | |
+| Closed on | ముగిసిన తేదీ | |
+| Download Excel | Excel డౌన్‌లోడ్ | |
+| Download PDF | PDF డౌన్‌లోడ్ | |
+| Save as my report | నా నివేదికగా దాచు | |
+| Save changes | మార్పులను దాచు | |
+| Name of the report | నివేదిక పేరు | |
+| Save | దాచు | |
+| Report saved | నివేదిక దాచబడింది | |
+| Making the file… | ఫైల్‌ను తయారు చేస్తోంది… | |
+| File downloaded | ఫైల్ డౌన్‌లోడ్ అయింది | |
+| Registered in the period | ఈ కాలంలో నమోదైనవి | |
+| Disposed in the period | ఈ కాలంలో పరిష్కరించినవి | |
+| Pending today | ఈ రోజు పెండింగ్ | |
+| Overdue today | ఈ రోజు గడువు దాటినవి | |
+| As of {date} | {date} నాటికి | |
+| Pending and overdue are as of {date}. | పెండింగ్, గడువు దాటినవి {date} నాటికి. | |
+| All time, as of {date} | మొత్తం కాలం, {date} నాటికి | |
+| Cases: {n} | కేసులు: {n} | |
+| The first {n} are shown. The Excel file has up to 5,000. | మొదటి {n} చూపబడ్డాయి. Excel ఫైల్‌లో 5,000 వరకు ఉంటాయి. | |
+| this week | ఈ వారం | |
+| last week | గత వారం | |
+| this quarter | ఈ త్రైమాసికం | |
+| last quarter | గత త్రైమాసికం | |
+| week from {date} | {date} నుండి ఒక వారం | |
+| {from} to {to} | {from} నుండి {to} వరకు | |
+| This report is ready | ఈ నివేదిక సిద్ధంగా ఉంది | |
+| This report cannot be made. Choose from the lists. | ఈ నివేదికను తయారు చేయడం కుదరదు. జాబితాల నుండి ఎంచుకోండి. | |
+| This report was not found. | ఈ నివేదిక కనబడలేదు. | |
+| You already have the most saved reports allowed. Delete one first. | అనుమతించిన గరిష్ఠ నివేదికలు మీరు దాచారు. ముందు ఒకటి తొలగించండి. | |

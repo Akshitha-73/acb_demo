@@ -30,6 +30,9 @@ GRANT UPDATE (status, decided_by, decided_at, comments, reopened_by, reopened_at
 GRANT UPDATE (days, remind_days) ON workflow.time_limits TO acms_app;
 GRANT UPDATE (value) ON workflow.pattern_limits TO acms_app;
 GRANT INSERT, UPDATE (read_at) ON iam.notifications TO acms_app;
+-- Reports are put away, never deleted.
+GRANT INSERT, UPDATE (name, spec, every, next_run_at, updated_at, deleted_at) ON reporting.saved_reports TO acms_app;
+GRANT INSERT ON reporting.saved_report_runs TO acms_app;
 -- Only for the demo commands: see DemoCases.java and OldCases.java.
 GRANT SELECT, INSERT ON casework.demo_cleanup TO acms_app;
 GRANT UPDATE (undone_at) ON casework.demo_cleanup TO acms_app;

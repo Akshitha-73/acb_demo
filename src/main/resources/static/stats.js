@@ -13,7 +13,9 @@ const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Se
 const lower = x => x ? String(x).toLowerCase() : x;
 /** 2026-10 becomes "Oct 26". The year is left out when a chart has room for one word only. */
 const monthName = (key, year = true) => named(MONTH_NAMES[key.slice(5, 7) - 1]) + (year ? ' ' + key.slice(2, 4) : '');
-const periodName = code => /^y\d/.test(code) ? code.slice(1) : /^m\d/.test(code) ? monthName(code.slice(1)) : t('period.' + code);
+/** The first and the last month of quarter q of year y. */
+const quarterName = (y, q) => t('period.quarter', {from: monthName(`${y}-${String(q * 3 - 2).padStart(2, '0')}`), to: monthName(`${y}-${String(q * 3).padStart(2, '0')}`)});
+const periodName = code => /^w\d/.test(code) ? t('period.week', {date: code.slice(1)}) : /^q\d/.test(code) ? quarterName(...code.slice(1).split('-')) : /^y\d/.test(code) ? code.slice(1) : /^m\d/.test(code) ? monthName(code.slice(1)) : t('period.' + code);
 /** Groups whose values are codes of a list. */
 const GROUP_FIELDS = {priority: 'priority', status: 'status', outcome: 'outcome', evidence_status: 'evidenceStatus', document_type: 'documentType', task_status: 'taskStatus'};
 const rowName = (group, r) => r.key == null ? t('figures.notRecorded') : lower(group) === 'month' ? monthName(r.key) : lower(group) === 'year' ? r.key : lower(group) === 'stage' ? t('stage.' + r.key) : GROUP_FIELDS[lower(group)] ? valueName(GROUP_FIELDS[lower(group)], r.key) : named(r.name);

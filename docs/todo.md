@@ -18,12 +18,12 @@ The short list of what is done and what comes next. Details are in `docs/backlog
 
 ## Next, one at a time
 
-1. **Sample chargesheets and enquiry reports** for AI search.
-2. **Reports** (RFP Modules 3 and 7): summary with drill-down, weekly, monthly and quarterly, scheduled, average time for each stage, custom templates.
-3. **Word templates** in AI document creation: default ones, and ones that are uploaded.
-4. **UI fixes** from `docs/ui-fixes.md`.
-5. **Small data migration demo** (RFP Module 8).
-6. **Convictions, municipality hotspots, API documentation, user manual.**
+Built in the test copy, waiting for approval: sample chargesheets and enquiry reports, and Reports.
+
+1. **Word templates** in AI document creation: default ones, and ones that are uploaded.
+2. **UI fixes** from `docs/ui-fixes.md`.
+3. **Small data migration demo** (RFP Module 8).
+4. **Convictions, municipality hotspots, API documentation, user manual.**
 
 ## Waiting for a decision
 
